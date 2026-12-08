@@ -47,3 +47,24 @@ Ce qu'on ne garde pas :
 - C : le gluant en bulles mates, une matrice moins distinctive.
 
 Corrections demandées pour la passe 3 : Zéro jamais sur un texte, menu lisible sur le magenta du contact, outils de débogage retirés, 471 tests sur Écho partout, requête de la plongée jamais tronquée.
+
+## Passe 3 · 8 déc. 2026 · A avec le gluant de B
+Relu sur 73 captures (bureau 1440 × 900, mobile 390 × 844, mouvement réduit, écran 1280 × 720), dont quatre images prises pendant la transition.
+
+| Idée | Typo | Transitions | Preuve | Finition | Total |
+|---|---|---|---|---|---|
+| 2 | 2 | 2 | 2 | 1 | **9** |
+
+Ce qui marche :
+- Le gluant de B est en place : la carte gonfle, la matière jaillit à la couleur du projet, engloutit l'écran puis se retire en coulures sur la page. Sous la matrice : une flaque, des coulures et un fil tendu vers la carte voisine pendant le défilement.
+- Zéro vit sur des perchoirs sans texte (haut de la carte du centre, barre de la page projet, marges des sections) : il ne passe plus sur un texte.
+- Le menu prend la teinte du fond : lisible sur le magenta du contact.
+- Écho dit 471 tests partout, les outils de débogage sont retirés, la requête de la plongée est écrite en entier.
+- Vérifié : `tsc` et `vite build` passent, zéro tiret cadratin, zéro emoji, Departure Mono à 11 ou 22 px seulement, 0 débordement horizontal, 0 erreur console.
+
+Ce qui reste (le point de finition manquant) :
+1. Fluidité non mesurée sur un vrai GPU (le shader du gluant est plein écran, il ne tourne que pendant la transition et quand la matrice est visible).
+2. Mobile : la requête de la plongée sort un peu à droite de l'écran ; la galerie montre des captures bureau recadrées.
+3. Zéro est souvent caché pendant la lecture d'une section (prix du « jamais sur un texte »).
+4. Un petit carré sombre au tout début de la transition (moteur de B).
+5. Pas de reflet au sol sous Firefox.

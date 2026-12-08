@@ -8,9 +8,9 @@ type Face = { px: number; py: number; blink: boolean; mouth: 'flat' | 'open' | '
 
 const LINES: Record<string, string[]> = {
   rise: ['Attrape-moi !', 'Lance-moi, pour voir.', 'Fais défiler, ça se démonte.'],
-  travel: ['On part à droite. Accroche-toi.', 'Chaque monument, un projet.', matchMedia('(hover: hover)').matches ? 'Survole le monde : la loupe montre le vrai rendu.' : 'Chaque fiche, de vrais chiffres.'],
-  zoom: ['On plonge !', 'Les glyphes deviennent nets.'],
-  room: ['Salle de contrôle. Rien n’est inventé.', 'Regarde l’agent travailler.'],
+  dive: ['On plonge dans la base !', 'Tout ça, ce sont ses vraies données.'],
+  matrix: ['Clique la carte du milieu pour entrer.', 'Les flèches du clavier marchent aussi.'],
+  projet: ['Ici, chaque chiffre a sa source.', 'Regarde le tableau de bord.', 'Les onglets, en haut à gauche.'],
   ia: ['L’IA, c’est un outil. Les tests, c’est la preuve.'],
   autres: ['Et il en reste !'],
   cv: ['Tout est vrai, promis.'],
@@ -75,18 +75,22 @@ function svg(acc: Acc, f: Face) {
   if (acc === 'pen') s += runs(['.K', 'KPK', 'KPK', 'KPK', 'KGK', '.K'], O + 15, 6)
   if (acc === 'racket') s += runs(['.KKK.', 'KRWRK', 'KWRWK', 'KRWRK', '.KKK.', '..K..', '..K..'], O + 14, 2)
   if (acc === 'pad') s += runs(['KKKKKKKK', 'KPPPPYPK', 'KPKPPPWK', 'KKKKKKKK'], O + 4, 11)
-  return `<svg viewBox="0 0 21 18" shape-rendering="crispEdges" aria-hidden="true"><rect class="shadow" x="${O + 2}" y="17" width="12" height="1" fill="rgba(0,0,0,.4)"/>${s}</svg>`
+  return `<svg viewBox="0 0 21 18" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`
 }
 
 export function initMascot(layer: HTMLElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Zéro vit dans la scène : une ombre portée au sol (plus petite et plus floue quand il saute), et une lumière
+  // de la couleur du projet au centre qui l'éclaire par le bas (filtre drop-shadow teinté).
+  const shadow = document.createElement('div')
+  shadow.className = 'zero-shadow'
   const el = document.createElement('div')
   el.className = 'zero'
   el.setAttribute('role', 'img')
   el.setAttribute('aria-label', 'Zéro, la mascotte')
   const bub = document.createElement('div')
   bub.className = 'bubble-z'
-  layer.append(el, bub)
+  layer.append(shadow, el, bub)
 
   let acc: Acc = 'none'
   const face: Face = { px: 1, py: 1, blink: false, mouth: 'flat', step: 0 }
@@ -146,12 +150,15 @@ export function initMascot(layer: HTMLElement) {
   el.addEventListener('dblclick', () => { p.vy = -16; p.va = 30 })
 
   // accessoire et réplique selon la section visible
-  const map: Record<string, Acc> = { rise: 'none', travel: 'pen', zoom: 'glasses', room: 'glasses', ia: 'glasses', autres: 'pen', cv: 'glasses', contact: 'racket' }
+  // accessoire selon la section, et selon le projet ouvert (raquette pour le padel, manette pour le jeu…)
+  const map: Record<string, Acc> = { rise: 'none', dive: 'glasses', matrix: 'pen', ia: 'glasses', autres: 'pen', cv: 'glasses', contact: 'racket',
+    'projet:snipe': 'racket', 'projet:smash': 'pad', 'projet:echo': 'glasses', 'projet:campus': 'pen', 'projet:rhinov': 'pen', 'projet:audit': 'glasses' }
   let current = 'rise'
   const setAct = (id: string) => {
     if (id === current) return
     current = id
     const next = map[id] ?? 'none'
+    if (id.startsWith('projet:')) id = 'projet'
     if (next !== acc) { acc = next; drawn = ''; draw() }
     const l = LINES[id]
     if (l) say(l[Math.floor(Math.random() * l.length)])
@@ -163,39 +170,61 @@ export function initMascot(layer: HTMLElement) {
   document.querySelectorAll('#ia, #autres, #cv, #contact').forEach((s) => io.observe(s))
   setTimeout(() => say(LINES.rise[0], 2600), 2400)
 
+  // Zéro ne passe jamais sur du texte : il vit sur un « perchoir », une zone libre que main.ts lui donne à chaque
+  // image (en coordonnées écran) : le haut de la carte du centre, la barre d'une page projet, la marge basse
+  // ou haute d'une section… Le perchoir défile avec la page et Zéro est porté avec lui. Sans perchoir visible,
+  // Zéro se cache. Sa bulle ne s'affiche que si elle tient dans la zone libre (au-dessus de lui, ou à côté).
+  let dock: Dock | null = null, dockId = '', sizedFor = '', lastX = NaN, lastY = NaN
+  let shown = 0 // 0 caché, 1 visible (fondu)
   let blinkAt = performance.now() + 2500
+  function enter(d: Dock) {
+    measure()
+    p.x = Math.max(d.x1, Math.min(d.x2 - S.w, d.x2 - S.w - (d.x2 - d.x1 - S.w) * 0.25))
+    p.y = d.y - S.h - (reduced ? 0 : 26) // il arrive d'un petit saut
+    p.vx = 0; p.vy = 0; p.a = 0; p.va = 0
+  }
   function tick(now: number) {
     requestAnimationFrame(tick)
-    const floor = H - S.h - 8
+    const d = dock
+    // la taille de Zéro dépend du contexte (plus petit dans la barre d'une page projet) : on la relit à chaque perchoir
+    if (d && d.id !== sizedFor) { sizedFor = d.id; measure() }
+    const vis = !!d && d.x2 - d.x1 >= S.w && d.y - S.h >= d.top && d.y <= H
+    if (vis && d!.id !== dockId) { dockId = d!.id; enter(d!); lastX = NaN }
+    if (!vis) dockId = ''
+    shown += ((vis ? 1 : 0) - shown) * (reduced ? 1 : 0.25)
+    const o = shown.toFixed(3)
+    if (el.style.opacity !== o) { el.style.opacity = o; shadow.style.opacity = o; el.style.pointerEvents = vis ? 'auto' : 'none' }
+    if (!vis) { bub.classList.remove('show'); lastX = NaN; return }
+    // porté par son perchoir quand la page défile ou que la carte glisse
+    if (lastX === lastX && !drag) { p.x += d!.x1 - lastX; p.y += d!.y - lastY }
+    lastX = d!.x1; lastY = d!.y
+    const floor = d!.y - S.h
     if (!drag) {
       p.vy += 0.6
       p.x += p.vx
       p.y += p.vy
       p.a += p.va
       p.va *= 0.96
-      const onFloor = p.y >= floor
-      if (onFloor) {
+      if (p.y >= floor) {
         p.y = floor
         if (Math.abs(p.vy) > 3) { p.sq = 1 - Math.min(0.35, Math.abs(p.vy) / 40); p.vy *= -0.45 } else p.vy = 0
         p.vx *= 0.86
         p.a *= 0.8
-        // petite marche quand il s'ennuie
+        // petite marche quand il s'ennuie, sans jamais quitter le perchoir
         if (!reduced && now > nextWalk) { walkDir = Math.random() < 0.5 ? -1 : 1; nextWalk = now + 2500 + Math.random() * 4000 }
-        if (!reduced && now < nextWalk - 1600 && Math.abs(p.vx) < 1.4) p.vx += walkDir * 0.12
+        if (!reduced && now < nextWalk - 1600 && Math.abs(p.vx) < 1.2) p.vx += walkDir * 0.1
       }
-      if (p.y < 60) { p.y = 60; p.vy = Math.abs(p.vy) * 0.5 }
-      if (p.x < 6) { p.x = 6; p.vx = Math.abs(p.vx) * 0.7; p.va *= -1 }
-      if (p.x > W - S.w - 6) { p.x = W - S.w - 6; p.vx = -Math.abs(p.vx) * 0.7; p.va *= -1 }
+      if (p.x < d!.x1) { p.x = d!.x1; p.vx = Math.abs(p.vx) * 0.6; walkDir = 1 }
+      if (p.x > d!.x2 - S.w) { p.x = d!.x2 - S.w; p.vx = -Math.abs(p.vx) * 0.6; walkDir = -1 }
+      if (p.y < 4) { p.y = 4; p.vy = Math.abs(p.vy) * 0.5 }
     } else {
       p.a *= 0.85
       p.sq = 1.08
     }
     p.sq += (1 - p.sq) * 0.18
-    // au sol, il se redresse vers l'angle droit le plus proche (un sprite ne reste pas penché)
     if (!drag && p.y >= floor - 0.5) { const n = ((p.a % 360) + 540) % 360 - 180; p.a = n * 0.8 }
     const tilt = drag ? 0 : p.a
     el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(${(1 + (1 - p.sq) * 0.6).toFixed(3)}, ${p.sq.toFixed(3)})`
-    // visage : regard au pixel près, clignement, bouche selon ce qu'il fait
     const cx = p.x + S.w / 2, cy = p.y + S.h * 0.4
     const dx = mouse.x - cx, dy = mouse.y - cy
     face.px = dx > 40 ? 1 : dx < -40 ? 0 : face.px
@@ -206,10 +235,31 @@ export function initMascot(layer: HTMLElement) {
     face.mouth = drag || flying ? 'o' : now < talkUntil ? (((now / 140) | 0) % 2 ? 'open' : 'flat') : 'flat'
     face.step = !flying && Math.abs(p.vx) > 0.25 ? ((now / 130) | 0) % 2 : 0
     draw()
-    // bulle
-    const bx = Math.min(W - bub.offsetWidth - 8, Math.max(8, cx - bub.offsetWidth / 2))
-    bub.style.transform = `translate(${bx}px, ${p.y - 44}px)`
+    const lift = clamp01((floor - p.y) / 260)
+    shadow.style.transform = `translate(${(p.x + S.w * 0.14).toFixed(1)}px, ${(d!.y - 9).toFixed(1)}px) scale(${(1 - lift * 0.55).toFixed(3)}, ${(1 - lift * 0.4).toFixed(3)})`
+    // bulle : seulement si elle tient dans la zone libre
+    const bw = bub.offsetWidth, bh = bub.offsetHeight || 34
+    let bx = 0, by = 0, fits = false
+    if (d!.bubble === 'above') {
+      bx = Math.min(Math.min(W, d!.bx2 ?? W) - bw - 8, Math.max(Math.max(8, d!.bx1 ?? 8), cx - bw / 2))
+      by = p.y - bh - 6
+      fits = by >= d!.top && bx >= (d!.bx1 ?? 0) - 0.5 && bx + bw <= (d!.bx2 ?? W) + 0.5
+    } else if (d!.bubble === 'side') {
+      bx = p.x + S.w + 8; by = p.y + S.h / 2 - bh / 2
+      fits = bx + bw <= (d!.bx2 ?? d!.x2)
+    }
+    bub.style.transform = `translate(${bx.toFixed(1)}px, ${by.toFixed(1)}px)`
+    bub.style.visibility = fits ? '' : 'hidden'
     if (now > talkUntil) bub.classList.remove('show')
   }
   requestAnimationFrame(tick)
+  return {
+    /** perchoir : x1-x2 la zone où il marche, y le sol, top la limite haute de la zone libre (lui et sa bulle),
+     *  bx1-bx2 la largeur libre pour la bulle (par défaut x1-x2 si 'side', l'écran si 'above'). */
+    setDock: (d: Dock | null) => { dock = d },
+    setTint: (c: string | null) => { const v = c ?? 'transparent'; if (el.style.getPropertyValue('--light') !== v) { el.style.setProperty('--light', v); shadow.style.setProperty('--light', v) } },
+    say,
+  }
 }
+export type Dock = { id: string; x1: number; x2: number; y: number; top: number; bubble: 'above' | 'side' | 'none'; bx1?: number; bx2?: number }
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v))

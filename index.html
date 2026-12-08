@@ -3,110 +3,115 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hadriel Dié</title>
-  <meta name="claude:search" content="Portfolio immersif d'un profil data, UX/UI, tech et marketing, raconté comme un voyage caméra dans un monde dessiné en caractères ASCII. Au scroll, un objet 3D monte et se démonte, la caméra part vers la droite devant un monument par projet, puis plonge dans une salle de contrôle avec dashboards et un agent IA qui travaille. On y trouve aussi la méthode IA, un CV et une mascotte qu'on attrape et qu'on lance." />
-  <meta name="description" content="Hadriel Dié · Data, UX/UI, tech, marketing et IA. Écho, Post-it campus, Padel Snipe, Padel Snipe Smash, Rhinov." />
+  <title>Hadriel Dié · data, UX/UI, tech, marketing</title>
+  <meta name="claude:search" content="Portfolio immersif d'un profil data, UX/UI, tech et marketing. On vole dans une base de données vivante dessinée en glyphes : un objet HD qui se démonte en couches, une plongée entre les tables, puis une matrice de projets en 3D. Chaque projet s'ouvre en plein écran avec ses captures et un tableau de bord sourcé (SEO, GEO, Ads, tech, IA)." />
+  <meta name="description" content="Hadriel Dié · Data, UX/UI, tech, marketing et IA. Padel Snipe, Écho pour Biped, Padel Snipe Smash, Post-it campus, Rhinov, Audit MaCoque." />
   <meta name="theme-color" content="#07060b" />
   <link rel="stylesheet" href="./src/styles.css" />
 </head>
 <body>
-  <div id="boot" aria-hidden="true"><pre id="boot-bits"></pre><div class="boot-c"><p id="boot-n">000</p><p class="boot-l">génération du monde</p></div></div>
+  <div id="boot" aria-hidden="true"><pre id="boot-bits"></pre><div class="boot-c"><p id="boot-n">000</p><p class="boot-l">connexion à la base</p></div></div>
 
-  <header class="nav">
-    <a class="mono-mark" href="#top" data-p="0" aria-label="Haut de page">H<span>/</span>D</a>
-    <nav class="links">
-      <a href="#stage" data-p="0.235">Projets</a>
-      <a href="#room">Salle de contrôle</a>
+  <header class="nav" id="nav">
+    <a class="mark" href="#top" data-p="0" aria-label="Haut de page">H<span>/</span>D</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#stage" data-p="matrix">Projets</a>
       <a href="#ia">IA</a>
+      <a href="#autres">Et aussi</a>
       <a href="#cv">CV</a>
       <a href="#contact">Contact</a>
     </nav>
   </header>
 
   <main id="top">
-    <section id="stage" class="stage" aria-label="Voyage dans les projets">
+    <section id="stage" class="stage" aria-label="La base de données : l'objet, la plongée, les projets">
       <div class="stick">
-        <div id="gl" class="gl"></div>
-        <div id="hud" class="hud"></div>
+        <div id="gl" class="gl" aria-hidden="true"></div>
+        <div id="hud" class="hud" aria-hidden="true"></div>
+        <canvas id="goo-under" class="goo-under" aria-hidden="true"></canvas>
 
-        <div class="act a-rise" id="a-rise">
+        <div class="act a-hero" id="a-hero">
           <h1 class="title" aria-label="Hadriel Dié"><span class="w">Hadriel</span><span class="w">Dié</span></h1>
           <p class="role">Data · UX/UI · Tech · Marketing · IA</p>
           <dl class="spec" aria-label="Fiche de l’objet">
-            <div><dt>Objet</dt><dd>HD-26</dd></div>
-            <div><dt>Couches</dt><dd>7</dd></div>
+            <div class="spec-h"><dt>HD-26</dt><dd>objet en 7 couches</dd></div>
             <div><dt>Matière</dt><dd>0 et 1</dd></div>
             <div><dt>Origine</dt><dd>Bordeaux</dd></div>
             <div><dt>Statut</dt><dd class="live">M2 · en alternance</dd></div>
           </dl>
           <div class="foot">
             <p class="pitch">Du produit au code, de la base de données à l’IA : je fais toute la chaîne, sans sous-traiter.</p>
-            <p class="hint"><span class="k">↓</span> Fais défiler : l’objet monte, se démonte, puis on part vers la droite.</p>
+            <p class="hint"><span class="k" aria-hidden="true">↓</span> Fais défiler : l’objet se démonte, puis on plonge dans la base.</p>
           </div>
         </div>
 
-        <div class="act a-travel" id="a-travel">
-          <div id="pins"></div>
-          <div id="panels" class="panels"></div>
-          <div class="minimap" id="minimap" aria-hidden="true"></div>
+        <div class="act a-dive" id="a-dive" aria-hidden="true">
+          <p class="dive-q" id="dive-q"></p>
         </div>
 
-        <div class="act a-zoom" id="a-zoom" aria-hidden="true">
-          <p class="zt">Entrée dans la salle de contrôle</p>
-          <p class="zs" id="zoom-cell"></p>
+        <div class="act a-matrix" id="a-matrix">
+          <div class="mx-head">
+            <p class="mx-q" id="mx-q" aria-live="polite"></p>
+            <p class="mx-sub" id="mx-sub"></p>
+          </div>
+          <div class="mx-stage" id="mx-stage" role="group" aria-roledescription="carrousel" aria-label="Projets"></div>
+          <p class="mx-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> parcourir <span>·</span> <kbd>Entrée</kbd> ouvrir <span>·</span> clic sur une carte de côté : elle vient au centre</p>
         </div>
-
-        <ol class="rail" id="rail" aria-hidden="true">
-          <li data-a="rise">Objet</li><li data-a="travel">Projets</li><li data-a="zoom">Plongée</li>
-        </ol>
-        <p id="readout" class="readout" aria-hidden="true"></p>
       </div>
     </section>
 
-    <section id="room" class="room">
-      <div class="room-in">
-        <header class="room-head">
-          <h2>Salle de contrôle</h2>
-          <p>Les vrais chiffres de mes projets, et un agent IA au travail. Rien n’est inventé : chaque valeur vient d’un livrable.</p>
+    <section id="ia" class="ia sec">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="eyebrow">Méthode</p>
+          <h2>L’IA, je la cadre, je la teste, je la mesure</h2>
+          <p class="lead">Je construis vite avec l’IA, mais jamais à l’aveugle. Voici la boucle que j’applique sur chaque projet, et un agent qui la suit.</p>
         </header>
-        <div class="tiles" id="tiles"></div>
+        <div class="ia-grid">
+          <ol class="loop" id="loop"></ol>
+          <figure class="run">
+            <figcaption><span>Écho au travail, un lundi à 7 h</span><small>rejeu illustratif · codes clients pseudonymisés</small></figcaption>
+            <div class="console" id="console" aria-live="off"></div>
+          </figure>
+        </div>
+        <div class="stackline" id="ai-stack"></div>
       </div>
     </section>
 
-    <section id="ia" class="ia band">
-      <header class="ia-head">
-        <h2>L’IA, je la maîtrise : je la cadre, je la teste, je la mesure</h2>
-        <p>Je construis vite avec l’IA, mais jamais à l’aveugle. Voici la boucle que j’applique sur chaque projet.</p>
-      </header>
-      <ol class="loop" id="loop"></ol>
-      <div class="stackline" id="ai-stack"></div>
+    <section id="autres" class="more sec">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="eyebrow">Et aussi</p>
+          <h2>D’autres travaux, en bref</h2>
+        </header>
+        <div id="more" class="more-grid"></div>
+      </div>
     </section>
 
-    <section id="autres" class="more band">
-      <h2>Et aussi</h2>
-      <div id="more" class="more-grid"></div>
+    <section id="cv" class="cv sec">
+      <div class="wrap cv-sheet" id="cv-sheet"></div>
     </section>
 
-    <section id="cv" class="cv band">
-      <div class="cv-sheet" id="cv-sheet"></div>
-    </section>
-
-    <section id="contact" class="contact band">
-      <h2>On en parle ?</h2>
-      <p>Alternance, CDI, projet ou partie de padel : écris-moi.</p>
-      <div class="contact-links">
-        <a class="big-link" href="mailto:hadrieldie@yahoo.fr">E-mail <small>hadrieldie@yahoo.fr</small></a>
-        <a class="big-link" href="https://www.linkedin.com/in/hadrieldie" rel="noopener">LinkedIn <small>linkedin.com/in/hadrieldie</small></a>
-        <a class="big-link" href="https://github.com/Hadriel33" rel="noopener">GitHub <small>github.com/Hadriel33</small></a>
+    <section id="contact" class="contact sec">
+      <div class="wrap">
+        <h2>On en parle ?</h2>
+        <p class="lead">Alternance, CDI, projet ou partie de padel : écris-moi.</p>
+        <div class="contact-links">
+          <a class="big-link" href="mailto:hadrieldie@yahoo.fr">E-mail <small>hadrieldie@yahoo.fr</small></a>
+          <a class="big-link" href="https://www.linkedin.com/in/hadrieldie" rel="noopener">LinkedIn <small>linkedin.com/in/hadrieldie</small></a>
+          <a class="big-link" href="https://github.com/Hadriel33" rel="noopener">GitHub <small>github.com/Hadriel33</small></a>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="foot-s">
     <div class="spectrum" aria-hidden="true"></div>
-    <p><span>Hadriel Dié · 2026</span><span>Fait main : three.js, shader ASCII maison, Claude Code.</span><span>Attrape la mascotte, elle ne mord pas.</span></p>
+    <p><span>Hadriel Dié · 2026</span><span>Fait main : three.js, glyphes et bloom maison, Claude Code.</span><span>Attrape Zéro, il ne mord pas.</span></p>
   </footer>
 
+  <div id="projet" class="pj" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
+  <canvas id="goo-over" class="goo-over" aria-hidden="true"></canvas>
   <div id="mascot-layer" aria-hidden="true"></div>
   <script type="module" src="./src/main.ts"></script>
 </body>

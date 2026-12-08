@@ -1,4 +1,6 @@
-# Direction artistique : « l'objet démonté »
+# Direction artistique : « l'objet démonté » (v2, historique)
+
+> Depuis le 8 déc. 2026, la DA en vigueur est la v3 « dans la base de données » : voir le skill `.claude/skills/da-monde-en-glyphes/SKILL.md`. La loupe, le fil d'Ariane, les numéros et la salle de contrôle décrits ici ont été retirés à la demande d'Hadriel. Ce fichier garde la veille d'origine.
 
 ## La piste en une phrase
 Hadriel n'est pas un profil, c'est un **objet en plusieurs couches** : data, UX/UI, tech, marketing, sport, gaming. Le site le montre littéralement : un objet 3D, rendu dans un monde de caractères, qui se démonte au scroll.

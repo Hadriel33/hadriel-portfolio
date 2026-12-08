@@ -261,7 +261,7 @@ export const MORE = [
 export const AI_STEPS = [
   { k: 'Cadrer', v: 'Specs, cas limites, critères de réussite écrits avant la première ligne.' },
   { k: 'Construire', v: 'Claude Code au quotidien : ~2 990 commits sur Padel Snipe, des dizaines de sessions en parallèle.' },
-  { k: 'Tester', v: 'Tests automatiques partout : 302 sur Écho, 112 sur Post-it campus, Vitest et Playwright.' },
+  { k: 'Tester', v: 'Tests automatiques partout : 471 sur Écho, 112 sur Post-it campus, Vitest et Playwright.' },
   { k: 'Évaluer', v: 'Bancs d’évaluation de l’IA : Écho de 64 % à 98 %, modération 94 %, tri « Pour moi » 97 %.' },
   { k: 'Encadrer', v: 'Humain dans la boucle, données pseudonymisées, plafond de coût, dossier RGPD / AI Act.' },
   { k: 'Livrer', v: 'En production sur Vercel, Supabase et Railway, avec de vrais utilisateurs.' },

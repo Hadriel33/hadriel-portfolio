@@ -1,319 +1,538 @@
-// Orchestration du site. Règles de DA : .claude/skills/da-monde-en-glyphes/SKILL.md
-// La scène collante (#stage) est pilotée par la position du scroll (p de 0 à 1) : rien n'y dépend du temps,
-// sauf la vie ambiante. Les sections suivantes apparaissent une fois, à l'entrée dans l'écran.
+// Orchestration du site. Règles de DA : .claude/skills/da-monde-en-glyphes/SKILL.md, brief : docs/BRIEF_V3.md
+// La scène collante (#stage) est pilotée par le scroll (p de 0 à 1), en trois temps :
+//   hero (l'objet HD monte puis se démonte) → plongée dans la base → matrice de projets (les cartes arrivent
+//   de la droite et partent à gauche). Rien n'y dépend du temps, sauf la vie ambiante.
+// Au clic sur la carte du centre : la caméra traverse la carte, le gluant couvre l'écran, la page projet s'ouvre.
 import Lenis from 'lenis'
 import '@fontsource-variable/mona-sans/wdth.css'
 import '@fontsource/departure-mono/400.css'
-import { PROJECTS, MORE, CV, PERSON, LAYERS, AI_STEPS, AI_STACK, AGENT_RUN, DATA_STORIES } from './content'
-import { initWorld, travelU, passage, seg, T } from './world'
-import { initMascot } from './mascot'
+import { MORE, CV, PERSON, LAYERS, AI_STEPS, AI_STACK, AGENT_RUN } from './content'
+import { DOSSIERS } from './dossiers'
+import { initWorld } from './world'
+import { initMascot, type Dock } from './mascot'
 import { initCursor } from './cursor'
+import { initGoo, Goo, lin } from './goo'
+import { ORDER, proj, projectHTML, typoCover } from './project'
+import { esc } from './charts'
 
-const $ = <E extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<E>(s)!
-const $$ = <E extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<E>(s)]
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
+const $ = <E extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<E>(s)!
+const $$ = <E extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<E>(s)]
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const ss = (t: number) => { t = clamp(t); return t * t * (3 - 2 * t) }
+const sss = (t: number) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10) }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-const pad = (n: number) => String(n).padStart(2, '0')
-const GLYPHS = '.:-=+*01x#%@'
+
+// ---------- découpage du scroll de la scène ----------
+const T = { open: [0.015, 0.1], leave: [0.1, 0.17], dive: [0.12, 0.3], matrix: [0.31, 0.985] } as const
+const seg = (p: number, k: keyof typeof T) => clamp((p - T[k][0]) / (T[k][1] - T[k][0]))
+const N = ORDER.length
+/** carte au centre (continu). Chaque carte a un temps de repos : 20 % du trajet de part et d'autre, rien ne bouge. */
+function matrixU(p: number) {
+  const v = seg(p, 'matrix') * (N - 1)
+  const i = Math.min(N - 2, Math.floor(v))
+  return i + sss((v - i - 0.2) / 0.6)
+}
+const pOfCard = (i: number) => T.matrix[0] + (i / (N - 1)) * (T.matrix[1] - T.matrix[0])
 
 // ---------- boot : on compte en binaire jusqu'à 100 ----------
 {
   const boot = $('#boot'), bits = $('#boot-bits'), n = $('#boot-n')
   const rows = Math.ceil(innerHeight / 14), cols = Math.ceil(innerWidth / 6.6)
   const line = () => Array.from({ length: cols }, () => (Math.random() < 0.5 ? '0' : '1')).join('')
-  const start = performance.now(), dur = reduced ? 0 : 1300
+  const start = performance.now(), dur = reduced ? 0 : 1000
   const tick = (t: number) => {
     const k = Math.min(1, (t - start) / Math.max(1, dur))
     n.textContent = String(Math.round(k * 100)).padStart(3, '0')
     bits.textContent = Array.from({ length: rows }, line).join('\n')
     if (k < 1) requestAnimationFrame(tick)
-    else setTimeout(() => boot.classList.add('off'), 120)
+    else setTimeout(() => boot.classList.add('off'), 100)
   }
   requestAnimationFrame(tick)
 }
 
-// ---------- utilitaires de texte ----------
-/** Brouille un texte en glyphes de la rampe. q = 0 : texte net ; q = 1 : tout brouillé.
- *  Le décodage va de gauche à droite, comme une ligne qui s'imprime dans un jeu. */
-function scramble(el: HTMLElement, text: string, q: number) {
-  const key = q <= 0.001 ? 'net' : `${q.toFixed(2)}|${(performance.now() / 70) | 0}`
-  if (el.dataset.k === key) return
-  el.dataset.k = key
-  if (key === 'net') { el.textContent = text; return }
-  const n = text.length, cut = (1 - q) * n
-  let out = ''
-  for (let j = 0; j < n; j++) {
-    const ch = text[j]
-    out += ch === ' ' || j < cut ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0]
+// ---------- typographie française : espace insécable avant « : ; ? ! % » ----------
+function frTypo(root: Node) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const skip = new Set(['SCRIPT', 'STYLE', 'PRE', 'CODE'])
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (skip.has(n.parentElement?.tagName || '')) continue
+    const t = n.nodeValue!
+    const f = t.replace(/ ([:;?!%»])/g, ' $1').replace(/« /g, '« ').replace(/ (→)/g, ' $1')
+    if (f !== t) n.nodeValue = f
   }
-  el.textContent = out
-}
-/** Fait compter le premier nombre d'un libellé (« 64 388 », « 7,06 % », « ~190 ») de 0 à sa valeur. */
-function countText(v: string, c: number) {
-  if (c >= 1 || !/^[~×\d]/.test(v)) return v
-  const m = v.match(/\d[\d\s]*(?:[.,]\d+)?/)
-  if (!m) return v
-  const raw = m[0].trim(), dec = (raw.split(/[.,]/)[1] || '').length
-  const num = parseFloat(raw.replace(/\s/g, '').replace(',', '.'))
-  const s = (num * c).toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/[  ]/g, ' ')
-  return v.replace(raw, s)
 }
 
-// ---------- acte 1 : titre lettre par lettre ----------
+// ---------- hero : titre lettre par lettre, étiquettes des couches ----------
 const words = $$('.title .w')
 let ci = 0
 words.forEach((w) => { w.innerHTML = [...(w.textContent || '')].map((c) => `<span class="c" style="--i:${ci++}">${esc(c)}</span>`).join('') })
-
-// étiquettes des couches de l'objet (HUD reliée à chaque plaque)
 const hud = $('#hud')
-// Comme les plaques du cerveau de Biped : les étiquettes se rangent en colonne, hors de l'objet, et un trait
-// relie chacune à sa couche. Elles ne suivent pas l'objet (illisible quand il tourne) : seul le trait le suit.
 hud.innerHTML = `<svg class="leads" aria-hidden="true">${LAYERS.map(() => '<path d=""/>').join('')}</svg>` + LAYERS.map((L, i) => `<div class="tag" data-i="${i}">
-  <div class="tag-box"><b style="background:${L.color}"></b><span>${esc(L.label)}</span><small>${esc(L.stat)}</small></div></div>`).join('')
+  <div class="tag-box"><b style="background:${L.color};box-shadow:0 0 12px ${L.accent}"></b><span>${esc(L.label)}</span><small>${esc(L.stat)}</small></div></div>`).join('')
 const tags = $$('.tag', hud)
 const leads = [...hud.querySelectorAll('path')]
 
-// ---------- acte 2 : fiches, épingles, minimap ----------
-const N = PROJECTS.length
-$('#panels').innerHTML = PROJECTS.map((p, i) => `
-  <article class="panel" style="--bg:${p.bg};--ink2:${p.ink};--acc:${p.accent}" aria-label="${esc(p.title)}">
-    <div class="sheet">
-      <p class="kind"><span class="no">${pad(i + 1)} / ${pad(N)}</span> ${esc(p.kind)}</p>
-      <h3 class="ttl">${esc(p.title)}</h3>
-      <div class="row">
-        <div><p class="pitch2">${esc(p.pitch)}</p>
-        <ul>${p.did.slice(0, 3).map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
-        ${p.shot ? `<div class="shot${p.wide ? ' wide' : ''}"><img src="${p.shot}" alt="Capture de ${esc(p.title)}" loading="lazy" decoding="async"></div>` : ''}
-      </div>
-      <div class="figs">${p.figures.map((f) => `<div><b data-v="${esc(f.v)}">${esc(f.v)}</b><span>${esc(f.l)}</span></div>`).join('')}</div>
-      <div class="chips">${p.stack.map((s) => `<span>${esc(s)}</span>`).join('')}</div>
-      ${p.link ? `<a class="plink" href="${p.link.href}" rel="noopener" target="_blank">${esc(p.link.label)}</a>` : ''}
-    </div>
-  </article>`).join('')
-const panels = $$('.panel').map((el, i) => ({
-  el, sheet: $('.sheet', el), ttl: $('.ttl', el), shot: el.querySelector<HTMLElement>('.shot'),
-  figs: $$('.figs b', el), title: PROJECTS[i].title,
-}))
-
-$('#pins').innerHTML = PROJECTS.map((p) => `<div class="pin" style="--acc:${p.accent};--bg:${p.bg}"><span>${esc(p.title)}</span></div>`).join('')
-const pins = $$('.pin')
-
-const big = document.createElement('div')
-big.className = 'bignum'
-big.setAttribute('aria-hidden', 'true')
-$('#a-travel').prepend(big)
-
-const SHORT = ['Écho', 'Post-it', 'Snipe', 'Smash', 'Rhinov', 'MaCoque']
-$('#minimap').innerHTML = PROJECTS.map((_, i) => `<span class="n"><i>${SHORT[i] ?? ''}</i></span>${i < N - 1 ? '<span class="seg"><b></b></span>' : ''}`).join('')
-const mmNodes = $$('#minimap .n'), mmSegs = $$('#minimap .seg')
-
 // ---------- monde ----------
-let cellTxt = ''
-const readout = $('#readout')
-const world = initWorld($('#gl'), (s) => {
-  if (readout.textContent !== s) readout.textContent = s
-  cellTxt = s.split('cellule ')[1] || ''
+const world = initWorld($('#gl'))
+
+// ---------- matrice de projets ----------
+const mxStage = $('#mx-stage')
+mxStage.innerHTML = ORDER.map((id, i) => {
+  const p = proj(id), d = DOSSIERS[id]
+  const cover = d.hero
+    ? `<span class="cover${/echo|campus/.test(id) ? ' phone' : ''}"><img src="${d.hero}" alt="" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async">${/echo|campus/.test(id) ? `<img class="amb" src="${d.hero}" alt="" aria-hidden="true">` : ''}</span>`
+    : `<span class="cover typo">${typoCover(p, d)}</span>`
+  return `<div class="slot" data-i="${i}" style="--bg:${p.bg};--ink:${p.ink};--acc:${p.accent}">
+    <button class="card" type="button" data-id="${id}" aria-label="${esc(p.title)}, ${esc(p.kind)}">
+      ${cover}
+      <span class="meta"><span class="cell" aria-hidden="true">projets.${id}</span><span class="kind">${esc(p.kind)}</span><span class="ttl">${esc(p.title)}</span>
+        <span class="tags">${d.skills.map((s) => `<i>${esc(s)}</i>`).join('')}</span></span>
+      <span class="go" aria-hidden="true">Entrer <i>→</i></span>
+      <span class="shine" aria-hidden="true"></span><span class="veil" aria-hidden="true"></span>
+    </button>
+    <span class="shadow" aria-hidden="true"></span>
+  </div>`
+}).join('')
+const slots = $$('.slot', mxStage)
+const cards = $$<HTMLButtonElement>('.card', mxStage)
+const mxQ = $('#mx-q'), mxSub = $('#mx-sub'), diveQ = $('#dive-q')
+let cardW = 400, cardH = 480, spacing = 440
+function measure() {
+  const c = cards[0]
+  cardW = c.offsetWidth; cardH = c.offsetHeight
+  spacing = innerWidth < 700 ? cardW * 0.9 : cardW * 1.1
+  world.layout(spacing, innerHeight * 0.53 + cardH / 2 + 8, cardH + 40)
+  mxStage.style.setProperty('--sh', `${(cardH / 2 - 14).toFixed(0)}px`)
+}
+addEventListener('resize', measure)
+document.fonts.ready.then(measure)
+measure()
+
+// tilt 3D au survol de la carte du centre, avec un reflet qui suit le pointeur
+cards.forEach((c) => {
+  c.addEventListener('pointermove', (e) => {
+    if (!c.classList.contains('center') || e.pointerType !== 'mouse') return
+    const r = c.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
+    c.style.setProperty('--rx', ((0.5 - y) * 10).toFixed(2) + 'deg')
+    c.style.setProperty('--ry', ((x - 0.5) * 14).toFixed(2) + 'deg')
+    c.style.setProperty('--mx', (x * 100).toFixed(1) + '%')
+    c.style.setProperty('--my', (y * 100).toFixed(1) + '%')
+  })
+  c.addEventListener('pointerleave', () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg') })
+  c.addEventListener('click', () => {
+    const i = cards.indexOf(c)
+    if (Math.abs(i - curU) < 0.35) openProject(ORDER[i], c.getBoundingClientRect())
+    else goCard(i)
+  })
 })
 
 // ---------- pilotage au scroll ----------
 const stage = $('#stage')
-const aRise = $('#a-rise'), aTravel = $('#a-travel'), aZoom = $('#a-zoom'), zoomCell = $('#zoom-cell')
-const rail = $$('#rail li')
-let act = ''
-const setAct = (a: string) => { if (a === act) return; act = a; dispatchEvent(new CustomEvent('act', { detail: a })); rail.forEach((li) => li.classList.toggle('on', li.dataset.a === a)) }
-
-function stageP() {
-  const r = stage.getBoundingClientRect()
-  return clamp(-r.top / (r.height - innerHeight))
-}
+const aHero = $('#a-hero'), aDive = $('#a-dive'), aMatrix = $('#a-matrix')
+let curU = 0, centerI = 0, typedFor = '', typeT0 = 0, matrixOn = false
+const DIVE_Q = 'USE portfolio;  SELECT * FROM projets  ORDER BY impact DESC;'
+// la requête est toujours écrite en entier : la partie déjà « exécutée » s'allume, le reste attend, estompé
+diveQ.innerHTML = '<b class="on"></b><span class="off"></span>'
+const diveOn = $('.on', diveQ), diveOff = $('.off', diveQ)
+let diveN = -1
+const stageP = () => { const r = stage.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)) }
 
 function frame() {
   const p = stageP()
-  world.setProgress(p)
   const H = innerHeight, W = innerWidth
-  const rise = seg(p, 'rise'), open = seg(p, 'open'), go = ss(seg(p, 'go')), z = ss(seg(p, 'zoom'))
+  const open = seg(p, 'open'), leave = seg(p, 'leave'), dive = seg(p, 'dive')
+  const u = matrixU(p)
+  curU = u
+  const nearest = Math.round(u)
+  const P = proj(ORDER[nearest])
+  const mk = ss((dive - 0.72) / 0.28) // la matrice arrive en fin de plongée
+  world.set({ open, leave, dive, u, tint: P.accent, tintK: 0.55 * mk })
 
-  // acte 1 : tout monte, puis sort par le haut (chaque mot un peu plus vite : parallaxe verticale)
-  aRise.style.setProperty('--rise', rise.toFixed(3))
-  aRise.style.setProperty('--go', go.toFixed(3))
-  aRise.style.visibility = go >= 1 ? 'hidden' : ''
-  words.forEach((w, i) => (w.style.transform = `translateY(${(-go * H * 0.35 * i).toFixed(1)}px)`))
-  aRise.style.setProperty('--open', open.toFixed(3))
-  const tagK = ss((open - 0.2) / 0.45) * clamp(1 - go * 3)
+  // hero : tout monte et sort par le haut (chaque mot un peu plus vite : parallaxe verticale)
+  aHero.style.setProperty('--open', open.toFixed(3))
+  aHero.style.setProperty('--leave', leave.toFixed(3))
+  aHero.style.visibility = leave >= 1 ? 'hidden' : ''
+  words.forEach((w, i) => (w.style.transform = `translateY(${(-sss(leave) * H * (0.5 + 0.3 * i)).toFixed(1)}px)`))
+  const tagK = ss((open - 0.25) / 0.5) * clamp(1 - leave * 3)
   const narrow = W < 760
-  const colX = narrow ? 16 : W - Math.max(16, W * 0.05) - 260
-  const y0 = narrow ? H * 0.56 : H * 0.2, y1 = narrow ? H * 0.9 : H * 0.8
+  const colX = narrow ? 16 : W - Math.max(16, W * 0.05) - 250
+  const y0 = narrow ? H * 0.6 : H * 0.22, y1 = narrow ? H * 0.9 : H * 0.78
   tags.forEach((t, i) => {
     const k = clamp(tagK * 1.6 - i * 0.08)
     t.style.opacity = k.toFixed(3)
     const ty = y0 + ((y1 - y0) * i) / (tags.length - 1)
     t.style.transform = `translate(${(colX + (1 - k) * 24).toFixed(1)}px, ${ty.toFixed(1)}px)`
-    const s = k > 0 ? world.layerScreen(i) : null
-    // trait : de la couche à l'étiquette, avec un coude horizontal juste avant la plaque
-    if (s && !narrow) {
+    if (k > 0 && !narrow) {
+      const s = world.layerScreen(i)
       const ex = colX - 6, mx = ex - 28
       leads[i].setAttribute('d', `M${s.x.toFixed(1)} ${s.y.toFixed(1)} L${mx.toFixed(1)} ${ty.toFixed(1)} L${ex.toFixed(1)} ${ty.toFixed(1)}`)
       leads[i].style.opacity = k.toFixed(3)
     } else leads[i].style.opacity = '0'
   })
 
-  // acte 2 : travelling, une fiche par monument
-  const u = travelU(p)
-  const travelOn = go * (1 - ss(z * 5))
-  aTravel.style.opacity = travelOn.toFixed(3)
-  aTravel.style.visibility = travelOn <= 0.001 ? 'hidden' : ''
-  if (travelOn > 0.001) {
-    panels.forEach((P, i) => {
-      const d = u - i
-      // arrivée (d de -0,45 à -0,1) puis départ (d de 0,12 à 0,45)
-      const e = i === 0 ? 1 : ss((d + 0.45) / 0.35)
-      const x = i === N - 1 ? 0 : ss((d - 0.12) / 0.33)
-      const vis = e * (1 - x)
-      P.el.style.opacity = Math.min(1, vis * 1.5).toFixed(3)
-      P.el.classList.toggle('on', vis > 0.6)
-      if (vis <= 0.001) { P.el.style.visibility = 'hidden'; return }
-      P.el.style.visibility = ''
-      P.el.style.transform = `translate(${(-x * 140).toFixed(1)}px, ${((1 - e) * 70).toFixed(1)}px)`
-      P.sheet.style.setProperty('--hide', (1 - e).toFixed(3))
-      P.sheet.style.setProperty('--out', x.toFixed(3))
-      if (P.shot) P.shot.style.transform = `translate(${((1 - e) * 60 - x * 40).toFixed(1)}px, 0) rotate(${((P.shot.classList.contains('wide') ? -2 : 3) + (1 - e) * 10).toFixed(2)}deg)`
-      // titre : décodé à l'arrivée, rebrouillé au départ
-      const q = reduced ? 0 : Math.max(1 - (i === 0 ? ss((go - 0.5) / 0.5) : ss((d + 0.3) / 0.25)), x)
-      scramble(P.ttl, P.title, q)
-      // repos : les chiffres comptent
-      const c = reduced ? 1 : (i === 0 ? ss((go - 0.6) / 0.4) : ss((d + 0.2) / 0.22))
-      P.figs.forEach((b) => { const t = countText(b.dataset.v!, c); if (b.textContent !== t) b.textContent = t })
-    })
-    // épingles au-dessus des monuments
-    pins.forEach((pin, i) => {
-      const k = clamp(1 - Math.abs(u - i) * 2.6) * go
-      pin.style.opacity = k.toFixed(3)
-      if (k > 0) { const s = world.project(i); pin.style.transform = `translate(${s.x.toFixed(1)}px, ${(s.y - (1 - k) * 36).toFixed(1)}px)` }
-    })
-    // grand numéro du projet suivant qui traverse l'écran pendant le passage
-    const i0 = Math.floor(u), k = u - i0, pa = passage(u) * go
-    if (!reduced && pa > 0.02 && i0 < N - 1) {
-      big.textContent = pad(i0 + 2)
-      big.style.color = PROJECTS[i0 + 1].accent
-      big.style.opacity = Math.min(1, pa * 1.6).toFixed(3)
-      big.style.transform = `translate(${(W * (1.05 - k * 1.7)).toFixed(1)}px, -50%)`
-    } else big.style.opacity = '0'
-    // minimap
-    mmNodes.forEach((n, i) => n.classList.toggle('on', u >= i - 0.15))
-    mmSegs.forEach((s, i) => s.style.setProperty('--f', clamp(u - i).toFixed(3)))
+  // plongée : la requête s'écrit au rythme du scroll
+  const dq = ss(dive * 1.4) * (1 - ss((dive - 0.75) / 0.2))
+  aDive.style.opacity = dq.toFixed(3)
+  if (dq > 0) {
+    const n = Math.round(clamp(dive * 1.6) * DIVE_Q.length)
+    if (n !== diveN) { diveN = n; diveOn.textContent = DIVE_Q.slice(0, n); diveOff.textContent = DIVE_Q.slice(n) }
   }
 
-  // acte 3 : la plongée
-  const zk = ss((z - 0.12) / 0.2) * (1 - ss((z - 0.72) / 0.2))
-  aZoom.style.opacity = zk.toFixed(3)
-  aZoom.style.transform = `scale(${(0.92 + z * 0.16).toFixed(3)})`
-  readout.style.opacity = String(1 - ss(z * 3))
-  if (zk > 0) zoomCell.textContent = `cellule ${cellTxt} · la grille s’affine`
-
-  setAct(p < T.go[0] ? 'rise' : p < T.zoom[0] ? 'travel' : 'zoom')
+  // matrice : position de chaque carte (arrive de la droite, part à gauche), profondeur, inclinaison
+  aMatrix.style.opacity = mk.toFixed(3)
+  aMatrix.style.visibility = mk <= 0.001 ? 'hidden' : ''
+  matrixOn = mk > 0.5 && !openId
+  if (mk > 0.001) {
+    const enter = 1 - mk
+    slots.forEach((s, i) => {
+      const d = i - u, ad = Math.abs(d)
+      const x = d * spacing
+      const z = -Math.min(ad, 3) * (narrow ? 160 : 240) - enter * 900
+      const ry = clamp(-d * 22, -42, 42)
+      const op = 1 - ss((ad - 1.7) / 0.9)
+      s.style.transform = `translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg)`
+      s.style.opacity = op.toFixed(3)
+      s.style.visibility = op <= 0.01 ? 'hidden' : ''
+      s.style.setProperty('--dim', clamp(ad * 0.55, 0, 0.62).toFixed(3))
+      s.style.zIndex = String(10 - Math.round(ad * 2))
+      const isC = ad < 0.35
+      cards[i].classList.toggle('center', isC)
+    })
+    if (nearest !== centerI || typedFor === '') { centerI = nearest; typedFor = ORDER[nearest]; typeT0 = performance.now() }
+    const q = `SELECT * FROM projets WHERE id = '${typedFor}';`
+    const k = reduced ? q.length : Math.floor((performance.now() - typeT0) / 22)
+    const t = q.slice(0, k)
+    if (mxQ.textContent !== t) mxQ.textContent = t
+    mxQ.classList.toggle('done', k >= q.length)
+    const sub = `1 ligne · ${P.title} · ${P.kind}`
+    if (mxSub.textContent !== sub) mxSub.textContent = sub
+    mxSub.style.opacity = k >= q.length ? '1' : '0'
+  }
+  // la matière sous la matrice : une flaque sous la carte du centre, des coulures, un pont vers la voisine
+  drawUnder(mk, u, nearest, W)
+  // Zéro : un perchoir sans texte autour (voir mascot.ts)
+  mascot.setDock(dockFor(W, H, narrow, leave, mk, nearest))
+  mascot.setTint(openId ? proj(openId).accent : matrixOn ? P.accent : null)
+  navTone()
+  setAct(openId ? 'projet:' + openId : p < T.leave[1] ? 'rise' : p < T.matrix[0] ? 'dive' : p < 0.995 ? 'matrix' : '')
+}
+// ---------- la matière sous la matrice (calque #goo-under, avec ombre) ----------
+// Avec retenue : rien ne passe devant les cartes (le calque est dessous), la couleur est l'accent du projet.
+const under = new Goo($<HTMLCanvasElement>('#goo-under'))
+under.shadow = 1
+under.k = 30
+under.wobble = reduced ? 0 : 1
+addEventListener('resize', () => under.resize())
+const ACC = ORDER.map((id) => lin(proj(id).accent))
+let uPrev = 0, vel = 0
+function drawUnder(mk: number, u: number, ci: number, W: number) {
+  vel += (u - uPrev - vel) * 0.25
+  uPrev = u
+  if (!under.ok) return
+  under.begin()
+  if (mk > 0.02 && !openId) {
+    under.opacity = mk
+    const T = performance.now() / 1000
+    const wob = reduced ? 0 : 1
+    const c0 = cards[ci].getBoundingClientRect()
+    const col = ACC[ci]
+    const cx = c0.left + c0.width / 2
+    const pud = c0.bottom + Math.min(64, c0.height * 0.14)
+    // base cachée derrière le bas de la carte : les coulures s'y rattachent
+    under.add(cx, c0.bottom - 18, c0.width / 2 - 10, 16, 14, col)
+    // flaque brillante au sol, un peu plus large que la carte, au bord irrégulier (trois renflements fusionnés)
+    under.add(cx, pud, c0.width * 0.44, 5, 5, col, 26)
+    under.drop(cx - c0.width * 0.24, pud + 1, 10, col, 26)
+    under.drop(cx + c0.width * 0.05, pud, 13, col, 26)
+    under.drop(cx + c0.width * 0.3, pud + 1, 9, col, 26)
+    // coulures : un filet s'allonge, se renfle au bout, la goutte se détache et tombe dans la flaque
+    for (let k = 0; k < 4; k++) {
+      const x = c0.left + c0.width * (0.18 + k * 0.21 + (k % 2) * 0.03)
+      const ph = (T * (0.14 + k * 0.04) + k * 0.31) % 1
+      const grow = reduced ? 0.5 : ss(ph / 0.75)
+      const len = grow * (pud - c0.bottom - 22) * (0.55 + (k % 3) * 0.2)
+      const w = 3 + (k % 2) * 1.4
+      under.add(x, c0.bottom + len / 2, w, 3 + len / 2, w, col, 12)
+      under.drop(x, c0.bottom + 2 + len, w + 1.5 + grow * 2.5, col, 10)
+      if (!reduced && ph > 0.75) { const f = (ph - 0.75) / 0.25; under.drop(x, c0.bottom + len + f * f * (pud - c0.bottom - len), (w + 2.5) * (1 - f * 0.5), col, 8) }
+    }
+    // pont vers la carte voisine pendant le défilement : il s'étire et s'amincit avec la vitesse
+    const off = u - ci
+    const j = off > 0.02 ? ci + 1 : off < -0.02 ? ci - 1 : -1
+    if (j >= 0 && j < N) {
+      const c1 = cards[j].getBoundingClientRect()
+      const k = ss(Math.abs(off) / 0.25)
+      const stretch = clamp(Math.abs(vel) * 40)
+      const right = j > ci
+      // un fil tendu d'un coin bas à l'autre, qui pend sous les cartes (on le voit dans l'espace qui les sépare)
+      const ax = right ? c0.right - 14 : c0.left + 14, bx = right ? c1.left + 14 : c1.right - 14
+      const ay = c0.bottom - 8, by = c1.bottom - 8
+      under.add(ax, ay, 12, 10, 10, col)
+      under.add(bx, by, 10, 8, 8, ACC[j])
+      for (let q = 1; q <= 5; q++) {
+        const t = q / 6
+        const x = ax + (bx - ax) * t
+        const y = ay + (by - ay) * t + Math.sin(Math.PI * t) * (10 + 22 * k) + Math.sin(T * 1.6 + q) * 3 * wob
+        const rr = (3 + 6 * k) * (1 - stretch * 0.45) + 1.2 * Math.sin(T * 2.1 + q * 1.7) * wob
+        if (rr > 1) under.add(x, y, rr * (1 + stretch * 1.6), rr, rr, t < 0.5 ? col : ACC[j], 18)
+      }
+    }
+  }
+  under.draw(performance.now() / 1000)
 }
 
-// ---------- salle de contrôle ----------
-const pct = (v: number, c = 'var(--lime)') => `<div class="g100" role="img" aria-label="${v} sur 100" style="--c:${c}" data-v="${v}">${'<span>0</span>'.repeat(100)}</div>`
-const hub = DATA_STORIES.find((d) => d.id === 'hubspot')!, paid = DATA_STORIES.find((d) => d.id === 'paid')!
-$('#tiles').innerHTML = `
-  <article class="tile t-agent">
-    <h3>Écho au travail : un lundi, 7 h</h3>
-    <p class="src">rejeu illustratif · codes clients pseudonymisés</p>
-    <div class="console" id="console" aria-live="off"></div>
-    <div class="agent-meta"><span><b>302</b> tests</span><span><b>47</b> cas évalués</span><span>validation <b>humaine</b> avant tout envoi</span></div>
-  </article>
-  <article class="tile">
-    <h3>Fiabilité de l’agent</h3>
-    <p class="src">Écho · 47 cas d’évaluation</p>
-    <p class="big"><span data-count="98">98</span> %</p>
-    <div class="step"><svg viewBox="0 0 200 100" preserveAspectRatio="none"><path d="M0 70 H70 V40 H130 V6 H200"/></svg></div>
-    <p class="src">64 % au départ, 93 % sur un jeu de test séparé</p>
-  </article>
-  <article class="tile">
-    <h3>Le paid amène du trafic, pas des achats</h3>
-    <p class="src">Rhinov · insights ads</p>
-    <p class="big">${paid.series[0].v} <small>→</small> ${paid.series[1].v} <small>%</small></p>
-    <div class="bars">
-      <div class="b"><span>${esc(paid.series[0].label)}</span><span class="tr"><i style="--w:${paid.series[0].v}%;--c:#ff2bd6"></i></span><span class="v">${paid.series[0].v} %</span></div>
-      <div class="b"><span>${esc(paid.series[1].label)}</span><span class="tr"><i style="--w:${paid.series[1].v}%"></i></span><span class="v">${paid.series[1].v} %</span></div>
-    </div>
-  </article>
-  <article class="tile t-wide">
-    <h3>Compagnon IA de Rhinov</h3>
-    <p class="src">inventaire des conversations · Rhinov</p>
-    <div class="counters">
-      <div><b><span data-count="64388">64 388</span></b><span>conversations analysées</span></div>
-      <div><b><span data-count="7.06" data-dec="2">7,06</span> %</b><span>conversion</span></div>
-      <div><b><span data-count="4.17" data-dec="2">4,17</span> / 5</b><span>note moyenne</span></div>
-    </div>
-  </article>
-  <article class="tile t-wide">
-    <h3>${esc(hub.title)}</h3>
-    <p class="src">${esc(hub.note)} 1 glyphe = 1 %.</p>
-    <div class="pair">
-      <div><b class="lbl">${hub.series[0].v} % · ${esc(hub.series[0].label)}</b>${pct(hub.series[0].v)}</div>
-      <div><b class="lbl">${hub.series[1].v} % · ${esc(hub.series[1].label)}</b>${pct(hub.series[1].v, '#ff2bd6')}</div>
-    </div>
-  </article>
-  <article class="tile">
-    <h3>Post-it campus : le tri « Pour moi »</h3>
-    <p class="src">banc d’évaluation · deck Post-it campus</p>
-    <p class="big">97 <small>%</small></p>
-    <div class="bars">
-      <div class="b"><span>Avec l’IA</span><span class="tr"><i style="--w:97%"></i></span><span class="v">97 %</span></div>
-      <div class="b"><span>Mots-clés</span><span class="tr"><i style="--w:73%;--c:#6edaff"></i></span><span class="v">73 %</span></div>
-      <div class="b"><span>Modération</span><span class="tr"><i style="--w:94%;--c:#ff2bd6"></i></span><span class="v">94 %</span></div>
-    </div>
-  </article>
-  <article class="tile">
-    <h3>Smash : le moteur</h3>
-    <p class="src">rythme du serveur, 60 images par seconde (visualisation)</p>
-    <div class="tickm" id="tickm" aria-hidden="true">${'<i></i>'.repeat(60)}</div>
-    <p class="big">60 <small>i/s</small></p>
-  </article>
-  <article class="tile t-wide">
-    <h3>Padel Snipe en ligne</h3>
-    <p class="src">padelsnipe.com · décembre 2026</p>
-    <div class="counters">
-      <div><b>~<span data-count="190">190</span></b><span>comptes</span></div>
-      <div><b><span data-count="60">60</span></b><span>clubs connectés</span></div>
-      <div><b><span data-count="5">5</span></b><span>langues</span></div>
-    </div>
-  </article>
-  <article class="tile t-wide">
-    <h3>Construire avec l’IA, et le prouver</h3>
-    <p class="src">historique Git et suites de tests</p>
-    <div class="counters">
-      <div><b>~<span data-count="2990">2 990</span></b><span>commits sur Padel Snipe</span></div>
-      <div><b><span data-count="302">302</span></b><span>tests sur Écho</span></div>
-      <div><b><span data-count="112">112</span></b><span>tests sur Post-it campus</span></div>
-    </div>
-  </article>`
-
-function countUp(el: HTMLElement) {
-  const to = parseFloat(el.dataset.count!), dec = +(el.dataset.dec || 0)
-  if (reduced) return
-  const t0 = performance.now(), dur = 1400
-  const step = (t: number) => {
-    const k = ss((t - t0) / dur)
-    el.textContent = (to * k).toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/[  ]/g, ' ')
-    if (k < 1) requestAnimationFrame(step)
+// ---------- les perchoirs de Zéro ----------
+const nav = $('#nav')
+const SECS = ['ia', 'autres', 'cv', 'contact'].map((id) => {
+  const sec = $('#' + id)
+  return { id, idTop: id + '-haut', idBot: id + '-bas', sec, wrap: $('.wrap', sec) }
+})
+const heroFoot = $('.foot', aHero), heroSpec = $('.spec', aHero), heroRole = $('.role', aHero), mxHead = $('.mx-head'), mxKeys = $('.mx-keys')
+let pjBar: { bar: HTMLElement; close: HTMLElement; path: HTMLElement | null; link: HTMLElement | null } | null = null
+let secDock = ''
+const rng = document.createRange()
+const B = { id: '', x1: 0, x2: 0, y: 0, top: 0 }
+const D: Dock = { id: '', x1: 0, x2: 0, y: 0, top: 0, bubble: 'above' }
+const set = (id: string, x1: number, x2: number, y: number, top: number, bubble: Dock['bubble'], bx1?: number, bx2?: number) => {
+  D.id = id; D.x1 = x1; D.x2 = x2; D.y = y; D.top = top; D.bubble = bubble; D.bx1 = bx1; D.bx2 = bx2
+  return D
+}
+const shown = (e: HTMLElement | null) => !!e && e.getClientRects().length > 0
+function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: number, ci: number): Dock | null {
+  const gut = Math.max(W * 0.05, 16)
+  const zh = W <= 600 ? 54 : 72
+  // page projet : dans la barre du haut, entre « Retour » et le chemin (ou le lien), bulle à côté de lui
+  if (openId && pjBar) {
+    const b = pjBar.bar.getBoundingClientRect(), c = pjBar.close.getBoundingClientRect()
+    const lim = shown(pjBar.path) ? pjBar.path!.getBoundingClientRect().left : shown(pjBar.link) ? pjBar.link!.getBoundingClientRect().left : W - gut
+    return set('pj', c.right + 16, lim - 16, b.bottom - 7, b.top + 2, 'side')
   }
+  if (openId) return null
+  const st = stage.getBoundingClientRect()
+  if (st.bottom > H * 0.5) {
+    // matrice : debout sur le haut de la carte du centre, côté droit ; la bulle reste sous la requête SQL
+    if (mk > 0.5) {
+      const r = cards[ci].getBoundingClientRect()
+      // la requête SQL n'occupe que la gauche : si Zéro et sa bulle restent à sa droite, la limite haute est le menu
+      rng.selectNodeContents(mxQ); let hr = rng.getBoundingClientRect().right
+      rng.selectNodeContents(mxSub); hr = Math.max(hr, rng.getBoundingClientRect().right) + 16
+      const x1 = r.left + r.width * 0.5
+      const top = x1 > hr ? nav.getBoundingClientRect().bottom + 4 : mxHead.getBoundingClientRect().bottom + 8
+      return set('mx' + ci, x1, r.right - 8, r.top + 3, top, 'above', hr, W - 8)
+    }
+    // plongée : en bas de l'écran (au-dessus de l'aide clavier), la requête est au centre
+    if (leave > 0.3) {
+      const ky = shown(mxKeys) ? mxKeys.getBoundingClientRect().top - 8 : H - 10
+      return set('dive', gut, W - gut, Math.min(H - 10, ky), shown(diveQ) && +aDive.style.opacity > 0 ? diveQ.getBoundingClientRect().bottom + 8 : 64, 'above')
+    }
+    // accueil : à droite du texte d'accroche (bureau) ; au-dessus de lui, à droite des couches (mobile)
+    const f = heroFoot.getBoundingClientRect()
+    const tagOn = +(tags[0].style.opacity || 0) > 0.02
+    const lastTag = tags[tags.length - 1].getBoundingClientRect()
+    if (narrow) {
+      let tr = 8
+      if (tagOn) for (const t of tags) tr = Math.max(tr, t.getBoundingClientRect().right + 8)
+      return set('hero', Math.max(W * 0.48, tr), W - 12, f.top - 10, heroRole.getBoundingClientRect().bottom + 8, 'above', tr, W - 8)
+    }
+    const top = Math.max(heroSpec.getBoundingClientRect().bottom, tagOn ? lastTag.bottom : 0) + 8
+    return set('hero', Math.max(f.right + 32, W * 0.45), W - gut, H - 10, top, 'above', Math.max(f.right + 16, W * 0.4), W - 8)
+  }
+  // sections : la marge haute (avant le surtitre) ou la marge basse (après le dernier bloc) de chaque section
+  const navB = nav.getBoundingClientRect().bottom
+  let bestD = 1e9
+  B.id = ''
+  const consider = (id: string, x1: number, x2: number, y: number, top: number) => {
+    if (y > H || y - zh < top) return
+    const dd = id === secDock ? -1 : Math.abs(y - H * 0.6)
+    if (dd < bestD) { bestD = dd; B.id = id; B.x1 = x1; B.x2 = x2; B.y = y; B.top = top }
+  }
+  for (const s of SECS) {
+    const r = s.sec.getBoundingClientRect()
+    if (r.bottom < 0 || r.top > H) continue
+    const wr = s.wrap.getBoundingClientRect() // le haut du premier bloc de texte de la section, toutes colonnes
+    consider(s.idTop, W * 0.5, W - gut, wr.top - 12, Math.max(r.top + 4, navB))
+    consider(s.idBot, gut, W - gut, r.bottom - 10, Math.max(wr.bottom + 8, navB))
+  }
+  secDock = B.id
+  if (!B.id) return null
+  return set(B.id, B.x1, B.x2, B.y, B.top, 'above')
+}
+
+// ---------- le menu reste lisible sur chaque fond ----------
+const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#ia'), 'light'], [$('#autres'), 'dark'], [$('#cv'), 'light'], [$('#contact'), 'hot']]
+let tone = ''
+function navTone() {
+  let t = 'dark'
+  for (const [el, k] of TONES) { const r = el.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) { t = k; break } }
+  if (t !== tone) { tone = t; nav.dataset.tone = t }
+}
+
+let act = ''
+const setAct = (a: string) => { if (a && a !== act) { act = a; dispatchEvent(new CustomEvent('act', { detail: a })) } }
+
+function goCard(i: number) {
+  i = clamp(i, 0, N - 1)
+  const y = stage.offsetTop + pOfCard(i) * (stage.offsetHeight - innerHeight)
+  if (lenis) lenis.scrollTo(y, { duration: 1.1 })
+  else scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' })
+}
+
+// ---------- page projet ----------
+const pj = $('#projet')
+const goo = initGoo($<HTMLCanvasElement>('#goo-over'))
+let openId: string | null = null
+let pushed = false
+let dashAnim = 0
+function animateDash(to: number, ms: number) {
+  const from = dashAnim, t0 = performance.now()
+  const step = (t: number) => { const k = clamp((t - t0) / ms); dashAnim = from + (to - from) * sss(k); world.set({ dash: dashAnim }); if (k < 1) requestAnimationFrame(step) }
   requestAnimationFrame(step)
 }
-function fillGrid(g: HTMLElement) {
-  const v = +g.dataset.v!, cells = [...g.children] as HTMLElement[]
-  let k = reduced ? 100 : 0
-  const paint = () => cells.forEach((c, j) => { const on = j < Math.min(v, k); c.textContent = on ? '1' : '0'; c.classList.toggle('on', on) })
-  if (reduced) return paint()
-  const t = setInterval(() => { k += 4; paint(); if (k >= 100) clearInterval(t) }, 28)
+
+function render(id: string) {
+  pj.innerHTML = projectHTML(id)
+  pj.setAttribute('aria-label', proj(id).title)
+  pj.scrollTop = 0
+  frTypo(pj)
+  wirePage(id)
+  pjBar = { bar: $('.pj-bar', pj), close: $('.pj-close', pj), path: pj.querySelector<HTMLElement>('.pj-path'), link: pj.querySelector<HTMLElement>('.pj-link') }
 }
 
-// console de l'agent : les lignes arrivent une à une, la réponse de l'IA s'écrit
+function openProject(id: string, from: DOMRect | null = null, push = true) {
+  if (goo.busy()) return
+  const p = proj(id)
+  const slot = slots[ORDER.indexOf(id)]
+  if (from && !reduced) { slot.classList.add('entering'); animateDash(1, 760) }
+  mascot.say('On entre !', 1200)
+  goo.play({
+    from, bg: p.bg, acc: p.accent,
+    onCovered: () => {
+      render(id)
+      pj.hidden = false
+      pj.scrollTop = 0 // un élément masqué ignore scrollTop : on le remet à zéro une fois visible
+      document.documentElement.classList.add('pj-open')
+      lenis?.stop()
+      openId = id
+      world.pause(true)
+      slot.classList.remove('entering')
+      dashAnim = 0; world.set({ dash: 0 })
+      pj.classList.add('enter')
+      requestAnimationFrame(() => requestAnimationFrame(() => pj.classList.remove('enter')))
+      dispatchEvent(new CustomEvent('act', { detail: 'projet:' + id }))
+    },
+    onDone: () => { pj.focus({ preventScroll: true }) },
+  })
+  if (push) { history.pushState({ pj: id }, '', `#projet/${id}`); pushed = true }
+}
+
+function closeProject(fromPop = false) {
+  if (!openId) return
+  if (!fromPop && pushed) { history.back(); return } // le popstate refermera la page
+  if (!fromPop) history.replaceState(null, '', location.pathname + location.search)
+  const id = openId
+  openId = null
+  pushed = false
+  world.pause(false)
+  pj.classList.add('leaving')
+  setTimeout(() => {
+    pj.hidden = true
+    pj.classList.remove('leaving')
+    pj.innerHTML = ''
+    document.documentElement.classList.remove('pj-open')
+    lenis?.start()
+    cards[ORDER.indexOf(id)]?.focus({ preventScroll: true })
+  }, reduced ? 0 : 420)
+}
+
+function nextProject(id: string) {
+  const p = proj(id)
+  goo.play({
+    from: null, bg: p.bg, acc: p.accent,
+    onCovered: () => {
+      render(id)
+      openId = id
+      history.replaceState({ pj: id }, '', `#projet/${id}`)
+      // la matrice se cale sur ce projet : en fermant, on retrouve sa carte au centre
+      const y = stage.offsetTop + pOfCard(ORDER.indexOf(id)) * (stage.offsetHeight - innerHeight)
+      if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y)
+      dispatchEvent(new CustomEvent('act', { detail: 'projet:' + id }))
+    },
+    onDone: () => pj.focus({ preventScroll: true }),
+  })
+}
+
+function wirePage(id: string) {
+  $('.pj-close', pj).addEventListener('click', () => closeProject())
+  const nx = $<HTMLAnchorElement>('.pj-next', pj)
+  nx.addEventListener('click', (e) => { e.preventDefault(); nextProject(nx.dataset.next!) })
+  // onglets du tableau de bord (flèches gauche / droite entre onglets)
+  const tabs = $$<HTMLButtonElement>('[role=tab]', pj)
+  const select = (t: HTMLButtonElement) => {
+    tabs.forEach((x) => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; $(`#panel-${x.dataset.tab}`, pj).hidden = !on })
+    const panel = $(`#panel-${t.dataset.tab}`, pj)
+    panel.classList.remove('in'); requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('in')))
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t))
+    t.addEventListener('keydown', (e) => {
+      const k = e.key
+      if (k !== 'ArrowRight' && k !== 'ArrowLeft' && k !== 'ArrowDown' && k !== 'ArrowUp') return
+      e.preventDefault(); e.stopPropagation()
+      const n = tabs[(i + (k === 'ArrowRight' || k === 'ArrowDown' ? 1 : tabs.length - 1)) % tabs.length]
+      n.focus(); select(n)
+    })
+  })
+  // apparitions et graphiques qui se dessinent à l'entrée dans l'écran
+  const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { root: pj, threshold: 0.2 })
+  $$('.pj-sec, .db-panel, .pj-next', pj).forEach((s) => io.observe(s))
+  // galerie : plein écran au clic
+  const lb = $('.lb', pj), lbImg = $<HTMLImageElement>('img', lb), lbP = $('p', lb)
+  const gal = DOSSIERS[id].gallery
+  $$<HTMLButtonElement>('.gi', pj).forEach((b) => b.addEventListener('click', () => {
+    const g = gal[+b.dataset.i!]
+    lbImg.src = g.src; lbImg.alt = g.alt; lbP.textContent = g.alt
+    lb.classList.toggle('m', !!g.mobile)
+    lb.hidden = false
+    $<HTMLButtonElement>('.lb-x', lb).focus()
+    lb.dataset.from = b.dataset.i
+  }))
+  const closeLb = () => { lb.hidden = true; $<HTMLButtonElement>(`.gi[data-i="${lb.dataset.from}"]`, pj)?.focus() }
+  $('.lb-x', lb).addEventListener('click', closeLb)
+  lb.addEventListener('click', (e) => { if (e.target === lb) closeLb() })
+  pj.dataset.lb = '1'
+}
+
+// ---------- routage : #projet/<id> ----------
+function route(fromPop: boolean) {
+  const m = location.hash.match(/^#projet\/([a-z]+)/)
+  if (m && ORDER.includes(m[1])) { if (openId !== m[1]) { if (openId) render(m[1]); else openProject(m[1], null, false) } }
+  else if (openId) closeProject(fromPop)
+}
+addEventListener('popstate', () => route(true))
+addEventListener('hashchange', () => route(true))
+
+// ---------- clavier ----------
+addEventListener('keydown', (e) => {
+  const tgt = e.target as HTMLElement
+  if (tgt.closest('input, textarea')) return
+  if (e.key === 'Escape') {
+    const lb = pj.querySelector<HTMLElement>('.lb')
+    if (lb && !lb.hidden) { lb.hidden = true; return }
+    if (openId) { closeProject(); return }
+  }
+  if (openId || !matrixOn) return
+  if (e.key === 'ArrowRight') { e.preventDefault(); goCard(Math.round(curU) + 1) }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); goCard(Math.round(curU) - 1) }
+  else if (e.key === 'Enter' && !tgt.closest('button, a')) { e.preventDefault(); const i = Math.round(curU); openProject(ORDER[i], cards[i].getBoundingClientRect()) }
+})
+
+// ---------- section IA : la boucle et l'agent qui la suit ----------
+$('#loop').innerHTML = AI_STEPS.map((s, i) => `<li class="up" style="--k:${i}"><b><i aria-hidden="true">${['?', '+', '✓', '%', '#', '→'][i] ?? '·'}</i>${esc(s.k)}</b><p>${esc(s.v)}</p></li>`).join('')
+$('#ai-stack').innerHTML = AI_STACK.map((s) => `<span>${esc(s)}</span>`).join('')
 const cons = $('#console')
+// première ligne fixe : la console n'est jamais vide, même avant le rejeu
+cons.innerHTML = `<div class="l user on">${esc(AGENT_RUN[0].s)}</div>`
 async function playRun() {
   cons.innerHTML = ''
   const wait = (ms: number) => new Promise((r) => setTimeout(r, reduced ? 0 : ms))
@@ -322,68 +541,46 @@ async function playRun() {
     el.className = `l ${L.t}`
     cons.appendChild(el)
     requestAnimationFrame(() => el.classList.add('on'))
-    if (L.t === 'ai' && !reduced) {
-      for (let j = 1; j <= L.s.length; j += 2) { el.textContent = L.s.slice(0, j); await wait(14) }
-    }
+    if (L.t === 'ai' && !reduced) for (let j = 1; j <= L.s.length; j += 2) { el.textContent = L.s.slice(0, j); await wait(14) }
     el.textContent = L.s
-    await wait(L.t === 'tool' ? 520 : L.t === 'wait' ? 1100 : 800)
+    frTypo(el)
+    await wait(L.t === 'tool' ? 480 : L.t === 'wait' ? 1000 : 760)
   }
-  const cur = document.createElement('span')
-  cur.className = 'cur'
-  cons.appendChild(cur)
+  const cur = document.createElement('span'); cur.className = 'cur'; cons.appendChild(cur)
 }
-
-// tic du moteur : une barre de plus par image affichée, 60 barres par tour
-const tickBars = $$('#tickm i')
-let tickOn = false, tickI = 0
-function tickLoop() { if (!tickOn) return; tickBars[tickI % 60].classList.remove('on'); tickI++; tickBars[tickI % 60].classList.add('on'); requestAnimationFrame(tickLoop) }
-
-const io = new IntersectionObserver((ens) => ens.forEach((en) => {
-  const el = en.target as HTMLElement
-  if (el.id === 'tickm') { const was = tickOn; tickOn = en.isIntersecting && !reduced; if (tickOn && !was) tickLoop(); return }
-  if (el.id === 'console') { if (en.isIntersecting && !cons.childElementCount) playRun(); return }
-  if (!en.isIntersecting || el.classList.contains('in')) return
-  el.classList.add('in')
-  $$('[data-count]', el).forEach(countUp)
-  $$('.g100', el).forEach(fillGrid)
-}), { threshold: 0.25 })
-$$('.tile').forEach((t, i) => { t.classList.add('up'); t.style.setProperty('--k', String(i % 4)); io.observe(t) })
-io.observe($('#tickm'))
-io.observe(cons)
-
-// ---------- méthode IA ----------
-$('#loop').innerHTML = AI_STEPS.map((s, i) => `<li class="up" style="--k:${i}"><b>${esc(s.k)}</b><p>${esc(s.v)}</p></li>`).join('')
-$('#ai-stack').innerHTML = AI_STACK.map((s) => `<span>${esc(s)}</span>`).join('')
+let ran = false
+new IntersectionObserver(([en]) => { if (en.isIntersecting && !ran) { ran = true; playRun() } }, { threshold: 0.4 }).observe(cons)
 
 // ---------- autres travaux ----------
-$('#more').innerHTML = MORE.map((m, i) => `<article class="up" style="--k:${i % 3}"><h3>${esc(m.title)}</h3><p class="k">${esc(m.kind)}</p><p>${esc(m.text)}</p><span class="t">${esc(m.tag)}</span></article>`).join('')
+$('#more').innerHTML = MORE.map((m, i) => `<article class="up" style="--k:${i % 3}"><p class="t">${esc(m.tag)}</p><h3>${esc(m.title)}</h3><p class="k">${esc(m.kind)}</p><p>${esc(m.text)}</p></article>`).join('')
 
 // ---------- CV ----------
 $('#cv-sheet').innerHTML = `
   <div class="cv-id">
+    <p class="eyebrow">CV</p>
     <h2>${esc(PERSON.first)}<br>${esc(PERSON.last)}</h2>
     <p class="role2">${esc(CV.title)}</p>
     <p>${esc(CV.about)}</p>
     <div class="actions"><a class="btn" href="./cv.html">CV A4 à télécharger</a><a class="btn ghost" href="#contact">Me contacter</a></div>
   </div>
-  <div>
+  <div class="cv-tables">
     <table class="specs"><caption>Expérience</caption>${CV.work.map((w) => `<tr><th>${esc(w.when)}</th><td>${esc(w.what)}<small>${esc(w.where)}${w.text ? ` · ${esc(w.text)}` : ''}</small></td></tr>`).join('')}</table>
     <table class="specs"><caption>Formation</caption>${CV.education.map((w) => `<tr><th>${esc(w.when)}</th><td>${esc(w.what)}${w.where ? `<small>${esc(w.where)}</small>` : ''}</td></tr>`).join('')}</table>
     <table class="specs"><caption>Compétences</caption>${CV.skills.map((s) => `<tr><th>${esc(s.k)}</th><td>${esc(s.v)}</td></tr>`).join('')}</table>
     <table class="specs"><caption>Et encore</caption><tr><th>Certifications</th><td>${CV.certs.map((c) => `${esc(c.l)} ${esc(c.v)}`).join(', ')}</td></tr><tr><th>Intérêts</th><td>${CV.interests.map(esc).join(', ')}</td></tr></table>
   </div>`
 
-// apparitions simples hors scène
 const upIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); upIO.unobserve(en.target) } }), { threshold: 0.15 })
-$$('.up:not(.tile)').forEach((el) => upIO.observe(el))
+$$('.up').forEach((el) => upIO.observe(el))
 new IntersectionObserver(([en]) => { if (en.isIntersecting) $('#loop').classList.add('in') }, { threshold: 0.3 }).observe($('#loop'))
 
 // ---------- scroll fluide, liens vers une position de la scène ----------
-const lenis = reduced ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.85 })
-$$<HTMLAnchorElement>('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+const lenis = reduced ? null : new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 })
+$$<HTMLAnchorElement>('a[href^="#"]:not(.pj-next)').forEach((a) => a.addEventListener('click', (e) => {
   const pAttr = a.dataset.p
   const el = document.querySelector<HTMLElement>(a.getAttribute('href')!)
-  const target: number | HTMLElement | null = pAttr != null ? stage.offsetTop + parseFloat(pAttr) * (stage.offsetHeight - innerHeight) : el
+  const pv = pAttr === 'matrix' ? pOfCard(0) : pAttr != null ? parseFloat(pAttr) : null
+  const target: number | HTMLElement | null = pv != null ? stage.offsetTop + pv * (stage.offsetHeight - innerHeight) : el
   if (target == null) return
   e.preventDefault()
   if (lenis) lenis.scrollTo(target, { duration: 1.6 })
@@ -391,20 +588,10 @@ $$<HTMLAnchorElement>('a[href^="#"]').forEach((a) => a.addEventListener('click',
   else target.scrollIntoView()
 }))
 function raf(t: number) { lenis?.raf(t); frame(); requestAnimationFrame(raf) }
+
+frTypo(document.body)
+const mascot = initMascot($('#mascot-layer'))
+initCursor()
 requestAnimationFrame(raf)
-
-// Typographie française : espace insécable avant « : ; ? ! % » et à l'intérieur des guillemets,
-// pour qu'un signe ne se retrouve jamais seul en début de ligne.
-{
-  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-  const skip = new Set(['SCRIPT', 'STYLE', 'PRE'])
-  for (let n = w.nextNode(); n; n = w.nextNode()) {
-    if (skip.has(n.parentElement?.tagName || '')) continue
-    const t = n.nodeValue!
-    const f = t.replace(/ ([:;?!%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/ (→)/g, '\u00a0$1')
-    if (f !== t) n.nodeValue = f
-  }
-}
-
-initMascot($('#mascot-layer'))
-initCursor(() => world.cell())
+// arrivée directe sur une page projet (lien partagé)
+if (/^#projet\//.test(location.hash)) setTimeout(() => route(false), reduced ? 0 : 1300)
