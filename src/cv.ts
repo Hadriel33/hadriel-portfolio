@@ -1,4 +1,6 @@
 import { CV, PERSON, PROJECTS } from './content'
+import '@fontsource-variable/mona-sans/wdth.css'
+import '@fontsource/departure-mono/400.css'
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const pick = ['echo', 'campus', 'snipe', 'smash']
 document.getElementById('page')!.innerHTML = `

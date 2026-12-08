@@ -256,3 +256,27 @@ export const MORE = [
   { title: 'M1 Data', kind: 'Cours et rendus', text: 'SQL et pgAdmin, modèle en étoile et Tableau, 9 397 paris analysés, base padel de 16 000 réservations générée en Python, no-code avec n8n.', tag: 'Data' },
   { title: 'padel-bot', kind: 'L’ancêtre de Padel Snipe', text: 'Python et Playwright, lancé par un cron GitHub Actions, pour réserver les terrains de mon club à l’ouverture.', tag: 'Tech · Sport' },
 ]
+
+// Méthode IA : comment Hadriel travaille avec l'IA (faits vérifiables dans les repos)
+export const AI_STEPS = [
+  { k: 'Cadrer', v: 'Specs, cas limites, critères de réussite écrits avant la première ligne.' },
+  { k: 'Construire', v: 'Claude Code au quotidien : ~2 990 commits sur Padel Snipe, des dizaines de sessions en parallèle.' },
+  { k: 'Tester', v: 'Tests automatiques partout : 302 sur Écho, 112 sur Post-it campus, Vitest et Playwright.' },
+  { k: 'Évaluer', v: 'Bancs d’évaluation de l’IA : Écho de 64 % à 98 %, modération 94 %, tri « Pour moi » 97 %.' },
+  { k: 'Encadrer', v: 'Humain dans la boucle, données pseudonymisées, plafond de coût, dossier RGPD / AI Act.' },
+  { k: 'Livrer', v: 'En production sur Vercel, Supabase et Railway, avec de vrais utilisateurs.' },
+]
+export const AI_STACK = ['Claude Code', 'API Claude (Haiku)', 'Vercel AI SDK', 'AI Gateway', 'Gemini 2.5 Flash', 'Skills Claude', 'MCP (connecteur à 30 outils)', 'n8n']
+
+// Rejeu d'un run d'Écho (illustratif, codes clients pseudonymisés)
+export const AGENT_RUN: { t: 'user' | 'tool' | 'ai' | 'ok' | 'wait'; s: string }[] = [
+  { t: 'user', s: 'Lundi 7 h : prépare les relances de la semaine.' },
+  { t: 'tool', s: 'lire_indicateurs(clients_actifs) → 5 signaux par client' },
+  { t: 'tool', s: 'score_risque() → E-018 : 72 / 100 · E-031 : 64 / 100' },
+  { t: 'tool', s: 'temps_forts(mois=octobre) → Octobre Rose' },
+  { t: 'ai', s: 'E-018 n’a pas relancé depuis son dernier challenge. Je propose un challenge Octobre Rose, avec l’offre adaptée.' },
+  { t: 'tool', s: 'rediger_email(E-018, ton=chaleureux) → brouillon prêt' },
+  { t: 'tool', s: 'verifier(prix_internes_absents, nom_client_absent) → ok' },
+  { t: 'wait', s: 'Brouillon envoyé au commercial : à valider.' },
+  { t: 'ok', s: 'Validé par un humain. Rien ne part sans lui.' },
+]

@@ -1,6 +1,6 @@
 # Hadriel Dié · portfolio v2 (immersif)
 
-Un portfolio en une page : un objet 3D rendu en caractères ASCII qui se démonte au scroll (une couche par compétence), six projets présentés comme des objets démontables, un graphique en 0 et 1, un mini-jeu de padel jouable, un CV A4 et une mascotte qu'on attrape et qu'on lance.
+Un portfolio en une page, rendu en caractères ASCII. Au scroll, tout monte : un objet 3D sort du sol et se démonte (une couche par compétence). Puis on part à droite, de projet en projet, avec une transition en 4 temps entre chaque fiche. Enfin on plonge dans l'écran d'une salle de contrôle : les dashboards des projets, l'agent IA, le CV. Une mascotte en pixels, Zéro, accompagne la visite.
 
 ## Lancer
 
@@ -19,12 +19,14 @@ Tout le texte est dans `src/content.ts` : projets, chiffres, couches du hero, CV
 
 | Fichier | Rôle |
 |---|---|
-| `src/hero.ts` | scène three.js + post-process ASCII (shader) + loupe au curseur + étiquettes à filets |
-| `src/main.ts` | rendu des sections, scroll fluide (Lenis), objets démontables, graphiques 0/1 |
-| `src/mascot.ts` | Zéro, la mascotte : physique, lancer, yeux qui suivent, accessoire par section |
-| `src/arcade.ts` | mini-jeu de padel en ASCII, avec la règle de la vitre |
+| `src/world.ts` | scène three.js, voyage au scroll (monter, droite, plonger), post-process ASCII avec contours en glyphes (shader) |
+| `src/main.ts` | fiches projets et leurs transitions, HUD à filets, salle de contrôle (dashboards), sections IA, CV, contact, scroll Lenis |
+| `src/cursor.ts` | curseur en glyphes, aimanté à la grille des cellules ASCII |
+| `src/mascot.ts` | Zéro, la mascotte en pixels : physique, lancer, yeux qui suivent, accessoire par section |
 | `src/cv.ts`, `cv.html` | CV A4 imprimable (bouton PDF) |
-| `docs/DIRECTION.md` | la direction artistique et la veille |
+| `docs/DIRECTION.md` | la direction artistique |
+| `.claude/skills/da-monde-en-glyphes/` | les règles de DA (typo, couleurs, mouvement, transitions, méthode de critique) |
+| `docs/VEILLE.md`, `docs/CRITIQUES.md` | la veille et les critiques notées de chaque passe |
 | `docs/SOURCES.md` | d'où vient chaque chiffre |
 
-Accessibilité : `prefers-reduced-motion` coupe les animations (pas de boot, pas d'oscillation, graphiques remplis d'un coup).
+Accessibilité : `prefers-reduced-motion` coupe les animations (pas d'intro animée, pas de transition, graphiques remplis d'un coup) ; le curseur personnalisé n'existe qu'avec une souris.

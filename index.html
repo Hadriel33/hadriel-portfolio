@@ -4,93 +4,87 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Hadriel Dié</title>
-  <meta name="claude:search" content="Portfolio immersif d'un profil data, UX/UI, tech et marketing. Un objet 3D rendu en caractères ASCII se démonte au scroll, une couche par compétence, puis chaque projet apparaît comme un objet coloré démontable, avec son initiale en art ASCII. On y trouve un graphique en 0 et 1, un mini-jeu de padel jouable, un CV et une mascotte qu'on attrape et qu'on lance." />
-  <meta name="description" content="Hadriel Dié · Data, UX/UI, tech et marketing. Écho, Post-it campus, Padel Snipe, Padel Snipe Smash et plus." />
-  <meta name="theme-color" content="#0b0a0f" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <meta name="claude:search" content="Portfolio immersif d'un profil data, UX/UI, tech et marketing, raconté comme un voyage caméra dans un monde dessiné en caractères ASCII. Au scroll, un objet 3D monte et se démonte, la caméra part vers la droite devant un monument par projet, puis plonge dans une salle de contrôle avec dashboards et un agent IA qui travaille. On y trouve aussi la méthode IA, un CV et une mascotte qu'on attrape et qu'on lance." />
+  <meta name="description" content="Hadriel Dié · Data, UX/UI, tech, marketing et IA. Écho, Post-it campus, Padel Snipe, Padel Snipe Smash, Rhinov." />
+  <meta name="theme-color" content="#07060b" />
   <link rel="stylesheet" href="./src/styles.css" />
 </head>
 <body>
-  <div id="boot" aria-hidden="true"><pre id="boot-bits"></pre><p id="boot-n">0</p></div>
+  <div id="boot" aria-hidden="true"><pre id="boot-bits"></pre><div class="boot-c"><p id="boot-n">000</p><p class="boot-l">génération du monde</p></div></div>
 
   <header class="nav">
-    <a class="mono-mark" href="#top" aria-label="Haut de page">H<span>/</span>D</a>
+    <a class="mono-mark" href="#top" data-p="0" aria-label="Haut de page">H<span>/</span>D</a>
     <nav class="links">
-      <a href="#projets">Projets</a>
-      <a href="#donnees">Données</a>
-      <a href="#arcade">Arcade</a>
+      <a href="#stage" data-p="0.235">Projets</a>
+      <a href="#room">Salle de contrôle</a>
+      <a href="#ia">IA</a>
       <a href="#cv">CV</a>
       <a href="#contact">Contact</a>
     </nav>
-    <span class="geo">Bordeaux · 44,84° N</span>
   </header>
 
   <main id="top">
-    <section id="hero" class="hero">
+    <section id="stage" class="stage" aria-label="Voyage dans les projets">
       <div class="stick">
         <div id="gl" class="gl"></div>
         <div id="hud" class="hud"></div>
-        <div class="hero-title">
-          <h1><span>Hadriel</span><span>Dié</span></h1>
-          <p class="role">Data · UX/UI · Tech · Marketing</p>
+
+        <div class="act a-rise" id="a-rise">
+          <h1 class="title" aria-label="Hadriel Dié"><span class="w">Hadriel</span><span class="w">Dié</span></h1>
+          <p class="role">Data · UX/UI · Tech · Marketing · IA</p>
+          <dl class="spec" aria-label="Fiche de l’objet">
+            <div><dt>Objet</dt><dd>HD-26</dd></div>
+            <div><dt>Couches</dt><dd>7</dd></div>
+            <div><dt>Matière</dt><dd>0 et 1</dd></div>
+            <div><dt>Origine</dt><dd>Bordeaux</dd></div>
+            <div><dt>Statut</dt><dd class="live">M2 · en alternance</dd></div>
+          </dl>
+          <div class="foot">
+            <p class="pitch">Du produit au code, de la base de données à l’IA : je fais toute la chaîne, sans sous-traiter.</p>
+            <p class="hint"><span class="k">↓</span> Fais défiler : l’objet monte, se démonte, puis on part vers la droite.</p>
+          </div>
         </div>
-        <dl class="hero-spec" aria-label="Fiche de l’objet">
-          <div><dt>Objet</dt><dd>HD-26</dd></div>
-          <div><dt>Couches</dt><dd>7</dd></div>
-          <div><dt>Matière</dt><dd>0 et 1</dd></div>
-          <div><dt>Origine</dt><dd>Bordeaux</dd></div>
-          <div><dt>Statut</dt><dd class="live">en alternance</dd></div>
-        </dl>
-        <div class="hero-foot">
-          <p class="pitch">Du produit au code, de la base de données à l’IA : je fais toute la chaîne, sans sous-traiter.</p>
-          <p class="hint"><span>Fais défiler</span> : l’objet se démonte, une couche par compétence. <span>Survole-le</span> : la loupe montre le vrai rendu.</p>
-          <p id="readout" class="readout"></p>
+
+        <div class="act a-travel" id="a-travel">
+          <div id="pins"></div>
+          <div id="panels" class="panels"></div>
+          <div class="minimap" id="minimap" aria-hidden="true"></div>
         </div>
+
+        <div class="act a-zoom" id="a-zoom" aria-hidden="true">
+          <p class="zt">Entrée dans la salle de contrôle</p>
+          <p class="zs" id="zoom-cell"></p>
+        </div>
+
+        <ol class="rail" id="rail" aria-hidden="true">
+          <li data-a="rise">Objet</li><li data-a="travel">Projets</li><li data-a="zoom">Plongée</li>
+        </ol>
+        <p id="readout" class="readout" aria-hidden="true"></p>
       </div>
     </section>
 
-    <div class="spectrum" aria-hidden="true"></div>
-
-    <section id="projets" class="intro band">
-      <h2>Six objets, six façons de travailler</h2>
-      <p>Un agent IA, une plateforme étudiante, un SaaS en production, un jeu vidéo, une alternance, un audit. Chaque projet est démonté comme l’objet du début : la couleur, la forme, puis ce qu’il y a dedans.</p>
+    <section id="room" class="room">
+      <div class="room-in">
+        <header class="room-head">
+          <h2>Salle de contrôle</h2>
+          <p>Les vrais chiffres de mes projets, et un agent IA au travail. Rien n’est inventé : chaque valeur vient d’un livrable.</p>
+        </header>
+        <div class="tiles" id="tiles"></div>
+      </div>
     </section>
-    <div id="projects"></div>
+
+    <section id="ia" class="ia band">
+      <header class="ia-head">
+        <h2>L’IA, je la maîtrise : je la cadre, je la teste, je la mesure</h2>
+        <p>Je construis vite avec l’IA, mais jamais à l’aveugle. Voici la boucle que j’applique sur chaque projet.</p>
+      </header>
+      <ol class="loop" id="loop"></ol>
+      <div class="stackline" id="ai-stack"></div>
+    </section>
 
     <section id="autres" class="more band">
       <h2>Et aussi</h2>
       <div id="more" class="more-grid"></div>
-    </section>
-
-    <section id="donnees" class="data band">
-      <div class="data-head">
-        <h2 id="data-title">Les chiffres, en 0 et en 1</h2>
-        <div class="tabs" role="tablist" id="data-tabs"></div>
-      </div>
-      <div class="data-body">
-        <div id="data-viz" class="data-viz" aria-live="polite"></div>
-        <aside class="data-side">
-          <p>Chaque glyphe vaut 1 %. Un <b>1</b> allumé, c’est la part qui compte ; un <b>0</b>, le reste.</p>
-          <p id="data-note" class="note"></p>
-        </aside>
-      </div>
-    </section>
-
-    <section id="arcade" class="arcade band">
-      <div class="arcade-head">
-        <h2>Arcade : Smash en ASCII</h2>
-        <p>Un point de padel en caractères. La balle peut rebondir sur la vitre du fond : c’est la règle. Souris, doigt ou flèches gauche / droite. Premier à prendre un jeu.</p>
-      </div>
-      <div class="cabinet">
-        <canvas id="game" width="640" height="720" aria-label="Mini-jeu de padel en ASCII"></canvas>
-        <div class="cab-side">
-          <p class="score" id="score">0 — 0</p>
-          <p id="game-msg">Touche l’écran ou appuie sur Espace pour servir.</p>
-          <button id="game-btn" class="btn">Servir</button>
-        </div>
-      </div>
     </section>
 
     <section id="cv" class="cv band">
@@ -99,18 +93,18 @@
 
     <section id="contact" class="contact band">
       <h2>On en parle ?</h2>
-      <p>Alternance, stage, projet ou partie de padel : écris-moi.</p>
+      <p>Alternance, CDI, projet ou partie de padel : écris-moi.</p>
       <div class="contact-links">
+        <a class="big-link" href="mailto:hadrieldie@yahoo.fr">E-mail <small>hadrieldie@yahoo.fr</small></a>
         <a class="big-link" href="https://www.linkedin.com/in/hadrieldie" rel="noopener">LinkedIn <small>linkedin.com/in/hadrieldie</small></a>
         <a class="big-link" href="https://github.com/Hadriel33" rel="noopener">GitHub <small>github.com/Hadriel33</small></a>
-        <a class="big-link" href="https://padelsnipe.com" rel="noopener">Padel Snipe <small>padelsnipe.com</small></a>
       </div>
     </section>
   </main>
 
-  <footer class="foot">
+  <footer class="foot-s">
     <div class="spectrum" aria-hidden="true"></div>
-    <p><span>Hadriel Dié · 2026</span><span>Fait main : three.js, shaders, beaucoup de padel.</span><span>Attrape la mascotte, elle ne mord pas.</span></p>
+    <p><span>Hadriel Dié · 2026</span><span>Fait main : three.js, shader ASCII maison, Claude Code.</span><span>Attrape la mascotte, elle ne mord pas.</span></p>
   </footer>
 
   <div id="mascot-layer" aria-hidden="true"></div>

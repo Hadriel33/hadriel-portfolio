@@ -1,38 +1,81 @@
-// « Zéro » : la mascotte. Un 0 vivant, avec son tampon.
-// On l'attrape, on la lance, elle rebondit sur les bords de l'écran,
-// suit le curseur des yeux et change d'accessoire selon la section.
+// « Zéro » : la mascotte. Un petit sprite en pixels, sorti du monde en glyphes (grille de 1 pixel = 4 px,
+// comme Departure Mono). On l'attrape, on la lance, elle rebondit sur les bords de l'écran, suit le curseur
+// des yeux (au pixel près), marche en deux images et change d'accessoire selon la section.
+// Dessin original : un bloc magenta (la couleur du signal dans la DA) avec une antenne citron (l'état « en direct »).
 
 type Acc = 'none' | 'glasses' | 'racket' | 'pad' | 'pen'
+type Face = { px: number; py: number; blink: boolean; mouth: 'flat' | 'open' | 'o'; step: number }
 
 const LINES: Record<string, string[]> = {
-  hero: ['Attrape-moi !', 'Lance-moi, pour voir.', 'Fais défiler, ça se démonte.'],
-  projets: ['Six objets. Ouvre-les.', 'Survole un objet, il bouge.'],
-  donnees: ['1 = ça compte. 0 = le reste.', 'AUC 0,84, je suis fier.'],
-  arcade: ['Vise la vitre du fond.', 'Smash !'],
+  rise: ['Attrape-moi !', 'Lance-moi, pour voir.', 'Fais défiler, ça se démonte.'],
+  travel: ['On part à droite. Accroche-toi.', 'Chaque monument, un projet.', matchMedia('(hover: hover)').matches ? 'Survole le monde : la loupe montre le vrai rendu.' : 'Chaque fiche, de vrais chiffres.'],
+  zoom: ['On plonge !', 'Les glyphes deviennent nets.'],
+  room: ['Salle de contrôle. Rien n’est inventé.', 'Regarde l’agent travailler.'],
+  ia: ['L’IA, c’est un outil. Les tests, c’est la preuve.'],
+  autres: ['Et il en reste !'],
   cv: ['Tout est vrai, promis.'],
   contact: ['Écris-lui, il répond vite.'],
   thrown: ['Wouhou !', 'Encore !', 'Doucement…', 'Je vole !'],
 }
 
-function svg(acc: Acc) {
-  const glasses = acc === 'glasses' ? `<g stroke="#111" stroke-width="3" fill="rgba(110,218,255,.35)"><rect x="14" y="34" width="20" height="14" rx="4"/><rect x="42" y="34" width="20" height="14" rx="4"/><path d="M34 40h8" fill="none"/></g>` : ''
-  const racket = acc === 'racket' ? `<g transform="translate(64 30) rotate(25)"><ellipse cx="0" cy="0" rx="13" ry="16" fill="#013bda" stroke="#111" stroke-width="3"/><g fill="#fff">${[[-5, -6], [3, -6], [-5, 2], [3, 2], [-1, 9]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</g><rect x="-3" y="15" width="6" height="16" rx="2" fill="#111"/></g>` : ''
-  const pad = acc === 'pad' ? `<g transform="translate(18 66)"><rect x="0" y="0" width="40" height="18" rx="9" fill="#e43b44" stroke="#111" stroke-width="3"/><path d="M9 9h8M13 5v8" stroke="#fff" stroke-width="3"/><circle cx="29" cy="7" r="2.5" fill="#fff200"/><circle cx="33" cy="11" r="2.5" fill="#fff"/></g>` : ''
-  const pen = acc === 'pen' ? `<g transform="translate(62 46) rotate(-30)"><rect x="-3" y="-20" width="6" height="30" fill="#d7141a" stroke="#111" stroke-width="2.5"/><path d="M-3 10 0 17 3 10z" fill="#111"/></g>` : ''
-  return `<svg viewBox="0 0 76 92" aria-hidden="true">
-    <ellipse class="shadow" cx="38" cy="90" rx="22" ry="3" fill="rgba(0,0,0,.35)"/>
-    <g class="body">
-      <path d="M38 4c19 0 31 17 31 40S57 84 38 84 7 67 7 44 19 4 38 4z" fill="#f2efe8" stroke="#111" stroke-width="3.5"/>
-      <path d="M38 20c9 0 14 9 14 22s-5 24-14 24-14-11-14-24 5-22 14-22z" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="2 4" opacity=".35"/>
-      <g class="eyes"><circle class="e" cx="27" cy="40" r="4.2" fill="#111"/><circle class="e" cx="49" cy="40" r="4.2" fill="#111"/></g>
-      <path class="mouth" d="M32 52q6 5 12 0" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/>
-      <circle cx="20" cy="50" r="3.5" fill="#ff2bd6" opacity=".45"/><circle cx="56" cy="50" r="3.5" fill="#ff2bd6" opacity=".45"/>
-      <g transform="translate(30 62)"><rect width="16" height="16" rx="3" fill="#d7141a"/><text x="8" y="12.5" font-size="11" text-anchor="middle" fill="#fff" font-family="JetBrains Mono, monospace" font-weight="700">0</text></g>
-      ${glasses}${pen}
-    </g>
-    <g class="feet"><ellipse cx="27" cy="85" rx="7" ry="4" fill="#111"/><ellipse cx="49" cy="85" rx="7" ry="4" fill="#111"/></g>
-    ${racket}${pad}
-  </svg>`
+// Palette du sprite : contour nuit, corps magenta, lumière, ombre, antenne citron.
+const PAL: Record<string, string> = { K: '#07060b', M: '#ff2bd6', L: '#ff9cec', S: '#b5139c', A: '#d9ef3a', W: '#ffffff', B: '#6edaff', R: '#013bda', Y: '#fff200', P: '#d7141a', G: '#efe6d2' }
+// Corps sur 16 × 14 pixels (les yeux, la bouche et les pieds sont posés par-dessus).
+const BODY = [
+  '.......A........',
+  '.......S........',
+  '...KKKKKKKKKK...',
+  '..KLLMMMMMMMMK..',
+  '.KLMMMMMMMMMMMK.',
+  '.KMMMMMMMMMMMMK.',
+  '.KMMMMMMMMMMMMK.',
+  '.KMMMMMMMMMMMMK.',
+  'KKMMMMMMMMMMMMKK',
+  'KMMMMMMMMMMMMMMK',
+  'KKSMMMMMMMMMMSKK',
+  '.KSSMMMMMMMMSSK.',
+  '..KSSSSSSSSSSK..',
+  '...KKKKKKKKKK...',
+]
+
+/** rectangles fusionnés par ligne : peu de nœuds SVG, bords nets */
+function runs(rows: string[], ox = 0, oy = 0) {
+  let out = ''
+  rows.forEach((r, y) => {
+    let x = 0
+    while (x < r.length) {
+      const c = r[x]
+      if (c === '.' || c === ' ') { x++; continue }
+      let w = 1
+      while (r[x + w] === c) w++
+      out += `<rect x="${x + ox}" y="${y + oy}" width="${w}" height="1" fill="${PAL[c]}"/>`
+      x += w
+    }
+  })
+  return out
+}
+const px = (x: number, y: number, c: string, w = 1, h = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${PAL[c] ?? c}"/>`
+
+function svg(acc: Acc, f: Face) {
+  const O = 2 // marge à gauche pour les accessoires
+  let s = runs(BODY, O, 1)
+  // yeux : blanc 3 × 3, pupille 2 × 2 qui se déplace d'un pixel vers le curseur
+  for (const ex of [4, 9]) {
+    if (f.blink) s += px(O + ex, 1 + 6, 'K', 3, 1)
+    else s += px(O + ex, 1 + 5, 'W', 3, 3) + px(O + ex + f.px, 1 + 5 + f.py, 'K', 2, 2)
+  }
+  // bouche
+  if (f.mouth === 'flat') s += px(O + 6, 1 + 9, 'K', 4, 1)
+  else if (f.mouth === 'open') s += px(O + 6, 1 + 9, 'K', 4, 2) + px(O + 7, 1 + 10, 'P', 2, 1)
+  else s += px(O + 7, 1 + 9, 'K', 2, 2)
+  // pieds : deux images de marche
+  const lf = f.step ? 0 : 1, rf = f.step ? 1 : 0
+  s += px(O + 3, 15, 'K', 3, 1 + lf) + px(O + 10, 15, 'K', 3, 1 + rf)
+  if (acc === 'glasses') s += px(O + 3, 5, 'K', 5, 1) + px(O + 8, 5, 'K', 5, 1) + px(O + 3, 6, 'K', 1, 3) + px(O + 7, 6, 'K', 2, 1) + px(O + 12, 6, 'K', 1, 3) + px(O + 3, 9, 'K', 5, 1) + px(O + 8, 9, 'K', 5, 1) + `<rect x="${O + 4}" y="6" width="3" height="3" fill="${PAL.B}" opacity=".35"/><rect x="${O + 9}" y="6" width="3" height="3" fill="${PAL.B}" opacity=".35"/>`
+  if (acc === 'pen') s += runs(['.K', 'KPK', 'KPK', 'KPK', 'KGK', '.K'], O + 15, 6)
+  if (acc === 'racket') s += runs(['.KKK.', 'KRWRK', 'KWRWK', 'KRWRK', '.KKK.', '..K..', '..K..'], O + 14, 2)
+  if (acc === 'pad') s += runs(['KKKKKKKK', 'KPPPPYPK', 'KPKPPPWK', 'KKKKKKKK'], O + 4, 11)
+  return `<svg viewBox="0 0 21 18" shape-rendering="crispEdges" aria-hidden="true"><rect class="shadow" x="${O + 2}" y="17" width="12" height="1" fill="rgba(0,0,0,.4)"/>${s}</svg>`
 }
 
 export function initMascot(layer: HTMLElement) {
@@ -46,10 +89,12 @@ export function initMascot(layer: HTMLElement) {
   layer.append(el, bub)
 
   let acc: Acc = 'none'
-  const draw = () => { el.innerHTML = svg(acc) }
+  const face: Face = { px: 1, py: 1, blink: false, mouth: 'flat', step: 0 }
+  let drawn = ''
+  const draw = () => { const k = `${acc}${face.px}${face.py}${face.blink}${face.mouth}${face.step}`; if (k !== drawn) { drawn = k; el.innerHTML = svg(acc, face) } }
   draw()
 
-  const S = { w: 76, h: 92 }
+  const S = { w: 84, h: 72 }
   let W = innerWidth, H = innerHeight
   const p = { x: W - 140, y: -120, vx: -2, vy: 0, a: 0, va: 0, sq: 1 }
   let drag = false, gx = 0, gy = 0
@@ -57,7 +102,7 @@ export function initMascot(layer: HTMLElement) {
   let walkDir = -1, nextWalk = 0, talkUntil = 0
   const mouse = { x: W / 2, y: H / 2 }
 
-  const measure = () => { W = innerWidth; H = innerHeight; S.w = el.offsetWidth || 76; S.h = el.offsetHeight || 92 }
+  const measure = () => { W = innerWidth; H = innerHeight; S.w = el.offsetWidth || 84; S.h = el.offsetHeight || 72 }
   addEventListener('resize', measure)
   measure()
   addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY })
@@ -101,23 +146,22 @@ export function initMascot(layer: HTMLElement) {
   el.addEventListener('dblclick', () => { p.vy = -16; p.va = 30 })
 
   // accessoire et réplique selon la section visible
-  const map: Record<string, Acc> = { hero: 'none', projets: 'pen', projects: 'pen', autres: 'pen', donnees: 'glasses', arcade: 'pad', cv: 'glasses', contact: 'racket' }
-  let current = 'hero'
+  const map: Record<string, Acc> = { rise: 'none', travel: 'pen', zoom: 'glasses', room: 'glasses', ia: 'glasses', autres: 'pen', cv: 'glasses', contact: 'racket' }
+  let current = 'rise'
+  const setAct = (id: string) => {
+    if (id === current) return
+    current = id
+    const next = map[id] ?? 'none'
+    if (next !== acc) { acc = next; drawn = ''; draw() }
+    const l = LINES[id]
+    if (l) say(l[Math.floor(Math.random() * l.length)])
+  }
+  addEventListener('act', (e) => setAct((e as CustomEvent<string>).detail))
   const io = new IntersectionObserver((ents) => {
-    for (const en of ents) {
-      if (!en.isIntersecting) continue
-      const id = (en.target as HTMLElement).id
-      if (id === current) continue
-      current = id
-      const next = map[id] ?? 'none'
-      if (next !== acc) { acc = next; draw() }
-      const key = id === 'projects' || id === 'autres' ? 'projets' : id
-      const l = LINES[key]
-      if (l) say(l[Math.floor(Math.random() * l.length)])
-    }
+    for (const en of ents) if (en.isIntersecting) setAct((en.target as HTMLElement).id)
   }, { threshold: 0.35 })
-  document.querySelectorAll('#hero, #projets, #donnees, #arcade, #cv, #contact').forEach((s) => io.observe(s))
-  setTimeout(() => say(LINES.hero[0], 2600), 2200)
+  document.querySelectorAll('#ia, #autres, #cv, #contact').forEach((s) => io.observe(s))
+  setTimeout(() => say(LINES.rise[0], 2600), 2400)
 
   let blinkAt = performance.now() + 2500
   function tick(now: number) {
@@ -147,18 +191,21 @@ export function initMascot(layer: HTMLElement) {
       p.sq = 1.08
     }
     p.sq += (1 - p.sq) * 0.18
-    const tilt = drag ? 0 : p.a % 360
-    el.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${tilt}deg) scale(${2 - p.sq}, ${p.sq})`
-    // yeux
-    const cx = p.x + S.w / 2, cy = p.y + S.h * 0.43
-    const dx = Math.max(-1, Math.min(1, (mouse.x - cx) / 300)), dy = Math.max(-1, Math.min(1, (mouse.y - cy) / 300))
-    const blink = now > blinkAt && now < blinkAt + 130
-    if (now > blinkAt + 130) blinkAt = now + 2500 + Math.random() * 3500
-    el.querySelectorAll<SVGCircleElement>('.e').forEach((e, i) => {
-      e.setAttribute('cx', String((i ? 49 : 27) + dx * 3))
-      e.setAttribute('cy', String(40 + dy * 3))
-      e.setAttribute('r', blink ? '0.8' : '4.2')
-    })
+    // au sol, il se redresse vers l'angle droit le plus proche (un sprite ne reste pas penché)
+    if (!drag && p.y >= floor - 0.5) { const n = ((p.a % 360) + 540) % 360 - 180; p.a = n * 0.8 }
+    const tilt = drag ? 0 : p.a
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(${(1 + (1 - p.sq) * 0.6).toFixed(3)}, ${p.sq.toFixed(3)})`
+    // visage : regard au pixel près, clignement, bouche selon ce qu'il fait
+    const cx = p.x + S.w / 2, cy = p.y + S.h * 0.4
+    const dx = mouse.x - cx, dy = mouse.y - cy
+    face.px = dx > 40 ? 1 : dx < -40 ? 0 : face.px
+    face.py = dy > 40 ? 1 : dy < -40 ? 0 : face.py
+    face.blink = now > blinkAt && now < blinkAt + 140
+    if (now > blinkAt + 140) blinkAt = now + 2500 + Math.random() * 3500
+    const flying = !drag && p.y < floor - 4
+    face.mouth = drag || flying ? 'o' : now < talkUntil ? (((now / 140) | 0) % 2 ? 'open' : 'flat') : 'flat'
+    face.step = !flying && Math.abs(p.vx) > 0.25 ? ((now / 130) | 0) % 2 : 0
+    draw()
     // bulle
     const bx = Math.min(W - bub.offsetWidth - 8, Math.max(8, cx - bub.offsetWidth / 2))
     bub.style.transform = `translate(${bx}px, ${p.y - 44}px)`
