@@ -30,3 +30,20 @@ Corrections, de la plus visible à la moins visible :
 3. La console de l'agent reste vide tant que le rejeu n'a pas démarré : afficher une première ligne fixe.
 4. La pluie n'est pas masquée par les objets (passe des particules sans profondeur).
 5. Vérifier les performances sur un téléphone d'entrée de gamme (rendu en trois passes).
+
+## Passe 2 · 8 déc. 2026 · compétition de trois agents
+Hadriel a demandé une refonte (base de données en 3D, matrice centrale, pages projet avec dashboard, gluant, plus de loupe, de fil d'Ariane ni de numéros) et de mettre plusieurs agents en compétition. Trois agents ont construit chacun un site complet à partir du même brief (`docs/BRIEF_V3.md`) et des mêmes données (`src/dossiers.ts`). Notes données par moi sur leurs captures, avec la même grille.
+
+| Piste | Idée | Typo | Transitions | Preuve | Finition | Total |
+|---|---|---|---|---|---|---|
+| A · Dans la base de données | 2 | 2 | 1 | 2 | 1 | **8** |
+| B · Matière vivante | 1 | 2 | 2 | 2 | 1 | 8 |
+| C · Le jeu en glyphes | 2 | 2 | 1 | 2 | 1 | 8 |
+
+Décision : **A gagne** au départage sur la compréhension. Le concept tient du début à la fin (objet HD, plongée entre les tables, matrice, dashboards en console SQL), les dashboards sont les plus lisibles. On y greffe **le gluant de B**, de loin le plus beau (SDF en WebGL, reflets, ombre, coulures, ponts entre cartes).
+
+Ce qu'on ne garde pas :
+- B : l'objet HD remplacé par une goutte, et des kanji sur la couverture Rhinov (« pas trop Japon »).
+- C : le gluant en bulles mates, une matrice moins distinctive.
+
+Corrections demandées pour la passe 3 : Zéro jamais sur un texte, menu lisible sur le magenta du contact, outils de débogage retirés, 471 tests sur Écho partout, requête de la plongée jamais tronquée.
