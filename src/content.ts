@@ -1,0 +1,256 @@
+// Tout le contenu du site est ici : modifier ce fichier suffit.
+// Chiffres tirés des livrables (decks, dossiers, artifacts) : voir docs/SOURCES.md
+
+export const PERSON = {
+  name: 'Hadriel Dié',
+  first: 'Hadriel',
+  last: 'Dié',
+  role: 'Data · UX/UI · Tech · Marketing',
+  city: 'Bordeaux',
+  pitch: 'Du produit au code, de la base de données à l’IA : je fais toute la chaîne, sans sous-traiter.',
+  github: 'https://github.com/Hadriel33',
+}
+
+// Les couches de l'omamori (hero). La première est la face avant.
+export const LAYERS = [
+  { id: 'face', kanji: '', label: 'Hadriel Dié', stat: 'un profil, six couches', color: '#efe6d2', accent: '#efe6d2' },
+  { id: 'data', kanji: 'データ', label: 'Data', stat: 'score de risque Écho · AUC 0,84', color: '#2a2f8f', accent: '#6edaff' },
+  { id: 'ux', kanji: '設計', label: 'UX / UI', stat: 'titre Concepteur Designer UI', color: '#f3d6dc', accent: '#d7141a' },
+  { id: 'tech', kanji: '技術', label: 'Tech', stat: 'Next.js · Supabase · Three.js', color: '#1f6b4a', accent: '#d9ef3a' },
+  { id: 'marketing', kanji: '広告', label: 'Marketing', stat: 'M2 Data Marketing · ESD Bordeaux', color: '#f0c24a', accent: '#471ec6' },
+  { id: 'sport', kanji: '運動', label: 'Sport', stat: 'padel · padelsnipe.com', color: '#013bda', accent: '#ffffff' },
+  { id: 'gaming', kanji: '遊戯', label: 'Gaming', stat: 'Padel Snipe Smash · WebGL', color: '#e43b44', accent: '#fff200' },
+]
+
+export type Project = {
+  id: string
+  kanji: string
+  romaji: string
+  title: string
+  kind: string
+  pitch: string
+  role: string
+  did: string[]
+  stack: string[]
+  figures: { v: string; l: string }[]
+  link?: { href: string; label: string }
+  bg: string
+  ink: string
+  accent: string
+  visual: 'echo' | 'campus' | 'snipe' | 'smash' | 'rhinov' | 'audit'
+}
+
+export const PROJECTS: Project[] = [
+  {
+    id: 'echo',
+    kanji: '反響',
+    romaji: 'hankyō · écho',
+    title: 'Écho pour Biped',
+    kind: 'Agent IA de fidélisation · AI Week ESD',
+    pitch: 'Le prochain challenge de chaque client, prêt avant que son budget parte ailleurs. L’agent prépare, le commercial valide.',
+    role: 'Seul, de la stratégie au déploiement, pour Biped (challenges sportifs en entreprise).',
+    did: [
+      'Score de risque de 0 à 100 sur 5 signaux, plus un indice d’opportunité',
+      'Récap chaque lundi à 7 h sur Slack ou par e-mail, brouillons validés par un humain',
+      '10 temps forts de l’année (QVCT, Octobre Rose, Movember…) pour caler la relance',
+      'Connecteur Claude avec 30 outils : Gmail, Google Agenda, HubSpot',
+    ],
+    stack: ['Next.js', 'TypeScript', 'Supabase', 'Claude Haiku', 'Vercel', 'HubSpot'],
+    figures: [
+      { v: '0,84', l: 'AUC du score de risque' },
+      { v: '98 %', l: 'fiabilité de l’agent (64 % au départ)' },
+      { v: '59 vs 18 %', l: 'retour client, suivi ou non' },
+    ],
+    link: { href: 'https://snipe-biped.vercel.app', label: 'snipe-biped.vercel.app' },
+    bg: '#471ec6', ink: '#f7f5fc', accent: '#d9ef3a', visual: 'echo',
+  },
+  {
+    id: 'campus',
+    kanji: '互助',
+    romaji: 'gojo · entraide',
+    title: 'Post-it campus',
+    kind: 'Appel d’offres ESD & ESP Bordeaux · 4 000+ étudiants',
+    pitch: 'Trouver de l’aide sur le campus, et avoir envie d’y revenir.',
+    role: 'Produit, DA, mascotte, code et IA : toute la chaîne.',
+    did: [
+      'Post-its « je propose / je cherche » sur 13 catégories, messages et salons',
+      'Suivi de l’entraide jusqu’au « Bien reçu », points, 9 badges, classement des classes',
+      '4 IA : lecture du CV, modération, tri « Pour moi », aide à la rédaction',
+      'Mascotte Colette, espace admin, plafond de coût des IA',
+    ],
+    stack: ['Next.js', 'Supabase', 'Claude', 'Vercel'],
+    figures: [
+      { v: '97 %', l: 'tri « Pour moi » juste (73 % par mots-clés)' },
+      { v: '94 %', l: 'de bonnes décisions de modération' },
+      { v: '10 / 10', l: 'arnaques bloquées en test' },
+    ],
+    link: { href: 'https://entraide-campus.vercel.app', label: 'entraide-campus.vercel.app' },
+    bg: '#f3e54a', ink: '#111111', accent: '#d7141a', visual: 'campus',
+  },
+  {
+    id: 'snipe',
+    kanji: '一番',
+    romaji: 'ichiban · le premier',
+    title: 'Padel Snipe',
+    kind: 'SaaS perso · en production',
+    pitch: 'Le premier sur le créneau, à la seconde où il s’ouvre. Un bot qui réserve les terrains de padel à ta place.',
+    role: 'Fondateur : produit, code, growth et marque.',
+    did: [
+      'Connecteurs Playtomic, Anybuddy et Playbypoint, règles d’ouverture de 60 clubs',
+      'Worker temps réel (BullMQ, Redis), offres Free / Pro / Elite avec Stripe',
+      'E-mails de cycle de vie, dont une relance J+7 pour les inscrits qui n’arment aucun créneau',
+      'Site en 5 langues, 81 articles SEO, stratégie Instagram « L’heure H »',
+    ],
+    stack: ['Next.js', 'Supabase', 'BullMQ', 'Railway', 'Stripe', 'Capacitor'],
+    figures: [
+      { v: '~190', l: 'comptes créés' },
+      { v: '5', l: 'langues' },
+      { v: '81', l: 'articles SEO' },
+    ],
+    link: { href: 'https://padelsnipe.com', label: 'padelsnipe.com' },
+    bg: '#0e1130', ink: '#f5f0e8', accent: '#6edaff', visual: 'snipe',
+  },
+  {
+    id: 'smash',
+    kanji: '必殺',
+    romaji: 'hissatsu · le coup fatal',
+    title: 'Padel Snipe Smash',
+    kind: 'Jeu vidéo · pixel art 3D',
+    pitch: 'Un jeu de padel en pixel art, filmé comme à la télé. Aucun jeu de padel en pixel art n’existait.',
+    role: 'Game design, moteur, DA, son et monétisation.',
+    did: [
+      'Physique de balle, rebonds sur les vitres, règles officielles du padel',
+      'Serveur temps réel autoritaire : moteur à 60 i/s, classement Glicko-2, 1v1 et 2v2',
+      'Saisons classées de 4 semaines, clans, tournois, boutique, anti-triche',
+      'Jeu de jambes, plongeon, célébrations, skins, mix sonore',
+      'Sorties prévues : Google Play, iOS, Steam',
+    ],
+    stack: ['WebGL', 'Canvas', 'WebSocket', 'PWA', 'Stripe'],
+    figures: [
+      { v: '55 000', l: 'lignes de code du jeu' },
+      { v: '60 i/s', l: 'moteur serveur' },
+      { v: 'Glicko-2', l: 'classement' },
+    ],
+    bg: '#0b1430', ink: '#fdfcf6', accent: '#fff200', visual: 'smash',
+  },
+  {
+    id: 'rhinov',
+    kanji: '室内',
+    romaji: 'shitsunai · intérieur',
+    title: 'Rhinov',
+    kind: 'Alternance · produit, marketing & data',
+    pitch: 'Déco d’intérieur en ligne, partenaire de Maisons du Monde. J’y travaille le produit, le CRM et la data, aux côtés du Product Owner.',
+    role: 'Alternant produit / marketing / CRM.',
+    did: [
+      'Analyse des 64 388 conversations du Compagnon IA',
+      'Benchmark face à 9 IA sur 6 parcours, insights pour les campagnes',
+      'Recette de la migration du blog WordPress vers Strapi (98 articles)',
+      'Parrainage, parcours B2B, fiche produit, formulaires co-brandés',
+    ],
+    stack: ['Figma', 'Power BI', 'GA4', 'GTM', 'Strapi', 'WordPress'],
+    figures: [
+      { v: '64 388', l: 'conversations analysées' },
+      { v: '7,06 %', l: 'conversion du Compagnon IA' },
+      { v: '×4,8', l: 'un visiteur récurrent achète plus' },
+    ],
+    bg: '#e9e3d6', ink: '#1b1a17', accent: '#c4472d', visual: 'rhinov',
+  },
+  {
+    id: 'audit',
+    kanji: '診断',
+    romaji: 'shindan · diagnostic',
+    title: 'Audit MaCoque',
+    kind: 'Transformation digitale · ESD',
+    pitch: 'Un e-commerçant de coques à 15 000 commandes par mois : 6 constats, 8 axes notés, une recommandation.',
+    role: 'Audit, notation, feuille de route et KPI.',
+    did: [
+      'Audit sur 8 axes, du tunnel d’achat au SAV',
+      'Recommandation « Promesse tenue » : post-achat et SAV augmentés par l’IA',
+      'KPI de suivi pour chaque action',
+    ],
+    stack: ['Audit', 'UX', 'CRM', 'IA'],
+    figures: [
+      { v: '15 000', l: 'commandes par mois' },
+      { v: '8', l: 'axes notés' },
+      { v: '6', l: 'constats' },
+    ],
+    bg: '#d9dde6', ink: '#14161c', accent: '#2a2f8f', visual: 'audit',
+  },
+]
+
+// Salle des données : graphiques en « 0 et 1 » (1 glyphe = 1 %)
+export const DATA_STORIES = [
+  {
+    id: 'hubspot',
+    tab: 'Suivi client',
+    title: 'Un client suivi revient trois fois plus souvent',
+    note: 'Biped, clients suivis dans HubSpot ou non. Analyse menée pour Écho.',
+    series: [
+      { label: 'Suivi dans HubSpot', v: 59 },
+      { label: 'Pas suivi', v: 18 },
+    ],
+  },
+  {
+    id: 'paid',
+    tab: 'Acquisition',
+    title: 'Le paid amène du trafic, beaucoup moins d’achats',
+    note: 'Rhinov, part du paid dans le trafic et dans les achats.',
+    series: [
+      { label: 'Part du trafic', v: 35 },
+      { label: 'Part des achats', v: 12 },
+    ],
+  },
+  {
+    id: 'agent',
+    tab: 'Fiabilité IA',
+    title: 'De 64 % à 98 % de réponses justes',
+    note: 'Agent Écho évalué sur 47 cas, puis 93 % sur un jeu de test séparé.',
+    series: [
+      { label: 'Première version', v: 64 },
+      { label: 'Version livrée', v: 98 },
+    ],
+  },
+]
+
+export const CV = {
+  title: 'Product owner en alternance chez Rhinov · M2 Data Marketing',
+  about: 'Étudiant en Data Marketing à l’ESD Bordeaux, en alternance product owner chez Rhinov depuis 2024. Je conçois, je code et je mesure : maquettes Figma, specs, produits en ligne avec l’IA, et la data pour savoir si ça marche.',
+  email: 'hadrieldie@yahoo.fr',
+  work: [
+    { when: 'sept. 2024 – auj.', what: 'Product owner / manager, alternance', where: 'Rhinov · Bordeaux', text: 'Maquettes Figma, cahiers des charges, recette, suivi des projets marketing, analyse des comportements utilisateurs. Data du Compagnon IA (64 388 conversations), benchmark IA, migration du blog vers Strapi.' },
+    { when: 'mai 2024 · 4 mois', what: 'Product owner / manager, stage', where: 'Rhinov', text: 'Parrainage, parcours B2B, fiche produit, formulaires co-brandés partenaires.' },
+    { when: '2026 – auj.', what: 'Fondateur', where: 'Padel Snipe', text: 'SaaS de réservation automatique de terrains de padel (~190 comptes) et jeu vidéo Padel Snipe Smash.' },
+    { when: 'avr. 2023 · 2 mois', what: 'Community manager, stage', where: 'Espace Santé Étudiant', text: 'Supports visuels, cahier des charges, campagne promotionnelle estivale.' },
+    { when: 'juil. 2022 · 2 mois', what: 'Employé polyvalent, saisonnier', where: 'Proxi Le Marina · Landes', text: '' },
+  ],
+  education: [
+    { when: '2025 – 2027', what: 'Mastère Data Marketing', where: 'ESD Bordeaux · en alternance' },
+    { when: '2022 – 2025', what: 'Bachelor Chef de projet digital', where: 'ECV Digital · titre Concepteur Designer UI' },
+    { when: '2021', what: 'L1 Mathématiques-Informatique', where: 'Université de Bordeaux' },
+    { when: '2019', what: 'Baccalauréat S', where: 'Lycée Gustave Eiffel' },
+  ],
+  skills: [
+    { k: 'Produit', v: 'Specs, cahier des charges, recette, roadmap · Agile (Scrum, Kanban) · Redmine, Trello' },
+    { k: 'UX / UI', v: 'Figma, wireframes, design system, Suite Adobe, Canva, DA et mascottes' },
+    { k: 'Data', v: 'SQL, Python, Power BI, Tableau, GA4, GTM, Excel · scoring, analyse de conversion' },
+    { k: 'Tech', v: 'HTML, CSS, JS, TypeScript, Next.js, Supabase, Vercel, Three.js, API Claude, Stripe' },
+    { k: 'Marketing', v: 'CRM, HubSpot, e-mails de cycle de vie, paid, SEO, réseaux sociaux, PAO' },
+  ],
+  certs: [
+    { v: 'B2', l: 'Anglais' },
+    { v: '304', l: 'PIX' },
+    { v: 'ANSSI', l: 'MOOC cybersécurité' },
+    { v: 'B', l: 'Permis' },
+  ],
+  interests: ['Padel', 'Jeu vidéo', 'Pixel art', 'Graphisme rétro'],
+}
+
+// Autres travaux, en liste compacte
+export const MORE = [
+  { title: 'Nexta', kind: 'Cockpit marketing pour un DG · Marketing Process Automation', text: '7 livrables : audit sur 27 sources, plan d’acquisition 30/60/90 j, CRM et 3 workflows, dashboards sur données réelles GA4, Meta et commandes, 12 Skills Claude.', tag: 'Data · Marketing' },
+  { title: 'Village Vivant', kind: 'Mod Minecraft NeoForge · perso', text: 'Des villageois avec identité, humeur, besoins et relations, qui parlent grâce à Claude Haiku. Économie, filières, compagnon. Environ 118 000 lignes de Java.', tag: 'Gaming · Tech' },
+  { title: 'BricoMax', kind: 'Étude de cas e-commerce · ESD', text: 'Diagnostic, 4 segments, plan d’action et plan média ramené de 7,5 M€ à 5,5 M€, avec ses KPI.', tag: 'Marketing · Data' },
+  { title: 'Orchestre à l’École', kind: 'Refonte UX/UI · ESD × ESP', text: 'Campagne de dons « Apprendre à s’accorder » : jauge de don à paliers avec coût après réduction d’impôt, méga-menu, landing.', tag: 'UX / UI' },
+  { title: 'M1 Data', kind: 'Cours et rendus', text: 'SQL et pgAdmin, modèle en étoile et Tableau, 9 397 paris analysés, base padel de 16 000 réservations générée en Python, no-code avec n8n.', tag: 'Data' },
+  { title: 'padel-bot', kind: 'L’ancêtre de Padel Snipe', text: 'Python et Playwright, lancé par un cron GitHub Actions, pour réserver les terrains de mon club à l’ouverture.', tag: 'Tech · Sport' },
+]
