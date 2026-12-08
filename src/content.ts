@@ -216,7 +216,7 @@ export const DATA_STORIES = [
 
 export const CV = {
   title: 'Product owner en alternance chez Rhinov · M2 Data Marketing',
-  about: 'Étudiant en Data Marketing à l’ESD Bordeaux, en alternance product owner chez Rhinov depuis 2024. Je conçois, je code et je mesure : maquettes Figma, specs, produits en ligne avec l’IA, et la data pour savoir si ça marche.',
+  about: 'Étudiant en M2 Data Marketing à l’ESD Bordeaux (diplômé en 2027), en alternance product owner chez Rhinov depuis 2024. Je conçois, je code et je mesure : maquettes Figma, specs, produits en ligne avec l’IA, et la data pour savoir si ça marche.',
   email: 'hadrieldie@yahoo.fr',
   work: [
     { when: 'sept. 2024 – auj.', what: 'Product owner / manager, alternance', where: 'Rhinov · Bordeaux', text: 'Maquettes Figma, cahiers des charges, recette, suivi des projets marketing, analyse des comportements utilisateurs. Data du Compagnon IA (64 388 conversations), benchmark IA, migration du blog vers Strapi.' },
