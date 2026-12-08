@@ -60,6 +60,13 @@ function visual(p: Project) {
   }
 }
 
+// petite pièce qui flotte devant la capture (4e couche de la vue éclatée)
+const CHIPS: Record<string, string> = {
+  echo: `<b>72</b><span>risque · E-018<br>brouillon à valider</span>`,
+  campus: `<b>+20</b><span>points · Bien reçu ✓<br>tri « Pour moi » 97 %</span>`,
+  snipe: `<b data-clock>00:00:00</b><span>ouverture du créneau<br>Bordeaux · court 2</span>`,
+  smash: `<b>P250</b><span>rang Glicko-2<br>saison de 4 semaines</span>`,
+}
 $('#projects').innerHTML = PROJECTS.map((p) => `
   <section class="proj" id="p-${p.id}" style="--bg:${p.bg};--ink2:${p.ink};--acc:${p.accent};--bg2:${p.ink === '#111111' || p.ink === '#1b1a17' || p.ink === '#14161c' ? '#ffffff' : p.bg}">
     <pre class="kj" aria-hidden="true" data-letter="${esc(p.title[0])}"></pre>
@@ -73,10 +80,11 @@ $('#projects').innerHTML = PROJECTS.map((p) => `
       <div class="figs">${p.figures.map((f) => `<div><b>${esc(f.v)}</b><span>${esc(f.l)}</span></div>`).join('')}</div>
       ${p.link ? `<a class="plink" href="${p.link.href}" rel="noopener">${esc(p.link.label)}</a>` : ''}
     </div>
-    <div class="obj"><div class="card">
+    <div class="obj"><div class="card${p.wide ? ' wide' : ''}">
       <div class="cord"></div>
       <div class="ly back" style="--z:-1"><span class="wm">${esc(p.title[0])}</span></div>
-      <div class="ly mid" style="--z:0">${visual(p)}</div>
+      <div class="ly mid${p.shot ? ' shot' : ''}" style="--z:0">${p.shot ? `<img src="${p.shot}" alt="Capture de ${esc(p.title)}" loading="lazy" decoding="async">` : visual(p)}</div>
+      ${p.shot && CHIPS[p.id] ? `<div class="ly chip" style="--z:2">${CHIPS[p.id]}</div>` : ''}
       <div class="ly front" style="--z:1"><div class="hudl"><span>${esc(p.title)}</span><span>${String(PROJECTS.indexOf(p) + 1).padStart(2, '0')} / ${PROJECTS.length}</span></div><div class="hudl"><span>${esc(p.stack.slice(0, 2).join(' · '))}</span></div></div>
     </div></div>
   </section>`).join('')

@@ -38,6 +38,8 @@ export type Project = {
   ink: string
   accent: string
   visual: 'echo' | 'campus' | 'snipe' | 'smash' | 'rhinov' | 'audit'
+  shot?: string
+  wide?: boolean
 }
 
 export const PROJECTS: Project[] = [
@@ -62,7 +64,7 @@ export const PROJECTS: Project[] = [
       { v: '59 vs 18 %', l: 'retour client, suivi ou non' },
     ],
     link: { href: 'https://snipe-biped.vercel.app', label: 'snipe-biped.vercel.app' },
-    bg: '#471ec6', ink: '#f7f5fc', accent: '#d9ef3a', visual: 'echo',
+    bg: '#471ec6', ink: '#f7f5fc', accent: '#d9ef3a', visual: 'echo', shot: './shots/echo.webp',
   },
   {
     id: 'campus',
@@ -85,7 +87,7 @@ export const PROJECTS: Project[] = [
       { v: '10 / 10', l: 'arnaques bloquées en test' },
     ],
     link: { href: 'https://entraide-campus.vercel.app', label: 'entraide-campus.vercel.app' },
-    bg: '#f3e54a', ink: '#111111', accent: '#d7141a', visual: 'campus',
+    bg: '#f3e54a', ink: '#111111', accent: '#d7141a', visual: 'campus', shot: './shots/campus.webp',
   },
   {
     id: 'snipe',
@@ -108,7 +110,7 @@ export const PROJECTS: Project[] = [
       { v: '81', l: 'articles SEO' },
     ],
     link: { href: 'https://padelsnipe.com', label: 'padelsnipe.com' },
-    bg: '#0e1130', ink: '#f5f0e8', accent: '#6edaff', visual: 'snipe',
+    bg: '#0e1130', ink: '#f5f0e8', accent: '#6edaff', visual: 'snipe', shot: './shots/snipe.webp',
   },
   {
     id: 'smash',
@@ -131,7 +133,7 @@ export const PROJECTS: Project[] = [
       { v: '60 i/s', l: 'moteur serveur' },
       { v: 'Glicko-2', l: 'classement' },
     ],
-    bg: '#0b1430', ink: '#fdfcf6', accent: '#fff200', visual: 'smash',
+    bg: '#0b1430', ink: '#fdfcf6', accent: '#fff200', visual: 'smash', shot: './shots/smash.webp', wide: true,
   },
   {
     id: 'rhinov',
