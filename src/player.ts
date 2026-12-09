@@ -3,12 +3,11 @@
 // étiquettes (champ `skills` de dossiers.ts). La liste des projets est lue dans PROJECTS à chaque chargement :
 // un projet ajouté, retiré ou réétiqueté change la carte sans autre retouche. La méthode est écrite sous la carte et
 // dans docs/SOURCES.md. Le visage de la carte est un canvas : le même dessin sert à l'écran et à l'export PNG.
-// Zéro y est dessiné en caractères par src/zero.ts (drawZero), la seule source de son dessin.
+// La vitrine montre un champ de 0 et de 1 (l'ancien robot Zéro est retiré : la mascotte est devenue le serpent).
 import { PROJECTS, PERSON } from './content'
 import { DOSSIERS } from './dossiers'
 import { ORDER } from './project'
 import { esc } from './charts'
-import { drawZero, zeroGrid, type ZeroPose } from './zero'
 
 export type DomainId = 'produit' | 'data' | 'ux' | 'tech' | 'marketing' | 'ia' | 'jeu'
 export type Domain = { id: DomainId; k: string; glyph: string; col: string; tags: string[] }
@@ -76,7 +75,7 @@ function drawCard(g: CanvasRenderingContext2D, st: Stats) {
   g.fillText(PERSON.name, P + 4, P + 34)
   g.font = `11px ${MONO}`; g.fillStyle = '#c9c5d3'
   g.fillText('Produit · Data · UX/UI · Tech · IA', P + 4, P + 68)
-  // vitrine : Zéro en caractères, sur un champ de 0 et de 1
+  // vitrine : un champ de 0 et de 1
   const ax = P + 4, ay = P + 90, aw = W - 2 * P - 8, ah = 128
   g.save()
   g.beginPath(); g.rect(ax, ay, aw, ah); g.clip()
@@ -93,12 +92,6 @@ function drawCard(g: CanvasRenderingContext2D, st: Stats) {
   const fl = g.createRadialGradient(W / 2, ay + ah - 16, 2, W / 2, ay + ah - 16, 110)
   fl.addColorStop(0, 'rgba(255,240,215,.16)'); fl.addColorStop(1, 'rgba(255,240,215,0)')
   g.fillStyle = fl; g.fillRect(ax, ay, aw, ah)
-  const pose: ZeroPose = { acc: 'racket', look: [1, 0], mouth: 'open' }
-  const zg = zeroGrid(pose) // ses dimensions viennent du dessin lui-même (zero.ts peut évoluer)
-  const cell = 9, zw = Math.max(...zg.map((r) => r.length)) * cell, zh = zg.length * cell * 1.9
-  const zx = Math.round(W / 2 - zw / 2), zy = Math.round(ay + ah - zh - 10)
-  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(zx + cell * 2, ay + ah - 12, zw - cell * 4, 3)
-  drawZero(g, zx, zy, cell, pose)
   g.restore()
   g.strokeStyle = 'rgba(242,239,232,.3)'; g.strokeRect(ax + 0.5, ay + 0.5, aw - 1, ah - 1)
   // statistiques : une case par projet, un glyphe plein s'il cite le domaine

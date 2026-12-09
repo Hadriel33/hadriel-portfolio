@@ -1,8 +1,6 @@
 // Boîte à outils : une grille de tuiles plein cadre, sans gouttière. Chaque tuile a sa couleur et le nom d'un outil
 // rendu dans une technique de glyphes (texte ASCII, trame de points, lignes de balayage, contour en pixels, aplat,
-// tramage, caractères Departure Mono colorés). Zéro y court en pixels, dans toutes les tuiles à la fois, rendu
-// chaque fois dans la technique de la tuile. Quand il sort d'une tuile par la droite, il rentre par la gauche :
-// d'une tuile à sa voisine, on lit une seule course qui change de matière.
+// tramage, caractères Departure Mono colorés). Des marches de fond défilent lentement derrière chaque nom.
 //
 // Perf : un seul canvas 2D pour toute la grille, une seule boucle. Tout ce qui est fixe (mot, marches de fond,
 // planches de sprites dans chaque technique) est dessiné une fois par taille d'écran ; à chaque image on ne fait
@@ -288,7 +286,7 @@ function stairsStrip(L: Look, w: number, h: number, seed: number) {
   return c
 }
 
-type Tile = { x: number; y: number; w: number; h: number; look: Look; word: HTMLCanvasElement; strip: HTMLCanvasElement; sheet: HTMLCanvasElement; U: number; zy: number }
+type Tile = { x: number; y: number; w: number; h: number; look: Look; word: HTMLCanvasElement; strip: HTMLCanvasElement; U: number; zy: number }
 
 export function initToolbox(root: HTMLElement) {
   const grid = root.querySelector<HTMLElement>('.tb-grid')!
@@ -322,7 +320,7 @@ export function initToolbox(root: HTMLElement) {
       const zy = Math.round(free - SH * U)
       // le mot occupe le haut de la tuile et descend un peu derrière Zéro : on le reconnaît toujours
       const wTop = Math.round(h * 0.08), wBot = Math.round(Math.max(h * 0.5, zy + SH * U * 0.4))
-      return { x: x0, y: y0, w, h, look: L, word: wordLayer(L, TOOLS[i].name, w, h, wTop, wBot), strip: stairsStrip(L, w, h, i * 1.37), sheet: zeroSheet(L, TOOLS[i].name, U), U, zy }
+      return { x: x0, y: y0, w, h, look: L, word: wordLayer(L, TOOLS[i].name, w, h, wTop, wBot), strip: stairsStrip(L, w, h, i * 1.37), U, zy }
     })
     ready = true
     draw(performance.now())
@@ -331,8 +329,6 @@ export function initToolbox(root: HTMLElement) {
   const CROSS = 3.6 // secondes pour traverser une tuile
   function draw(now: number) {
     const t = reduced ? 0 : now / 1000
-    const f = reduced ? 1 : Math.floor(t * 10) % NF
-    const xf = reduced ? 0.5 : (t / CROSS) % 1
     for (let i = 0; i < tiles.length; i++) {
       const T = tiles[i], L = T.look
       g.save()
@@ -342,13 +338,6 @@ export function initToolbox(root: HTMLElement) {
       const off = reduced ? 0 : Math.floor((t * T.w * 0.09) % sw)
       for (let sx = -off; sx < T.w; sx += sw) g.drawImage(T.strip, T.x + sx, T.y)
       g.drawImage(T.word, T.x, T.y)
-      const zw = Math.ceil(GW * T.U)
-      // même position relative dans toutes les tuiles, calée sur la grille des cases
-      let zx = Math.floor((xf * T.w - (reduced ? zw / 2 : 0)) / T.U) * T.U
-      if (reduced) zx = Math.round((T.w - zw) / 2)
-      g.drawImage(T.sheet, f * zw, 0, zw, T.sheet.height, T.x + zx, T.y + T.zy, zw, T.sheet.height)
-      // la partie sortie à droite rentre à gauche : d'une tuile à sa voisine, la course se lit d'un seul trait
-      if (!reduced && zx + zw > T.w) g.drawImage(T.sheet, f * zw, 0, zw, T.sheet.height, T.x + zx - T.w, T.y + T.zy, zw, T.sheet.height)
       g.restore()
     }
   }

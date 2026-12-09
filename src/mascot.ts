@@ -53,7 +53,7 @@ const BACK_STOPS = ['#03110c', '#07291e', '#0d4434', '#17704f', '#2c9c62', '#86c
 const PAT_STOPS = ['#020a0a', '#05201e', '#0a3d3a', '#136460', '#228f86', '#4dbcae', '#a6ecd6', '#efffe8']
 const BELLY_STOPS = ['#030a06', '#0f2014', '#2a4426', '#5b7a43', '#9db66f', '#d3e09e', '#f1f3cf', '#fffbea']
 const TONGUE = '#ff2bd6'
-const UNDER = '#020b08'
+const UNDER = '#010302'
 const EYE = '#e9ff6a'
 const RAMP_N = 48
 
@@ -81,10 +81,10 @@ function ramp(stops: string[], tint: string | null) {
 /** taille du serpent selon l'écran (plus petit dans la barre d'une page projet) */
 function scaleFor(pj: boolean) {
   const W = innerWidth, H = innerHeight
-  if (pj) return W <= 600 ? 0.56 : 0.62
-  if (W <= 600) return 0.8
-  if (H <= 800) return 0.9
-  return 1
+  if (pj) return W <= 600 ? 0.62 : 0.74
+  if (W <= 600) return 1.05
+  if (H <= 800) return 1.25
+  return 1.45
 }
 
 type Mode = 'rest' | 'roam' | 'drag' | 'fly' | 'transit'
@@ -138,11 +138,12 @@ export function initMascot(layer: HTMLElement) {
     const dpr = Math.min(2, devicePixelRatio || 1)
     if (k === S.k && dpr === S.dpr && zbuf.length > 1) return false
     S.k = k; S.dpr = dpr
-    S.sp = 6 * k; S.R = 12 * k; S.Zm = 2.3 * S.R; S.yM = 3.4 * S.R
+    // corps fin et long : un serpent se lit à sa longueur (un corps épais se lit comme une tache)
+    S.sp = 7 * k; S.R = 8 * k; S.Zm = 27.6 * k; S.yM = 40.8 * k
     // la case : assez grande pour qu'on lise les caractères, même quand le serpent rapetisse
     S.cw = Math.max(3.4, 4.6 * k); S.ch = S.cw * 1.27; S.fs = S.cw / 0.636
     S.font = `${S.fs.toFixed(2)}px "Departure Mono", ui-monospace, monospace`
-    S.w = Math.round(10.6 * S.R)
+    S.w = Math.round(127 * k)
     S.h = Math.round(2 * S.Zm * ST + 2 * S.R + S.yM * CT)
     const L = N * S.sp * 1.05
     S.cols = Math.ceil((L + 6 * S.R) / S.cw); S.rows = Math.ceil((L + 6 * S.R) / S.ch)
@@ -163,6 +164,7 @@ export function initMascot(layer: HTMLElement) {
 
   // ---------- comportement ----------
   let mode: Mode = 'rest'
+  let pauseUntil = 0
   let dir = 1, tx = 0, speed = 1, phase = 0, amp = 1, roamUntil = 0, restUntil = 0, head = 0
   let coilX = 0, coilDir = 1, rise = 0, spin = 0
   // le regard au repos : la tête change de point de mire toutes les quelques secondes
@@ -197,7 +199,7 @@ export function initMascot(layer: HTMLElement) {
     const R = S.R, K = 9
     let phi = 0
     for (let i = K; i < N; i++) {
-      const r = 1.25 * R + (2.3 * R * phi) / (Math.PI * 2)
+      const r = 1.3 * R + (2.5 * R * phi) / (Math.PI * 2)
       const a = -coilDir * phi + (coilDir > 0 ? Math.PI : 0) + spin
       TXc[i] = coilX + Math.cos(a) * r
       TZc[i] = Math.sin(a) * r * 0.62
@@ -212,12 +214,12 @@ export function initMascot(layer: HTMLElement) {
     const room = d.x2 - d.x1
     coilDir = Math.random() < 0.5 ? -1 : 1
     coilX = d.x1 + room * (0.62 + Math.random() * 0.12)
-    coilX = Math.max(d.x1 + 4.1 * S.R, Math.min(d.x2 - 4.1 * S.R, coilX))
+    coilX = Math.max(d.x1 + 6.2 * S.R, Math.min(d.x2 - 6.2 * S.R, coilX))
     coilTargets()
     for (let i = 9; i < N; i++) { X[i] = TXc[i]; Y[i] = TYc[i]; Z[i] = TZc[i] }
     for (let i = 8; i >= 0; i--) { X[i] = X[i + 1] + coilDir * S.sp * 0.6; Y[i] = Y[i + 1] + S.sp * 0.5; Z[i] = Z[i + 1] * 0.6 }
     mode = 'rest'; rise = reduced ? 1 : 0; lift = 1
-    restUntil = performance.now() + 2500 + Math.random() * 3000
+    restUntil = performance.now() + 900 + Math.random() * 1200
     for (let i = 0; i < N; i++) { OX[i] = X[i]; OY[i] = Y[i]; OZ[i] = Z[i] }
     ground(d, 1)
   }
@@ -255,7 +257,7 @@ export function initMascot(layer: HTMLElement) {
   function startRoam(now: number, fast = false, away = 0) {
     const room = xMax() - xMin()
     // un perchoir trop court pour s'étirer : il reste enroulé et se contente de bouger la tête
-    if (room < N * S.sp * 0.75) { if (mode !== 'rest') startRest(now); restUntil = now + 3000; return }
+    if (room < N * S.sp * 0.4) { if (mode !== 'rest') startRest(now); restUntil = now + 3000; return }
     if (mode !== 'roam') {
       // le chemin repart du corps tel qu'il est (enroulé, il se déroule en suivant ses propres spires)
       pn = 0; ph = PM - 1
@@ -277,9 +279,9 @@ export function initMascot(layer: HTMLElement) {
     mode = 'rest'
     coilDir = -dir
     // il s'enroule derrière sa tête, sans sortir du perchoir
-    coilX = Math.max(xMin() + 4.1 * S.R, Math.min(xMax() - 4.1 * S.R, X[0] - dir * 1.2 * S.R))
+    coilX = Math.max(xMin() + 6.2 * S.R, Math.min(xMax() - 6.2 * S.R, X[0] - dir * 1.2 * S.R))
     coilTargets()
-    restUntil = now + 4000 + Math.random() * 5000
+    restUntil = now + 1800 + Math.random() * 2400
   }
 
   // ---------- pointeur ----------
@@ -433,7 +435,8 @@ export function initMascot(layer: HTMLElement) {
       const fast = now < dashUntil
       if (!fast && speed > 1.5 * S.k) speed += (1.25 * S.k - speed) * 0.04 * dt
       const watching = near && !fast
-      const v = speed * (watching ? 0.3 : 1) * dt
+      const paused = now < pauseUntil
+      const v = paused ? 0 : speed * (watching ? 0.3 : 1) * dt
       phase += (v / (S.sp * 17)) * Math.PI * 2
       // cap voulu : vers la cible, une ondulation, et un rappel quand il s'écarte trop vers l'avant ou le fond
       const want = (dir > 0 ? 0 : Math.PI) + Math.sin(phase) * 1.05 * amp * dir - (Z[0] / S.Zm) * 0.9 * dir
@@ -441,14 +444,19 @@ export function initMascot(layer: HTMLElement) {
       dh = Math.atan2(Math.sin(dh), Math.cos(dh))
       head += Math.max(-0.11 * dt, Math.min(0.11 * dt, dh))
       X[0] += Math.cos(head) * v; Z[0] += Math.sin(head) * v
-      lift += ((watching ? 0.8 : fast ? 0.3 : 0.45) - lift) * 0.06 * dt
+      lift += ((watching || paused ? 0.85 : fast ? 0.3 : 0.45) - lift) * 0.06 * dt
       Y[0] += (S.yM * lift * (0.9 + 0.07 * breath) - Y[0]) * kx
       for (let i = 1; i < 9; i++) Y[i] += (S.yM * lift * LIFT[i] - Y[i]) * kx
       for (let i = 9; i < N; i++) Y[i] *= 1 - kx
       pathFollow()
       if (watching) aim(mouse.x - SX[0], ((baseY - mouse.y) / CT - Y[0]) * 0.6, 50)
-      if ((tx - X[0]) * dir < 2 || now > roamUntil) {
-        if (Math.random() < 0.55) startRest(now); else startRoam(now)
+      // en pause : étiré sur le sol, la tête levée, il regarde autour de lui (on lit mieux un serpent étiré qu'enroulé)
+      if (paused && !watching) aim(Math.sin(t * 0.6) * 60 + dir * 40, 6 + Math.sin(t * 0.9) * 8, 30)
+      if (!paused && ((tx - X[0]) * dir < 2 || now > roamUntil)) {
+        const r = Math.random()
+        if (r < 0.15) startRest(now)
+        else if (r < 0.6) { pauseUntil = now + 1400 + Math.random() * 2200; tongueAt = now + 300; startRoam(now) }
+        else startRoam(now)
       }
     } else if (mode === 'drag' || mode === 'fly') {
       // une corde : intégration de Verlet, gravité, sol du perchoir ; l'anneau attrapé suit le doigt
@@ -641,12 +649,12 @@ export function initMascot(layer: HTMLElement) {
         const zl = c > 0 ? zbuf[idx - 1] : -1e9, zr = c < cols - 1 ? zbuf[idx + 1] : -1e9
         const zu = r > 0 ? zbuf[idx - cols] : -1e9, zd = r < rows - 1 ? zbuf[idx + cols] : -1e9
         const gap = S.R * 0.7
-        if (zl - z0 > gap || zr - z0 > gap || zu - z0 > gap || zd - z0 > gap) ao = 0.45
+        if (zl - z0 > gap || zr - z0 > gap || zu - z0 > gap || zd - z0 > gap) continue // un vrai liseré sombre : les boucles se détachent
         else {
           // deux spires qui se touchent : celle de derrière prend l'ombre de celle de devant
           const s0 = sgb[idx], g2 = S.R * 0.2
           if ((zu - z0 > g2 && Math.abs(sgb[idx - cols] - s0) > 5) || (zd - z0 > g2 && Math.abs(sgb[idx + cols] - s0) > 5)
-            || (zl - z0 > g2 && Math.abs(sgb[idx - 1] - s0) > 5) || (zr - z0 > g2 && Math.abs(sgb[idx + 1] - s0) > 5)) ao = 0.55
+            || (zl - z0 > g2 && Math.abs(sgb[idx - 1] - s0) > 5) || (zr - z0 > g2 && Math.abs(sgb[idx + 1] - s0) > 5)) continue
         }
         // repère de l'anneau : dos, flanc, ventre
         const dd = nx * DX[si] + ny * DY[si] + nz * DZ[si]
@@ -802,7 +810,7 @@ export function initMascot(layer: HTMLElement) {
         const room = d!.x2 - d!.x1
         mode = 'transit'; transT0 = now
         tsx = X[0]; tsy = Y[0]; tsz = Z[0]
-        ttx = Math.max(d!.x1 + 4.1 * S.R, Math.min(d!.x2 - 4.1 * S.R, d!.x1 + room * 0.7))
+        ttx = Math.max(d!.x1 + 6.2 * S.R, Math.min(d!.x2 - 6.2 * S.R, d!.x1 + room * 0.7))
         transDur = Math.min(950, Math.max(420, dist * 1.6))
       } else placeCoiled(d!)
       dockId = d!.id; relayout = false; lastX = NaN; dirty = true
