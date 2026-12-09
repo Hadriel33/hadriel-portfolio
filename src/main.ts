@@ -236,7 +236,8 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
 }
 
 // ---------- le menu reste lisible sur chaque fond ----------
-const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], [$('#ia'), 'light'], [$('#cv'), 'dark'], [$('#contact'), 'hot']]
+const iaRun = document.querySelector<HTMLElement>('.ia-run')
+const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], ...(iaRun ? [[iaRun, 'dark'] as [HTMLElement, string]] : []), [$('#ia'), 'light'], [$('#cv'), 'dark'], [$('#contact'), 'hot']]
 let tone = ''
 function navTone() {
   let t = 'dark', sec: HTMLElement | null = null
@@ -430,7 +431,9 @@ $$('.up').forEach((el) => upIO.observe(el))
 const sid = (id: string) => document.getElementById(id)
 initCurtains([['stage', 'outils'], ['outils', 'ia'], ['ia', 'cv'], ['cv', 'contact']].flatMap(([a, b]) => { const x = sid(a), y = sid(b); return x && y ? [[x, y] as [HTMLElement, HTMLElement]] : [] }), reduced)
 // titres de section : ils entrent en se resserrant (voir .tt dans styles.css)
-$$('#outils h2, #ia h2, #cv h2, #contact h2').forEach((h) => { h.classList.add('tt'); upIO.observe(h) })
+// le clip-path du titre le rend invisible à l'IntersectionObserver : on observe son parent
+const ttIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.querySelector('.tt')?.classList.add('in'); ttIO.unobserve(en.target) } }), { threshold: 0.15 })
+$$('#outils h2, #ia h2, #cv h2, #contact h2').forEach((h) => { h.classList.add('tt'); if (h.parentElement) ttIO.observe(h.parentElement) })
 
 // ---------- scroll fluide, liens vers une position de la scène ----------
 const lenis = reduced ? null : new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 })

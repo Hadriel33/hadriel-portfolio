@@ -55,7 +55,7 @@ export const PROJECTS: Project[] = [
       'Score de risque de 0 à 100 sur 5 signaux, plus un indice d’opportunité',
       'Récap chaque lundi à 7 h sur Slack ou par e-mail, brouillons validés par un humain',
       '10 temps forts de l’année (QVCT, Octobre Rose, Movember…) pour caler la relance',
-      'Connecteur Claude avec 30 outils : Gmail, Google Agenda, HubSpot',
+      'Connecteur Claude avec 31 outils : Gmail, Google Agenda, HubSpot',
     ],
     stack: ['Next.js', 'TypeScript', 'Supabase', 'Claude Haiku', 'Vercel', 'HubSpot'],
     figures: [
