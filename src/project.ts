@@ -48,7 +48,7 @@ function dashboard(p: Project, d: Dossier) {
   const panels = d.tabs.map((t, i) => {
     const spans = packSpans(t.charts)
     return `<div role="tabpanel" id="panel-${t.id}" aria-labelledby="tab-${t.id}" ${i ? 'hidden' : ''} class="db-panel">
-      <div class="db-q"><span class="db-prompt">sql&gt;</span><code>SELECT * FROM ${esc(p.id)}.${esc(t.id)};</code><span class="db-count">${t.charts.length} ${t.charts.length > 1 ? 'panneaux' : 'panneau'}</span></div>
+      <div class="db-q"><span class="db-count">${t.charts.length} ${t.charts.length > 1 ? 'panneaux' : 'panneau'}</span></div>
       <p class="db-intro">${esc(t.intro)}</p>
       <div class="db-grid">${t.charts.map((c, j) => chartHTML(c, spans[j])).join('')}</div>
     </div>`

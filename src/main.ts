@@ -70,27 +70,7 @@ function frTypo(root: Node) {
 // ---------- hero : titre lettre par lettre (les couches s'étiquettent dans le monde, voir world.ts) ----------
 const words = $$('.title .w')
 let ci = 0
-words.forEach((w) => { w.innerHTML = [...(w.textContent || '')].map((c) => c === 'é' ? `<span class="c acc-e" style="--i:${ci++}">e</span>` : `<span class="c" style="--i:${ci++}">${esc(c)}</span>`).join('') })
-// l'accent aigu de « Dié » est le bec de la bécassine (celui du logo) : une aiguille qui part du e et file vers la droite.
-// Elle vit hors des mots (qui coupent ce qui dépasse, pour l'entrée des lettres) et se cale sur le e mesuré.
-const titleEl = $('.title'), accE = titleEl.querySelector<HTMLElement>('.acc-e')
-if (accE) {
-  const beak = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  beak.setAttribute('class', 'beak'); beak.setAttribute('viewBox', '0 0 1000 100'); beak.setAttribute('preserveAspectRatio', 'none'); beak.setAttribute('aria-hidden', 'true')
-  beak.innerHTML = '<polygon points="9,74 0,100 1000,0" fill="currentColor"/>'
-  titleEl.appendChild(beak)
-  const placeBeak = () => {
-    // offsetLeft / offsetTop ignorent la translation d'entrée des lettres : on mesure le e à sa place finale
-    const fs = parseFloat(getComputedStyle(titleEl).fontSize)
-    const x = accE.offsetLeft + (accE.parentElement?.offsetLeft || 0), y = accE.offsetTop + (accE.parentElement?.offsetTop || 0)
-    // pente douce : l'aiguille passe entre « Hadriel » et « Dié » et sort à droite, vers l'objet
-    const w = fs * 2.3, h = fs * 0.3
-    beak.style.left = `${x + accE.offsetWidth * 0.3}px`
-    beak.style.top = `${y + fs * 0.205 - h}px`
-    beak.style.width = `${w}px`; beak.style.height = `${h}px`
-  }
-  placeBeak(); document.fonts.ready.then(placeBeak); addEventListener('resize', placeBeak)
-}
+words.forEach((w) => { w.innerHTML = [...(w.textContent || '')].map((c) => `<span class="c" style="--i:${ci++}">${esc(c)}</span>`).join('') })
 
 // ---------- monde ----------
 const world = initWorld($('#gl'))
@@ -105,7 +85,7 @@ $('#stage').addEventListener('pointerdown', (e) => {
 const mxStage = $('#mx-stage')
 // les cartes (src/matrix.ts) : une face avec l'affiche en glyphes du projet, une tranche, une ombre, un reflet
 const { slots, cards } = buildCards(mxStage, ORDER)
-const mxQ = $('#mx-q'), diveQ = $('#dive-q')
+const mxQ = $('#mx-q')
 let cardW = 400, cardH = 480, spacing = 440
 function measure() {
   const c = cards[0]
@@ -126,13 +106,8 @@ cards.forEach((c, i) => c.addEventListener('click', () => {
 
 // ---------- pilotage au scroll ----------
 const stage = $('#stage')
-const aHero = $('#a-hero'), aDive = $('#a-dive'), aMatrix = $('#a-matrix')
-let curU = 0, centerI = 0, typedFor = '', typeT0 = 0, matrixOn = false
-const DIVE_Q = 'USE portfolio;  SELECT * FROM projets  ORDER BY impact DESC;'
-// la requête est toujours écrite en entier : la partie déjà « exécutée » s'allume, le reste attend, estompé
-diveQ.innerHTML = '<b class="on"></b><span class="off"></span>'
-const diveOn = $('.on', diveQ), diveOff = $('.off', diveQ)
-let diveN = -1
+const aHero = $('#a-hero'), aMatrix = $('#a-matrix')
+let curU = 0, centerI = 0, matrixOn = false
 const stageP = () => { const r = stage.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)) }
 
 function frame() {
@@ -153,14 +128,6 @@ function frame() {
   aHero.style.visibility = leave >= 1 ? 'hidden' : ''
   words.forEach((w, i) => (w.style.transform = `translateY(${(-sss(leave) * H * (0.5 + 0.3 * i)).toFixed(1)}px)`))
   const narrow = W < 760
-
-  // plongée : la requête s'écrit au rythme du scroll
-  const dq = ss(dive * 1.4) * (1 - ss((dive - 0.75) / 0.2))
-  aDive.style.opacity = dq.toFixed(3)
-  if (dq > 0) {
-    const n = Math.round(clamp(dive * 1.6) * DIVE_Q.length)
-    if (n !== diveN) { diveN = n; diveOn.textContent = DIVE_Q.slice(0, n); diveOff.textContent = DIVE_Q.slice(n) }
-  }
 
   // matrice : position de chaque carte (arrive de la droite, part à gauche), profondeur, inclinaison
   aMatrix.style.opacity = mk.toFixed(3)
@@ -184,12 +151,7 @@ function frame() {
       cards[i].classList.toggle('center', isC)
       s.classList.toggle('center', isC)
     })
-    if (nearest !== centerI || typedFor === '') { centerI = nearest; typedFor = ORDER[nearest]; typeT0 = performance.now() }
-    const q = `SELECT * FROM projets WHERE id = '${typedFor}';`
-    const k = reduced ? q.length : Math.floor((performance.now() - typeT0) / 22)
-    const t = q.slice(0, k)
-    if (mxQ.textContent !== t) mxQ.textContent = t
-    mxQ.classList.toggle('done', k >= q.length)
+    centerI = nearest
   }
   // Zéro : un perchoir sans texte autour (voir mascot.ts)
   mascot.setDock(dockFor(W, H, narrow, leave, mk, nearest))
@@ -239,7 +201,7 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
     }
     // plongée : en bas de l'écran, la requête est au centre
     if (leave > 0.3) {
-      return set('dive', gut, W - gut, H - 10, shown(diveQ) && +aDive.style.opacity > 0 ? diveQ.getBoundingClientRect().bottom + 8 : 64, 'above')
+      return set('dive', gut, W - gut, H - 10, 64, 'above')
     }
     // accueil : à droite du texte d'accroche (bureau) ; au-dessus de lui, à droite (mobile)
     const f = heroFoot.getBoundingClientRect()
