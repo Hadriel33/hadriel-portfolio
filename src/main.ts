@@ -28,7 +28,8 @@ const sss = (t: number) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ---------- découpage du scroll de la scène ----------
-const T = { open: [0.015, 0.1], leave: [0.1, 0.17], dive: [0.12, 0.3], matrix: [0.31, 0.985] } as const
+// le voyage (dive) prend un tiers de la scène : on marche du marais jusqu'à la porte avant de voir les cartes
+const T = { open: [0.012, 0.075], leave: [0.075, 0.13], dive: [0.095, 0.44], matrix: [0.45, 0.985] } as const
 const seg = (p: number, k: keyof typeof T) => clamp((p - T[k][0]) / (T[k][1] - T[k][0]))
 const N = ORDER.length
 /** carte au centre (continu). Chaque carte a un temps de repos : 20 % du trajet de part et d'autre, rien ne bouge. */
@@ -118,7 +119,7 @@ function frame() {
   curU = u
   const nearest = Math.round(u)
   const P = proj(ORDER[nearest])
-  const mk = ss((dive - 0.72) / 0.28) // la matrice arrive en fin de plongée
+  const mk = ss((dive - 0.84) / 0.16) // les cartes arrivent une fois la porte passée
   // lumière neutre sur la matrice : la flaque au sol est un projecteur blanc, pas un halo à la couleur du projet
   world.set({ open, leave, dive, u, tint: '#6f6c66', tintK: 0.3 * mk })
 

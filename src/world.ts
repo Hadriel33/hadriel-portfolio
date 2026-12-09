@@ -1,20 +1,20 @@
-// Le monde : on vole à l'intérieur d'une base de données vivante.
+// Le monde : un voyage de nuit, de l'accueil jusqu'à la salle des projets.
 // Tout ce qui est dessiné est un glyphe (un point qui pioche sa case dans l'atlas de glyphs.ts) :
-//   1. l'objet HD du hero, sept couches de glyphes colorés caractère par caractère, qui montent puis se démontent ;
-//      chaque couche porte son étiquette en glyphes, collée à un coin de la plaque ; à la plongée on traverse les couches ;
-//   2. les tables de la base, de vrais enregistrements (projets, KPI, CV) posés en plans de profondeur ;
-//   3. les liens entre tables, où voyagent des impulsions (comme les influx du cerveau de l'agent Biped) ;
-//   4. le treillis de la matrice de projets : les cellules où les cartes sont posées, avec leur sol.
-// La lumière vient d'un bloom (UnrealBloomPass) : seuls les glyphes qui dépassent le seuil brillent (objet,
-// impulsions, accents), la matière des tables reste sous le seuil et forme la profondeur.
+//   1. l'objet HD de l'accueil, sept couches de glyphes (la face porte le logo) qui se démontent au scroll ;
+//   2. le marais : roseaux, eau, lucioles, sur tout le chemin jusqu'à la porte ;
+//   3. le décor (decor.ts) : ciel, lune, lointains, saules, pins, rochers, torches, ruines, porte, salle ;
+//   4. le sol de la salle, sous les cartes : des dalles qui glissent avec la carte au centre.
+// En descendant la page, la caméra marche : elle traverse l'objet, longe le sentier entre les torches,
+// passe la porte de pierre et s'arrête devant les cartes. La lumière vient d'un bloom : seuls la lune, les
+// flammes et l'objet passent le seuil.
 // Règle de perf : aucune allocation par image, tout l'état passe par des uniformes.
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
-import { LAYERS, PROJECTS, CV, AI_STACK } from './content'
-import { DOSSIERS } from './dossiers'
+import { LAYERS } from './content'
+import { buildDecor, DECOR_V, SKY_F, FLOOR, GATE_Z, LAKE, MOON } from './decor'
 import { glyphAtlas, gi, rampIndex, FONT_D, FONT_M, RAMP } from './glyphs'
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -164,6 +164,7 @@ void main(){
 const MARSH_V = /* glsl */ `
 attribute float aSeg, aN, aSize, aSeed, aType; attribute vec3 aCol;
 uniform float uTime, uPx, uMotion, uAlpha, uIntro; uniform vec2 uMouse; uniform float uMouseK, uAspect; uniform vec3 uGlow;
+uniform vec4 uL[8];
 varying vec3 vCol; varying float vGlyph; varying float vSize;
 float h(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
 void main(){
@@ -201,9 +202,12 @@ void main(){
   // la lumière de l'objet HD sur le marais
   vec2 dg = p.xz - uGlow.xz;
   float gk = exp(-dot(dg, dg) * .06) * uGlow.y;
-  float lit = .5 + 1.3 * gk;
+  // et celle des torches du sentier, chaude
+  float tl = 0.;
+  for (int i = 0; i < 8; i++) { vec3 d = p - uL[i].xyz; tl += uL[i].w * exp(-dot(d, d) * .3); }
+  float lit = .5 + 1.3 * gk + tl * 1.4;
   // apparition : de l'avant vers le fond, des caractères brouillés qui se fixent
-  float rv = clamp((uIntro * 1.6 - (6. - position.z) / 46. - h(aSeed * 7.7) * .25) / .3, 0., 1.);
+  float rv = clamp((uIntro * 1.6 - min(6. - position.z, 46.) / 46. - h(aSeed * 7.7) * .25) / .3, 0., 1.);
   if (rv < 1.) { g = floor(h(aSeed + floor(uTime * 14.)) * 11.); k *= 1.6; }
   gl_Position = projectionMatrix * mv;
   // sous le texte de l'accueil (en bas à gauche), le marais s'efface pour laisser lire
@@ -211,6 +215,7 @@ void main(){
   float txt = smoothstep(.15, -.45, nd.x) * smoothstep(-.25, -.65, nd.y);
   // près de l'objet, les roseaux prennent sa lumière crème
   vec3 base = mix(aCol, vec3(.95, .86, .66) * dot(aCol, vec3(.4, .5, .1)) * 1.6, clamp(gk * .55, 0., .6));
+  base = mix(base, vec3(1., .6, .28) * dot(aCol, vec3(.4, .5, .1)) * 2.2, clamp(tl * .7, 0., .75));
   vCol = base * k * lit * fog * nearCam * (1. - .65 * txt) * step(.001, rv) * uAlpha;
   vGlyph = g;
   vSize = px;
@@ -239,45 +244,6 @@ export type WorldAPI = {
   pulse: (x: number, y: number) => void
 }
 
-// ---------- les enregistrements : de vraies données du site, mises en tables ----------
-type Table = { name: string; rows: string[][] }
-function tables(): Table[] {
-  const out: Table[] = []
-  out.push({ name: 'projets', rows: [['id', 'titre', 'type'], ...PROJECTS.map((p) => [p.id, p.title, p.kind])] })
-  out.push({ name: 'stack', rows: [['projet', 'outils'], ...PROJECTS.map((p) => [p.id, p.stack.join(', ')])] })
-  for (const d of Object.values(DOSSIERS)) {
-    out.push({ name: `${d.id}.kpis`, rows: [['valeur', 'mesure'], ...d.kpis.map((k) => [k.v, k.l])] })
-    for (const t of d.tabs) for (const c of t.charts) {
-      const rows: string[][] = []
-      if (c.type === 'line') rows.push(['x', 'y'], ...c.points.map((q) => [q.x, q.label ?? String(q.y)]))
-      else if (c.type === 'bars') rows.push(['libelle', 'n'], ...c.items.map((q) => [q.label, String(q.v)]))
-      else if (c.type === 'pair') rows.push(['periode', 'valeur'], [c.a.label, c.a.shown ?? String(c.a.v)], [c.b.label, c.b.shown ?? String(c.b.v)])
-      else if (c.type === 'gauges') rows.push(['mesure', 'score'], ...c.items.map((q) => [q.label, String(q.v)]))
-      else if (c.type === 'list' || c.type === 'funnel') rows.push(['cle', 'valeur'], ...(c.type === 'list' ? c.items : c.steps).map((q) => [q.k, q.v]))
-      else if (c.type === 'flow') rows.push(['noeud', 'detail'], ...c.nodes.map((q) => [q.label, q.sub]))
-      else if (c.type === 'rule') rows.push(['jusqu_a', 'decision'], ...c.zones.map((q) => [String(q.upTo), q.label]))
-      out.push({ name: `${d.id}.${t.id}`, rows })
-    }
-  }
-  out.push({ name: 'cv.experience', rows: [['quand', 'quoi', 'ou'], ...CV.work.map((w) => [w.when, w.what, w.where])] })
-  out.push({ name: 'cv.competences', rows: [['domaine', 'outils'], ...CV.skills.map((s) => [s.k, s.v])] })
-  out.push({ name: 'ia.stack', rows: [['outil'], ...AI_STACK.map((s) => [s])] })
-  return out
-}
-function formatTable(t: Table, width: number): { text: string; role: 'name' | 'head' | 'sep' | 'row' }[] {
-  const n = t.rows[0].length
-  const cap = n === 1 ? width : Math.max(6, Math.floor((width - (n - 1) * 3) / n))
-  const w = t.rows[0].map((_, j) => Math.min(j === n - 1 ? width : cap, Math.max(...t.rows.map((r) => r[j].length))))
-  const line = (r: string[]) => r.map((c, j) => (c.length > w[j] ? c.slice(0, w[j] - 1) + '~' : c.padEnd(w[j]))).join(' | ').slice(0, width)
-  const total = Math.min(width, w.reduce((a, b) => a + b, 0) + (n - 1) * 3)
-  return [
-    { text: `[ ${t.name} ]`, role: 'name' },
-    { text: line(t.rows[0]), role: 'head' },
-    { text: '-'.repeat(total), role: 'sep' },
-    ...t.rows.slice(1).map((r) => ({ text: line(r), role: 'row' as const })),
-  ]
-}
-
 // ---------- géométrie de glyphes ----------
 class GlyphBuf {
   pos: number[] = []; glyph: number[] = []; col: number[] = []; size: number[] = []; row: number[] = []; t: number[] = []; kind: number[] = []
@@ -301,7 +267,7 @@ class GlyphBuf {
 // puis échantillonnée en grille : la plaque devient une trame de glyphes discrets, le contour et le motif des
 // glyphes denses et lumineux, colorés pixel par pixel. C'est la méthode du sabre d'Ansenjeo.
 const CW = 120, CH = 176
-function layerCanvas(i: number): ImageData {
+function layerCanvas(i: number, logo?: CanvasImageSource): ImageData {
   const c = document.createElement('canvas')
   c.width = CW; c.height = CH
   const g = c.getContext('2d', { willReadFrequently: true })!
@@ -312,11 +278,8 @@ function layerCanvas(i: number): ImageData {
   g.lineCap = 'round'
   const ring = (r: number, col: string, lw: number, x = 60, y = 88) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke() }
   if (L.id === 'face') {
-    g.fillStyle = '#efe6d2'; g.textAlign = 'center'; g.textBaseline = 'middle'
-    g.font = `italic 900 66px ${FONT_D}`
-    g.fillText('H', 60, 56); g.fillText('D', 60, 122)
-    g.fillRect(28, 88, 64, 4)
-    g.font = `400 11px ${FONT_M}`; g.fillText('HD-26 · 0/1', 60, 160)
+    // la face porte le logo du menu (la bécassine en D, avec le H) ; il arrive dès que son SVG est chargé
+    if (logo) { const lw = 108, lh = (lw * 720) / 1740; g.drawImage(logo, (CW - lw) / 2, (CH - lh) / 2 - 4, lw, lh) }
   } else if (L.id === 'data') {
     ;[0.5, 0.9, 0.7, 1.4, 1.1, 1.8].forEach((h, k) => { g.fillStyle = k === 5 ? white : acc; g.fillRect(22 + k * 14, 138 - h * 52, 9, h * 52) })
     g.fillStyle = white; g.fillRect(16, 140, 88, 2)
@@ -353,7 +316,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
   host.appendChild(renderer.domElement)
 
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 400)
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 1200)
   const atlas = { value: glyphAtlas() }
   document.fonts.load(`400 44px ${FONT_M}`, RAMP + 'Aa').then(() => { atlas.value = glyphAtlas() }).catch(() => {})
 
@@ -371,12 +334,14 @@ export function initWorld(host: HTMLElement): WorldAPI {
   // ---------- 1. l'objet HD ----------
   const charm = new THREE.Group()
   scene.add(charm)
-  const OW = 2.1, OH = 3.1, R = 46, C = 50
+  const OW = 2.1, OH = 3.1, RB = 46, C = 50
   const layerGroups: THREE.Group[] = []
   const objMats: THREE.ShaderMaterial[] = []
   const cPaper = new THREE.Color('#efe6d2'), cWhite = new THREE.Color('#ffffff'), tmp = new THREE.Color(), tmp2 = new THREE.Color()
-  LAYERS.forEach((L, li) => {
-    const img = layerCanvas(li)
+  // la face est échantillonnée deux fois plus finement en hauteur : le bec du logo est un trait fin
+  const layerGeo = (li: number, img: ImageData) => {
+    const L = LAYERS[li]
+    const R = li === 0 ? 92 : RB, gs = li === 0 ? 0.6 : 1
     const buf = new GlyphBuf()
     const alphaAt = (cx: number, cy: number) => {
       const x = Math.floor(((cx + 0.5) / C) * CW), y = Math.floor(((cy + 0.5) / R) * CH)
@@ -396,26 +361,40 @@ export function initWorld(host: HTMLElement): WorldAPI {
       const seedRow = li * 100 + cy
       if (lum > 0.08) { // motif : glyphe dense, couleur du pixel, au-dessus du seuil du bloom
         tmp.setRGB(r, g, b, THREE.SRGBColorSpace)
-        buf.add(px, py, 0, gi(RAMP[Math.max(6, rampIndex(lum * 0.6 + 0.45))]), tmp, li === 0 ? 1.1 : 0.95, 0.082, seedRow, cx / C, KIND.object)
+        buf.add(px, py, 0, gi(RAMP[Math.max(6, rampIndex(lum * 0.6 + 0.45))]), tmp, li === 0 ? 1.1 : 0.95, 0.082 * (li === 0 ? 0.8 : 1), seedRow, cx / C, KIND.object)
       } else if (border) {
+        if (li === 0 && cy % 2) continue
         buf.add(px, py, 0, gi((cx + cy) % 3 ? '#' : '%'), edge, 0.5, 0.08, seedRow, cx / C, KIND.object)
       } else { // plaque : trame discrète (on voit à travers, les couches se lisent en profondeur)
         const hsh = Math.sin(cx * 12.9898 + cy * 78.233 + li * 3.1) * 43758.5453 % 1
         const hh = Math.abs(hsh)
-        if (hh > 0.62) continue
+        if (hh > 0.62 * gs) continue
         buf.add(px, py, 0, gi(hh < 0.38 ? '·' : hh < 0.52 ? '.' : ':'), plate, li === 0 ? 0.11 : 0.085, 0.07, seedRow, cx / C, KIND.object)
       }
     }
+    return buf.geometry()
+  }
+  const facePts: THREE.Points[] = []
+  LAYERS.forEach((_, li) => {
     const grp = new THREE.Group()
     const m = mat(100, 200)
     objMats.push(m)
-    const pts = new THREE.Points(buf.geometry(), m)
+    const pts = new THREE.Points(layerGeo(li, layerCanvas(li)), m)
+    if (li === 0) facePts.push(pts)
     pts.frustumCulled = false
     grp.add(pts)
     grp.userData.z0 = (LAYERS.length / 2 - li) * 0.075
     charm.add(grp)
     layerGroups.push(grp)
   })
+  // le logo : on reprend le SVG du menu, en couleur papier, et on redessine la face avec
+  const markSvg = document.querySelector('.mark svg')
+  if (markSvg) {
+    const src = new XMLSerializer().serializeToString(markSvg).replace(/currentColor/g, '#efe6d2')
+    const im = new Image()
+    im.onload = () => { const old = facePts[0].geometry; facePts[0].geometry = layerGeo(0, layerCanvas(0, im)); old.dispose() }
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src.includes('xmlns=') ? src : src.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'))
+  }
   // étiquettes : une par couche de compétence (la face porte déjà « HD »). Une sur deux en haut, une sur deux en bas :
   // les coins voisins sont proches à l'écran, l'alternance laisse à chaque étiquette la place de son détail.
   const SHORT: Record<string, string> = { data: 'Écho · AUC 0,84', ux: 'Concepteur Designer UI', tech: 'Next.js · Supabase', marketing: 'M2 Data Marketing', sport: 'padelsnipe.com', gaming: 'Padel Snipe Smash' }
@@ -485,10 +464,12 @@ export function initWorld(host: HTMLElement): WorldAPI {
   halo.renderOrder = -1
   scene.add(halo)
 
-  // ---------- le marais de l'accueil (voir MARSH_V) ----------
+  // lumières des torches, partagées par le marais et le décor (xyz, intensité qui vacille)
+  const lightsU = { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) }
+
+  // ---------- le marais (voir MARSH_V) ----------
   const marsh = (() => {
     const pos: number[] = [], seg: number[] = [], nn: number[] = [], size: number[] = [], sd: number[] = [], type: number[] = [], col: number[] = []
-    const FLOOR = -3.0
     // bruit de valeur lissé : il décide des touffes et des chenaux d'eau
     const hs = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
     const vn = (x: number, z: number) => {
@@ -497,20 +478,24 @@ export function initWorld(host: HTMLElement): WorldAPI {
       return mix(mix(hs(xi, zi), hs(xi + 1, zi), u), mix(hs(xi, zi + 1), hs(xi + 1, zi + 1), u), v)
     }
     const cReed = [new THREE.Color('#1f5a4e'), new THREE.Color('#5d9160'), new THREE.Color('#a39a62')]
-    const cWater = new THREE.Color('#3f8fb3'), cFly = new THREE.Color('#b0dc0a'), c = new THREE.Color()
+    const cWater = new THREE.Color('#3f8fb3'), cGlint = new THREE.Color('#e8e2cf'), cMoonW = new THREE.Color(), cFly = new THREE.Color('#b0dc0a'), c = new THREE.Color()
     const push = (x: number, y: number, z: number, s: number, n: number, sz: number, seed: number, ty: number, cc: THREE.Color, k: number) => {
       pos.push(x, y, z); seg.push(s); nn.push(n); size.push(sz); sd.push(seed); type.push(ty); col.push(cc.r * k, cc.g * k, cc.b * k)
     }
-    const N = narrowAtBoot ? 3800 : 8200
+    // tout le chemin jusqu'à la porte ; le sentier reste dégagé, le lac (côté lune) n'a que de l'eau
+    const N = narrowAtBoot ? 8000 : 17000
     for (let i = 0; i < N; i++) {
-      const z = 6 - Math.pow(rnd(), 0.8) * 40
-      const half = 5 + (9 - z) * 0.48
+      const z = 6 - Math.pow(rnd(), 0.9) * (6 - GATE_Z - 2)
+      const half = Math.min(5 + (9 - z) * 0.48, 20)
       const x = (rnd() * 2 - 1) * half
-      const clump = vn(x * 0.28, z * 0.32) * 0.75 + vn(x * 0.9, z * 0.9) * 0.25
+      if (Math.abs(x) < 1.3 && rnd() > 0.06) continue
+      const inLake = x > LAKE.x0 && x < LAKE.x1 && z > LAKE.z0 && z < LAKE.z1
+      const clump = inLake ? 0 : vn(x * 0.28, z * 0.32) * 0.75 + vn(x * 0.9, z * 0.9) * 0.25
       const seed = rnd() * 100
       const sz = 0.15 + rnd() * 0.08
       if (clump < 0.42) { // chenal d'eau
-        if (rnd() < 0.55) push(x, FLOOR - 0.02, z, 0, 1, sz * 0.9, seed, 1, cWater, 0.55 + rnd() * 0.25)
+        // le lac reflète la lune : son eau est plus claire du côté de la lumière
+        if (rnd() < (inLake ? 0.95 : 0.55)) push(x, FLOOR - 0.02, z, 0, 1, sz * 0.9, seed, 1, inLake ? cMoonW.copy(cWater).lerp(cGlint, clamp(1 - Math.abs(x - 15) / 9) * 0.5) : cWater, (0.55 + rnd() * 0.25) * (inLake ? 1.15 : 1))
         continue
       }
       const n = 2 + Math.round((clump - 0.42) * 7 + rnd() * 1.4)
@@ -518,7 +503,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
       const k = 0.6 + rnd() * 0.4
       for (let s = 0; s < n; s++) push(x, FLOOR, z, s, n, sz, seed, 0, c, k)
     }
-    for (let i = 0; i < (narrowAtBoot ? 40 : 90); i++) push((rnd() * 2 - 1) * 9, FLOOR, 4 - rnd() * 24, 0, 1, 0.09, rnd() * 100, 2, cFly, 0.9)
+    for (let i = 0; i < (narrowAtBoot ? 110 : 240); i++) push((rnd() * 2 - 1) * 12, FLOOR, 4 - rnd() * (4 - GATE_Z), 0, 1, 0.09, rnd() * 100, 2, cFly, 0.9)
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
     geo.setAttribute('aSeg', new THREE.Float32BufferAttribute(seg, 1))
@@ -529,7 +514,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
     geo.setAttribute('aCol', new THREE.Float32BufferAttribute(col, 3))
     const m = new THREE.ShaderMaterial({ vertexShader: MARSH_V, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
       uniforms: { uAtlas: atlas, uTime: shared.uTime, uPx: shared.uPx, uMotion: shared.uMotion, uMouse: shared.uMouse, uMouseK: shared.uMouseK, uAspect: shared.uAspect,
-        uAlpha: { value: 0 }, uIntro: { value: reduced ? 1 : 0 }, uGlow: { value: new THREE.Vector3(1.35, 1, 0) } } })
+        uAlpha: { value: 0 }, uIntro: { value: reduced ? 1 : 0 }, uGlow: { value: new THREE.Vector3(1.35, 1, 0) }, uL: lightsU } })
     const p = new THREE.Points(geo, m)
     p.frustumCulled = false
     p.renderOrder = -2
@@ -537,141 +522,53 @@ export function initWorld(host: HTMLElement): WorldAPI {
     return m
   })()
 
-  // ---------- 2. les tables de la base, 3. les liens ----------
-  const dbBuf = new GlyphBuf()
-  const linkBuf = new GlyphBuf()
-  const TS = tables()
-  const cDim = new THREE.Color('#5d5878'), cHead = new THREE.Color('#efe6d2'), cName = new THREE.Color('#ff2bd6'), cVal = new THREE.Color('#6edaff'), cLime = new THREE.Color('#d9ef3a')
-  const anchors: THREE.Vector3[] = []
-  let rowId = 1000
-  const NT = narrowAtBoot ? 110 : 190
-  for (let n = 0; n < NT; n++) {
-    let x = 0, y = 0, z = 0, ok = false
-    for (let tries = 0; tries < 40 && !ok; tries++) {
-      z = mix(-4, -240, Math.pow(rnd(), 0.85))
-      x = (rnd() * 2 - 1) * mix(14, 34, clamp(-z / 200))
-      y = (rnd() * 2 - 1) * mix(8, 16, clamp(-z / 200))
-      const onPath = z > -112 && Math.abs(x) < 4.2 && Math.abs(y) < 2.6
-      const inMatrix = z < -98 && z > -150 && Math.abs(x) < 16 && y > -7 && y < 8
-      const nearHero = z > -9 && Math.abs(x) < 9 && Math.abs(y) < 5
-      ok = !onPath && !inMatrix && !nearHero
-    }
-    if (!ok) continue
-    const t = TS[n % TS.length]
-    const width = 26 + Math.floor(rnd() * 22)
-    const lines = formatTable(t, width)
-    const side = Math.abs(x) > 7 && rnd() < 0.4 // table posée en mur, les lignes fuient vers le fond
-    const s = mix(1, 1.6, clamp(-z / 220))
-    const dx = 0.098 * s, dy = 0.19 * s
-    const lit = rnd() < 0.18 // table « sélectionnée » : plus claire
-    lines.forEach((L, r) => {
-      const rid = rowId++
-      for (let c = 0; c < L.text.length; c++) {
-        const ch = L.text[c]
-        if (ch === ' ') continue
-        const lx = c * dx, ly = -r * dy
-        const px = side ? x : x + lx - (width * dx) / 2
-        const pz = side ? z - lx : z
-        let col = cDim, k = lit ? 0.6 : 0.4
-        let kind: number = KIND.table
-        if (L.role === 'name') { col = cName; k = 0.7; kind = KIND.header }
-        else if (L.role === 'head') { col = cHead; k = 0.5; kind = KIND.header }
-        else if (L.role === 'sep') { k = 0.22 }
-        else if (/[0-9]/.test(ch) && rnd() < 0.7) { col = r % 3 ? cVal : cLime; k = lit ? 0.7 : 0.45 }
-        dbBuf.add(px, y + ly, pz, gi(ch), col, k, 0.15 * s, rid, c / L.text.length, kind)
-      }
-    })
-    anchors.push(new THREE.Vector3(side ? x : x - (width * dx) / 2, y + dy, z))
-  }
-  // colonnes d'index : des brins verticaux de valeurs réelles (les champs des tables, mis bout à bout), qui
-  // remplissent le volume entre les tables. C'est le « champ de glyphes » : de près on lit, de loin c'est du grain.
-  const strPool = TS.flatMap((t) => t.rows.slice(1).flat()).join(' ').replace(/\s+/g, ' ')
-  const NS = narrowAtBoot ? 260 : 460
-  for (let n = 0; n < NS; n++) {
-    const z = mix(-6, -230, Math.pow(rnd(), 0.8))
-    const x = (rnd() * 2 - 1) * mix(10, 40, clamp(-z / 200)), y0 = (rnd() * 2 - 1) * mix(6, 14, clamp(-z / 200))
-    if (z > -112 && Math.abs(x) < 3.6 && Math.abs(y0) < 3) continue
-    if (z < -98 && z > -150 && Math.abs(x) < 16 && y0 > -9 && y0 < 10) continue
-    if (z > -9 && Math.abs(x) < 9) continue
-    const len = 14 + Math.floor(rnd() * 40)
-    const start = Math.floor(rnd() * (strPool.length - len))
-    const str = strPool.slice(start, start + len)
-    const s2 = mix(1, 1.5, clamp(-z / 220))
-    const rid = rowId++
-    const tone = rnd()
-    const col = tone < 0.12 ? cName : tone < 0.4 ? cVal : tone < 0.55 ? cLime : cDim
-    for (let k = 0; k < str.length; k++) {
-      if (str[k] === ' ') continue
-      dbBuf.add(x, y0 - k * 0.19 * s2, z, gi(str[k]), col, (col === cDim ? 0.32 : 0.36) * (1 - (k / len) * 0.5), 0.14 * s2, rid, k / len, KIND.table)
-    }
-  }
-  // liens : des fils de points entre tables voisines, chemins des impulsions magenta
-  for (let i = 0; i < anchors.length; i++) {
-    const a = anchors[i]
-    let best = -1, bd = 1e9
-    for (let j = 0; j < anchors.length; j++) {
-      if (j === i) continue
-      const d = a.distanceTo(anchors[j])
-      if (d < bd && d > 6) { bd = d; best = j }
-    }
-    if (best < 0 || bd > 40 || rnd() < 0.35) continue
-    const b = anchors[best]
-    const rid = rowId++
-    // coude à angle droit (comme une clé étrangère dessinée dans un schéma), pas une diagonale
-    const mid = new THREE.Vector3(b.x, a.y, a.z)
-    const segs: [THREE.Vector3, THREE.Vector3][] = [[a, mid], [mid, b]]
-    const total = a.distanceTo(mid) + mid.distanceTo(b)
-    let acc = 0
-    for (const [p0, p1] of segs) {
-      const len = p0.distanceTo(p1)
-      const steps = Math.max(1, Math.floor(len / 0.22))
-      const g = Math.abs(p1.x - p0.x) > 0.01 ? '-' : Math.abs(p1.y - p0.y) > 0.01 ? '|' : '·'
-      for (let k = 0; k < steps; k++) {
-        const f = k / steps
-        linkBuf.add(mix(p0.x, p1.x, f), mix(p0.y, p1.y, f), mix(p0.z, p1.z, f), gi(g), cDim, 0.14, 0.14, rid, (acc + f * len) / total, KIND.link)
-      }
-      acc += len
-    }
-  }
-  const dbMat = mat(9, 95)
-  const db = new THREE.Points(dbBuf.geometry(), dbMat)
-  db.frustumCulled = false
-  scene.add(db)
-  const links = new THREE.Points(linkBuf.geometry(), dbMat)
-  links.frustumCulled = false
-  scene.add(links)
+  // ---------- le décor du voyage (decor.ts) ----------
+  const decor = buildDecor(narrowAtBoot)
+  const decorMat = (near: number, far: number) => new THREE.ShaderMaterial({ vertexShader: DECOR_V, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    uniforms: { uAtlas: atlas, uTime: shared.uTime, uPx: shared.uPx, uMotion: shared.uMotion, uAlpha: { value: 1 }, uFogNear: { value: near }, uFogFar: { value: far }, uL: lightsU } })
+  const nearMat = decorMat(14, 62), farMat = decorMat(900, 1000)
+  const decorNear = new THREE.Points(decor.near, nearMat), decorFar = new THREE.Points(decor.far, farMat)
+  decorNear.frustumCulled = decorFar.frustumCulled = false
+  decorFar.renderOrder = -4; decorNear.renderOrder = -3
+  scene.add(decorFar, decorNear)
+  const skyMat = new THREE.ShaderMaterial({ vertexShader: HALO_V, fragmentShader: SKY_F, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    uniforms: { uMoon: { value: new THREE.Vector2(0.564, 0.5) }, uK: { value: 1 } } })
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(1500, 750), skyMat)
+  sky.position.set(0, 120, -440)
+  sky.renderOrder = -6
+  scene.add(sky)
+  const moonHalo = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShaderMaterial({ vertexShader: HALO_V, fragmentShader: HALO_F, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uCol: { value: new THREE.Color('#d9dcec') }, uK: { value: 0.05 } } }))
+  moonHalo.position.copy(MOON).add(new THREE.Vector3(0, 0, -2))
+  moonHalo.renderOrder = -5
+  scene.add(moonHalo)
+  // chaque torche jette un peu de lumière autour d'elle (un halo doux, en plus de l'éclairage du marais)
+  const torchHalos = decor.torches.map((t) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.ShaderMaterial({ vertexShader: HALO_V, fragmentShader: HALO_F, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uCol: { value: new THREE.Color('#ff9a3c') }, uK: { value: 0.3 } } }))
+    m.position.copy(t)
+    scene.add(m)
+    return m
+  })
 
-  // ---------- 4. le treillis de la matrice ----------
+  // ---------- 4. le sol de la salle : des dalles de pierre sous les cartes ----------
+  // x en cellules (une dalle par carte), il glisse avec la carte au centre ; les joints sont les anciennes lignes
   const latBuf = new GlyphBuf()
-  const cLat = new THREE.Color('#8a86a8')
-  const zLv = [MAT_Z + 1.4, MAT_Z - 3, MAT_Z - 8, MAT_Z - 14]
-  const yLv = [0, 1, 2]
+  const cLat = new THREE.Color('#a39886')
+  const zLv = [MAT_Z + 1.4, MAT_Z - 3, MAT_Z - 8, MAT_Z - 14, MAT_Z - 21]
   let lid = 5000
-  // lignes le long de x (une par niveau y et z) : séparateurs de rangées
-  for (const zz of zLv) for (const yy of yLv) {
+  for (const zz of zLv) {
     const rid = lid++
-    const steps = K * 34
-    for (let k = 0; k < steps; k++) {
-      const xc = (k / steps) * K - K / 2
-      const atCross = Math.abs((xc + 0.5) - Math.round(xc + 0.5)) < 0.5 / 34
-      latBuf.add(xc, yy, zz, gi(atCross ? '+' : '-'), cLat, yy === 0 ? 0.3 : 0.18, 0.13, rid, k / steps, KIND.lattice)
-    }
+    const steps = K * 26
+    for (let k = 0; k < steps; k++) latBuf.add((k / steps) * K - K / 2, 0, zz, gi(k % 13 === 0 ? '|' : '_'), cLat, 0.3, 0.14, rid, k / steps, KIND.lattice)
   }
-  // montants verticaux entre les cellules
-  for (let xi = 0; xi < K; xi++) for (const zz of zLv) {
+  for (let xi = 0; xi < K; xi++) {
     const rid = lid++
     const xc = xi - K / 2 + 0.5
-    for (let k = 0; k < 2 * 18; k++) latBuf.add(xc, k / 18, zz, gi('|'), cLat, 0.16, 0.13, rid, k / 36, KIND.lattice)
+    for (let zz = MAT_Z + 1.4; zz > MAT_Z - 30; zz -= 0.34) latBuf.add(xc, 0, zz, gi('|'), cLat, 0.16, 0.13, rid, (MAT_Z + 1.4 - zz) / 31, KIND.lattice)
   }
-  // fuyantes le long de z, et sol en grains : la profondeur de la grille
-  for (let xi = 0; xi < K; xi++) for (const yy of [0, 1]) {
-    const rid = lid++
-    const xc = xi - K / 2 + 0.5
-    for (let zz = MAT_Z + 1.4; zz > MAT_Z - 30; zz -= 0.3) latBuf.add(xc, yy, zz, gi('·'), cLat, 0.2, 0.13, rid, (MAT_Z + 1.4 - zz) / 31, KIND.lattice)
-  }
-  for (let xs = 0; xs < K * 4; xs++) for (let zz = MAT_Z + 1.4; zz > MAT_Z - 30; zz -= 1.1) {
-    if (xs % 4 === 2) continue
-    latBuf.add(xs / 4 - K / 2 + 0.125, 0, zz, gi('.'), cLat, 0.1, 0.12, lid, 0, KIND.lattice)
+  // le grain de la pierre
+  for (let xs = 0; xs < K * 5; xs++) for (let zz = MAT_Z + 1.2; zz > MAT_Z - 30; zz -= 0.9) {
+    if ((xs * 7 + Math.round(zz * 3)) % 3 === 0) continue
+    latBuf.add(xs / 5 - K / 2 + 0.1, 0, zz + (xs % 2) * 0.4, gi(xs % 4 ? '.' : ':'), cLat, 0.09, 0.12, lid, 0, KIND.lattice)
   }
   const latMat = mat(10, 44)
   const lattice = new THREE.Points(latBuf.geometry(), latMat)
@@ -780,21 +677,22 @@ export function initWorld(host: HTMLElement): WorldAPI {
     haloMat.uniforms.uK.value = 0.07 * (1 - leave) * (0.6 + 0.4 * open)
     // le marais : apparaît après l'objet, reste sous nous pendant la plongée, s'éteint avant la matrice
     if (!reduced) marsh.uniforms.uIntro.value = clamp((since - 0.6) / 1.6)
-    marsh.uniforms.uAlpha.value = 1 - sss((S.dive - 0.35) / 0.3)
+    marsh.uniforms.uAlpha.value = 1
     marsh.uniforms.uGlow.value.set(charm.position.x, (1 - leave) * (0.7 + 0.3 * open), charm.position.z)
 
     // --- caméra : hero → plongée → matrice → traversée de la carte ---
     const e = sss(S.dive)
     const dash = sss(S.dash)
     let cz = mix(narrow ? 11.5 : CAM_Z0, CAM_MAT, e) - dash * 12.5
-    const cy = mix(0, 0, e)
+    // on marche : la caméra descend à hauteur d'homme sur le sentier, avec un pas à peine sensible
+    const walk = Math.sin(Math.PI * e)
+    const cy = -1.25 * walk + (reduced ? 0 : Math.sin(cz * 1.25) * 0.035 * walk)
     const par = 1 - dash
-    camera.fov = 40 + Math.sin(Math.PI * e) * 22 + dash * 28
+    camera.fov = 40 + walk * 8 + dash * 28
     camera.updateProjectionMatrix()
     camera.position.set(mouse.x * 0.35 * par, cy - mouse.y * 0.22 * par, cz)
-    look.set(mouse.x * 0.1 * (1 - e), 0, cz - 14)
-    // roulis léger pendant la plongée : on vole, on ne glisse pas sur un rail
-    const roll = reduced ? 0 : Math.sin(Math.PI * e) * 0.07
+    look.set(mouse.x * 0.1 * (1 - e), cy * 0.55 + walk * 0.35, cz - 14)
+    const roll = reduced ? 0 : Math.sin(cz * 0.625) * 0.006 * walk
     up.set(Math.sin(roll), Math.cos(roll), 0)
     camera.up.copy(up)
     camera.lookAt(look)
@@ -810,13 +708,22 @@ export function initWorld(host: HTMLElement): WorldAPI {
     tintTarget.set(S.tint)
     shared.uTint.value.lerp(tintTarget, 0.08)
     shared.uTintK.value = S.tintK
-    latMat.uniforms.uAlpha.value = sss((S.dive - 0.55) / 0.45)
+    latMat.uniforms.uAlpha.value = sss((S.dive - 0.75) / 0.25)
     partMat.m.uniforms.uAlpha.value = latMat.uniforms.uAlpha.value
     partMat.p.position.y = shared.uFloorY.value
     pool.position.y = shared.uFloorY.value - 0.02
     poolMat.uniforms.uCol.value.copy(shared.uTint.value)
     poolMat.uniforms.uK.value = 0.32 * latMat.uniforms.uAlpha.value
-    dbMat.uniforms.uAlpha.value = 1
+    // torches : les huit plus proches devant la caméra éclairent ; leur flamme vacille
+    let li = 0
+    for (let k = 0; k < decor.torches.length && li < 8; k++) {
+      const tp = decor.torches[k]
+      if (tp.z > cz + 6 || tp.z < cz - 60) continue
+      const fl = reduced ? 0.9 : 0.8 + 0.12 * Math.sin(t * 13 + k * 3.1) + 0.08 * Math.sin(t * 7.3 + k)
+      lightsU.value[li++].set(tp.x, tp.y, tp.z, fl)
+      torchHalos[k].material.uniforms.uK.value = 0.13 * fl
+    }
+    for (; li < 8; li++) lightsU.value[li].set(0, -99, 0, 0)
 
     composer.render()
   }

@@ -75,7 +75,7 @@ export function projectHTML(id: string) {
   const next = proj(ORDER[(ORDER.indexOf(id) + 1) % ORDER.length])
   return `<div class="pj-in" style="--bg:${p.bg};--ink:${p.ink};--acc:${p.accent}">
     <div class="pj-bar">
-      <button class="pj-close" type="button" aria-label="Retour aux projets (Échap)"><span aria-hidden="true">←</span> <span>Retour<span class="lg"> aux projets</span></span> <kbd>Échap</kbd></button>
+      <button class="pj-close" type="button" aria-label="Retour aux projets"><span aria-hidden="true">←</span> <span>Retour<span class="lg"> aux projets</span></span></button>
       ${p.link ? `<a class="pj-link" href="${p.link.href}" target="_blank" rel="noopener"><span class="lg">${esc(p.link.label)}</span><span class="sm">Voir le site</span> <span aria-hidden="true">↗</span></a>` : '<span></span>'}
     </div>
     ${hero(p, d)}
@@ -96,5 +96,5 @@ export function projectHTML(id: string) {
       <span class="pj-next-go" aria-hidden="true">→</span>
     </a>
   </div>
-  <div class="lb" hidden role="dialog" aria-modal="true" aria-label="Capture en plein écran"><img alt=""><p></p><button type="button" class="lb-x">Fermer <kbd>Échap</kbd></button></div>`
+  <div class="lb" hidden role="dialog" aria-modal="true" aria-label="Capture en plein écran"><img alt=""><p></p><button type="button" class="lb-x">Fermer</button></div>`
 }

@@ -96,7 +96,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 @media (max-width: 640px) { .links { font-size: 14px; gap: var(--s3); } }
 
 /* ---------- scène ---------- */
-.stage { height: 1000vh; position: relative; }
+.stage { height: 1300vh; position: relative; }
 .stick { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .gl { position: absolute; inset: 0; }
 .gl canvas { width: 100% !important; height: 100% !important; }
