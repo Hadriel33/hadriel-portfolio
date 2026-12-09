@@ -1,14 +1,15 @@
 // Orchestration du site. Règles de DA : .claude/skills/da-monde-en-glyphes/SKILL.md, brief : docs/BRIEF_V3.md
 // La scène collante (#stage) est pilotée par le scroll (p de 0 à 1), en trois temps :
-//   hero (l'objet HD monte puis se démonte) → plongée dans la base → matrice de projets (les cartes arrivent
-//   de la droite et partent à gauche). Rien n'y dépend du temps, sauf la vie ambiante.
+//   accueil (l'objet HD se démonte) → voyage de nuit sur le sentier jusqu'à la porte → salle des projets (les
+//   cartes arrivent de la droite et partent à gauche). Rien n'y dépend du temps, sauf la vie ambiante.
 // Au clic sur la carte du centre : on entre dans la carte, entre les glyphes de son affiche, et la page projet
-// apparaît à sa couleur (src/matrix.ts).
+// apparaît à sa couleur (src/matrix.ts). Entre les parties, la précédente se défait en caractères (src/curtain.ts).
 import Lenis from 'lenis'
 import '@fontsource-variable/anybody/wdth.css'
 import '@fontsource-variable/anybody/wdth-italic.css'
 import '@fontsource/departure-mono/400.css'
 import { initIA } from './ia'
+import { initCurtains } from './curtain'
 import { DOSSIERS } from './dossiers'
 import { initWorld } from './world'
 import { initMascot, type Dock } from './mascot'
@@ -425,6 +426,9 @@ initCvSheet($('#cv'))
 
 const upIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); upIO.unobserve(en.target) } }), { threshold: 0.15 })
 $$('.up').forEach((el) => upIO.observe(el))
+// transitions d'immersion : chaque partie se défait en caractères dans la suivante
+const sid = (id: string) => document.getElementById(id)
+initCurtains([['stage', 'outils'], ['outils', 'ia'], ['ia', 'cv'], ['cv', 'contact']].flatMap(([a, b]) => { const x = sid(a), y = sid(b); return x && y ? [[x, y] as [HTMLElement, HTMLElement]] : [] }), reduced)
 // titres de section : ils entrent en se resserrant (voir .tt dans styles.css)
 $$('#outils h2, #ia h2, #cv h2, #contact h2').forEach((h) => { h.classList.add('tt'); upIO.observe(h) })
 
