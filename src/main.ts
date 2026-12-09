@@ -70,7 +70,27 @@ function frTypo(root: Node) {
 // ---------- hero : titre lettre par lettre (les couches s'étiquettent dans le monde, voir world.ts) ----------
 const words = $$('.title .w')
 let ci = 0
-words.forEach((w) => { w.innerHTML = [...(w.textContent || '')].map((c) => `<span class="c" style="--i:${ci++}">${esc(c)}</span>`).join('') })
+words.forEach((w) => { w.innerHTML = [...(w.textContent || '')].map((c) => c === 'é' ? `<span class="c acc-e" style="--i:${ci++}">e</span>` : `<span class="c" style="--i:${ci++}">${esc(c)}</span>`).join('') })
+// l'accent aigu de « Dié » est le bec de la bécassine (celui du logo) : une aiguille qui part du e et file vers la droite.
+// Elle vit hors des mots (qui coupent ce qui dépasse, pour l'entrée des lettres) et se cale sur le e mesuré.
+const titleEl = $('.title'), accE = titleEl.querySelector<HTMLElement>('.acc-e')
+if (accE) {
+  const beak = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  beak.setAttribute('class', 'beak'); beak.setAttribute('viewBox', '0 0 1000 100'); beak.setAttribute('preserveAspectRatio', 'none'); beak.setAttribute('aria-hidden', 'true')
+  beak.innerHTML = '<polygon points="9,74 0,100 1000,0" fill="currentColor"/>'
+  titleEl.appendChild(beak)
+  const placeBeak = () => {
+    // offsetLeft / offsetTop ignorent la translation d'entrée des lettres : on mesure le e à sa place finale
+    const fs = parseFloat(getComputedStyle(titleEl).fontSize)
+    const x = accE.offsetLeft + (accE.parentElement?.offsetLeft || 0), y = accE.offsetTop + (accE.parentElement?.offsetTop || 0)
+    // pente douce : l'aiguille passe entre « Hadriel » et « Dié » et sort à droite, vers l'objet
+    const w = fs * 2.3, h = fs * 0.3
+    beak.style.left = `${x + accE.offsetWidth * 0.3}px`
+    beak.style.top = `${y + fs * 0.205 - h}px`
+    beak.style.width = `${w}px`; beak.style.height = `${h}px`
+  }
+  placeBeak(); document.fonts.ready.then(placeBeak); addEventListener('resize', placeBeak)
+}
 
 // ---------- monde ----------
 const world = initWorld($('#gl'))
@@ -388,6 +408,7 @@ function wirePage(id: string) {
   // apparitions et graphiques qui se dessinent à l'entrée dans l'écran
   const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { root: pj, threshold: 0.2 })
   $$('.pj-sec, .db-panel, .pj-next', pj).forEach((s) => io.observe(s))
+  $$('.pj-sec-h h2', pj).forEach((h) => h.classList.add('tt'))
   // galerie : plein écran au clic
   const lb = $('.lb', pj), lbImg = $<HTMLImageElement>('img', lb), lbP = $('p', lb)
   const gal = DOSSIERS[id].gallery
@@ -441,6 +462,8 @@ initCvSheet($('#cv'))
 
 const upIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); upIO.unobserve(en.target) } }), { threshold: 0.15 })
 $$('.up').forEach((el) => upIO.observe(el))
+// titres de section : ils entrent en se resserrant (voir .tt dans styles.css)
+$$('#outils h2, #ia h2, #cv h2, #contact h2').forEach((h) => { h.classList.add('tt'); upIO.observe(h) })
 
 // ---------- scroll fluide, liens vers une position de la scène ----------
 const lenis = reduced ? null : new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 })

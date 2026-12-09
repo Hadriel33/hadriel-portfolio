@@ -49,3 +49,11 @@ Génération d'images : la clé API Gemini d'Hadriel est enregistrée sur l'envi
 | sucodeee (metalforge.xyz, Folder Animation) | Dossiers qui s'ouvrent au survol et laissent voir leurs aperçus. | Micro-interaction possible sur les cartes projet, à garder sobre. |
 | Ethanm876 | design.recordmee.com, cta.gallery, fontshare.com. | Fontshare déjà fouillé pendant la veille typo. |
 
+
+## Veille d'Hadriel, 9 déc. après-midi (X)
+
+| Source | Ce qu'on y voit | Ce qu'on en garde |
+|---|---|---|
+| simonschubert (Omalauncher 1.19) | Ouvertures de terminal en ASCII : un champ de caractères brouillés qui se fixe en image, des dissolutions par lignes. | L'apparition du décor de l'accueil : de l'avant vers le fond, des caractères brouillés qui se fixent. |
+| Ansenjeo (monture, personnalisation) | Le décor : un paysage peint puis converti en caractères. L'herbe est faite de traits penchés qui suivent le vent, l'eau et les fleurs ont leurs propres glyphes, le feu et les halos passent au-dessus du seuil de lueur. Les glyphes du personnage sont liés au modèle 3D, pas posés sur l'écran. | Le marais de l'accueil (src/world.ts, MARSH_V) : roseaux en colonnes de glyphes dont le caractère suit la pente (\| / \\), vent en vagues, curseur qui couche les roseaux, chenaux d'eau en ~ - _, lucioles lime. La bécassine du logo vit dans ce marais. |
+| lawery_rolin (fil sur Ansenjeo) | Rappel : le code se génère, le décor non. Quatre mois de travail visuel, scènes peintes à la main, herbe et eau réglées à l'œil. | Régler le décor à la capture, à l'œil, pas au paramètre par défaut. Ne pas copier son rendu 1:1 : on reprend la méthode, pas l'image. |

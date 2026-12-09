@@ -33,7 +33,7 @@
 .console .user::before { content: '› '; color: var(--hot); }
 .console .tool { color: var(--cyan); }
 .console .tool::before { content: '» '; }
-.console .ai { position: relative; font: 450 15px/1.5 var(--text); color: #e8e4f0; padding-left: var(--s3); border-left: 2px solid var(--lime); margin: var(--s3) 0; }
+.console .ai { position: relative; font: 450 var(--t7)/1.5 var(--text); color: #e8e4f0; padding-left: var(--s3); border-left: 2px solid var(--lime); margin: var(--s3) 0; }
 .console .ai .typed { position: absolute; inset: 0 0 0 var(--s3); }
 .console .ai.on.typing .ghost, .console .ai:not(.on) .typed { visibility: hidden; }
 .console .ai.on:not(.typing) .typed { display: none; }

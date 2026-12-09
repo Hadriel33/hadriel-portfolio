@@ -54,7 +54,7 @@ function dashboard(p: Project, d: Dossier) {
     </div>`
   }).join('')
   return `<section class="pj-sec pj-dash" aria-labelledby="h-dash">
-    <header class="pj-sec-h"><p class="eyebrow">Tableau de bord</p><h2 id="h-dash">${d.tabs.map((t) => esc(t.label)).join(', ').replace(/, ([^,]+)$/, ' et $1')}</h2><p>Une console en lecture seule sur les données du projet. Chaque panneau garde sa source.</p></header>
+    <header class="pj-sec-h"><h2 id="h-dash">Tableau de bord</h2><p>${d.tabs.map((t) => esc(t.label)).join(', ').replace(/, ([^,]+)$/, ' et $1')} : une console en lecture seule sur les données du projet. Chaque panneau garde sa source.</p></header>
     <div class="db">
       <aside class="db-side"><p class="db-label">Tables</p><div role="tablist" aria-label="Onglets du tableau de bord" class="db-tabs">${tabs}</div><p class="db-status"><i aria-hidden="true"></i>lecture seule</p></aside>
       <div class="db-main">${panels}</div>
@@ -65,7 +65,7 @@ function dashboard(p: Project, d: Dossier) {
 function gallery(p: Project, d: Dossier) {
   if (!d.gallery.length) return ''
   return `<section class="pj-sec pj-gal" aria-labelledby="h-gal">
-    <header class="pj-sec-h"><p class="eyebrow">Galerie</p><h2 id="h-gal">En grand</h2><p>Captures du produit en ligne. Clic pour voir en plein écran.</p></header>
+    <header class="pj-sec-h"><h2 id="h-gal">Galerie</h2><p>Captures du produit en ligne. Clic pour voir en plein écran.</p></header>
     <div class="gal" tabindex="0" aria-label="Galerie de ${esc(p.title)}">${d.gallery.map((g, i) => `<button class="gi${g.mobile ? ' m' : ''}" type="button" data-i="${i}"><img src="${g.src}" alt="${esc(g.alt)}" loading="lazy" decoding="async"><span>${esc(g.alt)}</span></button>`).join('')}</div>
   </section>`
 }
@@ -80,7 +80,7 @@ export function projectHTML(id: string) {
     </div>
     ${hero(p, d)}
     <section class="pj-sec pj-did" aria-labelledby="h-did">
-      <header class="pj-sec-h"><p class="eyebrow">Ce que j’ai fait</p><h2 id="h-did">${esc(p.role)}</h2></header>
+      <header class="pj-sec-h"><h2 id="h-did">Ce que j’ai fait</h2></header>
       <ul class="did">${p.did.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
       <ul class="stack" aria-label="Outils">${p.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
     </section>

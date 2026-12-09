@@ -155,6 +155,68 @@ void main(){
   gl_FragColor = vec4(vCol * g, 1.);
 }`
 
+// Le décor de l'accueil : le marais de la bécassine (l'oiseau du logo vit dans les roseaux).
+// Méthode du décor d'Ansenjeo : un paysage converti en caractères. Chaque roseau est une colonne de 2 à 5 glyphes
+// dont le caractère suit la pente locale (| / \), le vent passe en vagues, le curseur couche les roseaux autour de lui.
+// Entre les touffes, l'eau ondule en ~ - _ ; quelques lucioles lime clignotent. L'objet HD éclaire le marais autour
+// de lui. À l'ouverture, le décor apparaît de l'avant vers le fond en caractères brouillés qui se fixent
+// (les ouvertures en ASCII d'Omalauncher).
+const MARSH_V = /* glsl */ `
+attribute float aSeg, aN, aSize, aSeed, aType; attribute vec3 aCol;
+uniform float uTime, uPx, uMotion, uAlpha, uIntro; uniform vec2 uMouse; uniform float uMouseK, uAspect; uniform vec3 uGlow;
+varying vec3 vCol; varying float vGlyph; varying float vSize;
+float h(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
+void main(){
+  vec3 p = position;
+  float t = uTime * uMotion;
+  // le curseur, mesuré au pied du roseau
+  vec4 b0 = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+  vec2 dv = (b0.xy / b0.w - uMouse) * vec2(uAspect, 1.);
+  float near = uMouseK * exp(-dot(dv, dv) * 18.);
+  float g = ${gi('·').toFixed(1)}, k = 1.;
+  if (aType < .5) {
+    float f = aSeg / max(aN - 1., 1.);
+    float wind = sin(t * .8 - p.x * .32 + p.z * .17) * .62 + sin(t * 2.1 + p.x * 1.4 + aSeed * 6.) * .16 + (h(aSeed * 1.9) - .5) * .5 + .22;
+    float lean = wind * (.55 + .45 * h(aSeed)) + sign(dv.x + 1e-4) * near * 1.6;
+    p.x += lean * f * f * aN * aSize * .9;
+    p.y += aSeg * aSize * .92;
+    float s = lean * (.25 + 1.5 * f);
+    g = s > .4 ? ${gi('/').toFixed(1)} : s < -.4 ? ${gi('\\').toFixed(1)} : ${gi('|').toFixed(1)};
+    if (aSeg > aN - 1.5) g = h(aSeed * 3.3) < .5 ? ${gi("'").toFixed(1)} : (abs(s) > .4 ? g : ${gi(',').toFixed(1)});
+    k = .55 + .45 * f + near * .8;
+  } else if (aType < 1.5) {
+    float r = sin(t * 1.1 + p.x * 1.7 - p.z * 1.2 + aSeed * 4.) + sin(t * .6 + p.z * 2.3) * .5;
+    g = r > .8 ? ${gi('~').toFixed(1)} : r > -.3 ? ${gi('-').toFixed(1)} : ${gi('_').toFixed(1)};
+    k = .5 + .5 * smoothstep(-.3, 1.2, r) + near * .6;
+  } else {
+    p += vec3(sin(t * .45 + aSeed * 9.) * .5, .5 + sin(t * .7 + aSeed * 5.) * .35, cos(t * .38 + aSeed * 7.) * .5);
+    g = ${gi('·').toFixed(1)};
+    k = .15 + pow(max(sin(t * 1.3 + aSeed * 20.), 0.), 6.) * 2.4;
+  }
+  vec4 mv = modelViewMatrix * vec4(p, 1.);
+  float z = -mv.z;
+  float px = aSize * uPx / max(z, .05);
+  float fog = 1. - smoothstep(8., 30., z);
+  float nearCam = smoothstep(.6, 2.4, z) * (1. - smoothstep(38., 60., px));
+  // la lumière de l'objet HD sur le marais
+  vec2 dg = p.xz - uGlow.xz;
+  float gk = exp(-dot(dg, dg) * .06) * uGlow.y;
+  float lit = .5 + 1.3 * gk;
+  // apparition : de l'avant vers le fond, des caractères brouillés qui se fixent
+  float rv = clamp((uIntro * 1.6 - (6. - position.z) / 46. - h(aSeed * 7.7) * .25) / .3, 0., 1.);
+  if (rv < 1.) { g = floor(h(aSeed + floor(uTime * 14.)) * 11.); k *= 1.6; }
+  gl_Position = projectionMatrix * mv;
+  // sous le texte de l'accueil (en bas à gauche), le marais s'efface pour laisser lire
+  vec2 nd = gl_Position.xy / gl_Position.w;
+  float txt = smoothstep(.15, -.45, nd.x) * smoothstep(-.25, -.65, nd.y);
+  // près de l'objet, les roseaux prennent sa lumière crème
+  vec3 base = mix(aCol, vec3(.95, .86, .66) * dot(aCol, vec3(.4, .5, .1)) * 1.6, clamp(gk * .55, 0., .6));
+  vCol = base * k * lit * fog * nearCam * (1. - .65 * txt) * step(.001, rv) * uAlpha;
+  vGlyph = g;
+  vSize = px;
+  gl_PointSize = clamp(px, 1., 48.);
+}`
+
 // halo doux derrière l'objet et flaque de lumière au sol de la matrice
 const HALO_V = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`
 const HALO_F = `uniform vec3 uCol; uniform float uK; varying vec2 vUv;
@@ -423,6 +485,58 @@ export function initWorld(host: HTMLElement): WorldAPI {
   halo.renderOrder = -1
   scene.add(halo)
 
+  // ---------- le marais de l'accueil (voir MARSH_V) ----------
+  const marsh = (() => {
+    const pos: number[] = [], seg: number[] = [], nn: number[] = [], size: number[] = [], sd: number[] = [], type: number[] = [], col: number[] = []
+    const FLOOR = -3.0
+    // bruit de valeur lissé : il décide des touffes et des chenaux d'eau
+    const hs = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s) }
+    const vn = (x: number, z: number) => {
+      const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi
+      const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf)
+      return mix(mix(hs(xi, zi), hs(xi + 1, zi), u), mix(hs(xi, zi + 1), hs(xi + 1, zi + 1), u), v)
+    }
+    const cReed = [new THREE.Color('#1f5a4e'), new THREE.Color('#5d9160'), new THREE.Color('#a39a62')]
+    const cWater = new THREE.Color('#3f8fb3'), cFly = new THREE.Color('#b0dc0a'), c = new THREE.Color()
+    const push = (x: number, y: number, z: number, s: number, n: number, sz: number, seed: number, ty: number, cc: THREE.Color, k: number) => {
+      pos.push(x, y, z); seg.push(s); nn.push(n); size.push(sz); sd.push(seed); type.push(ty); col.push(cc.r * k, cc.g * k, cc.b * k)
+    }
+    const N = narrowAtBoot ? 3800 : 8200
+    for (let i = 0; i < N; i++) {
+      const z = 6 - Math.pow(rnd(), 0.8) * 40
+      const half = 5 + (9 - z) * 0.48
+      const x = (rnd() * 2 - 1) * half
+      const clump = vn(x * 0.28, z * 0.32) * 0.75 + vn(x * 0.9, z * 0.9) * 0.25
+      const seed = rnd() * 100
+      const sz = 0.15 + rnd() * 0.08
+      if (clump < 0.42) { // chenal d'eau
+        if (rnd() < 0.55) push(x, FLOOR - 0.02, z, 0, 1, sz * 0.9, seed, 1, cWater, 0.55 + rnd() * 0.25)
+        continue
+      }
+      const n = 2 + Math.round((clump - 0.42) * 7 + rnd() * 1.4)
+      c.copy(cReed[0]).lerp(cReed[1], clamp((clump - 0.42) * 2.2)).lerp(cReed[2], rnd() < 0.18 ? 0.7 : 0)
+      const k = 0.6 + rnd() * 0.4
+      for (let s = 0; s < n; s++) push(x, FLOOR, z, s, n, sz, seed, 0, c, k)
+    }
+    for (let i = 0; i < (narrowAtBoot ? 40 : 90); i++) push((rnd() * 2 - 1) * 9, FLOOR, 4 - rnd() * 24, 0, 1, 0.09, rnd() * 100, 2, cFly, 0.9)
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    geo.setAttribute('aSeg', new THREE.Float32BufferAttribute(seg, 1))
+    geo.setAttribute('aN', new THREE.Float32BufferAttribute(nn, 1))
+    geo.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1))
+    geo.setAttribute('aSeed', new THREE.Float32BufferAttribute(sd, 1))
+    geo.setAttribute('aType', new THREE.Float32BufferAttribute(type, 1))
+    geo.setAttribute('aCol', new THREE.Float32BufferAttribute(col, 3))
+    const m = new THREE.ShaderMaterial({ vertexShader: MARSH_V, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+      uniforms: { uAtlas: atlas, uTime: shared.uTime, uPx: shared.uPx, uMotion: shared.uMotion, uMouse: shared.uMouse, uMouseK: shared.uMouseK, uAspect: shared.uAspect,
+        uAlpha: { value: 0 }, uIntro: { value: reduced ? 1 : 0 }, uGlow: { value: new THREE.Vector3(1.35, 1, 0) } } })
+    const p = new THREE.Points(geo, m)
+    p.frustumCulled = false
+    p.renderOrder = -2
+    scene.add(p)
+    return m
+  })()
+
   // ---------- 2. les tables de la base, 3. les liens ----------
   const dbBuf = new GlyphBuf()
   const linkBuf = new GlyphBuf()
@@ -664,6 +778,10 @@ export function initWorld(host: HTMLElement): WorldAPI {
     partHero.m.uniforms.uAlpha.value = passed * (1 - leave * 0.6) * (0.35 + open * 0.65)
     halo.position.set(charm.position.x, charm.position.y, -1.4)
     haloMat.uniforms.uK.value = 0.07 * (1 - leave) * (0.6 + 0.4 * open)
+    // le marais : apparaît après l'objet, reste sous nous pendant la plongée, s'éteint avant la matrice
+    if (!reduced) marsh.uniforms.uIntro.value = clamp((since - 0.6) / 1.6)
+    marsh.uniforms.uAlpha.value = 1 - sss((S.dive - 0.35) / 0.3)
+    marsh.uniforms.uGlow.value.set(charm.position.x, (1 - leave) * (0.7 + 0.3 * open), charm.position.z)
 
     // --- caméra : hero → plongée → matrice → traversée de la carte ---
     const e = sss(S.dive)
