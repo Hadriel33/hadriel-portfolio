@@ -60,6 +60,9 @@ Il reprend ce qui a marché ailleurs :
 | toujours | Textes | Zéro tiret cadratin, zéro emoji, pas de numéro de téléphone, pas de nom de client réel | `verifier.mjs` |
 | toujours | Typo | Departure Mono à 11 ou 22 px seulement | `verifier.mjs` (taille calculée dans le navigateur) |
 | toujours | Mise en page | 0 débordement horizontal, aucun texte coupé, 0 erreur console ni ressource en 404 | `verifier.mjs` |
+| toujours | Typo | Deux voix seulement : Anybody (titres, chiffres) et Ronzino (texte), plus Departure Mono pour la couche code | relecture des captures |
+| toujours | Anti-IA | Pas de sur-titre au-dessus de chaque titre, pas d'étiquettes en capitales espacées, pas de mot unique coloré dans un titre, pas de fil d'Ariane | relecture des captures |
+| toujours | Logo | Le logo HD (piste 02, tiré de la bécassine) est le seul signe ; version sans entailles sous 48 px | relecture des captures |
 
 ## 5. Premier passage du contrôleur sur la version en ligne (9 déc. 2026)
 `verifier.mjs` a trouvé sur la v3 publiée :

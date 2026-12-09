@@ -38,3 +38,14 @@ Vidéos téléchargées et lues image par image (pas seulement la vignette).
 | Bruno (X, 6 sites pour designer avec l'IA) | recordmee.com, motionsites.ai, studio.motionsites.ai, godly.website, land-book.com, fontinlogo.com. Vidéo : statues en nuages de points, typo géante, maquettes produits en 3D. | Sources de veille à consulter. Confirme la tendance « objet en nuage de points » déjà présente avec l'objet HD. |
 
 Génération d'images : la clé API Gemini d'Hadriel est enregistrée sur l'environnement, mais l'offre gratuite de l'API n'autorise aucune image (quota 0, testé le 9 déc.). Les affiches sont donc dessinées en code ; une image déposée dans `public/sources/` les remplacera.
+
+## Veille d'Hadriel, 9 déc. midi (X)
+
+| Source | Ce qu'on y voit | Ce qu'on en garde |
+|---|---|---|
+| SyntheVisuals (« Fuck AI ») | Affiches de film et de pochette composées à la main : capitales à fort contraste, lettres imbriquées, ligatures inventées, écarts de taille énormes, texte qui passe devant et derrière l'image. | La prise de risque doit être dans la composition des titres, pas seulement dans le choix de police. Piste : un titre d'accueil composé, avec une ligature tirée de la bécassine. |
+| Ben_escrito (10 skills de design) | Hallmark, UI/UX Pro Max, Taste Skill, Scroll World, etc. | Hallmark liste les signes « fait par une IA » : sur-titre au-dessus de chaque titre, étiquettes en capitales espacées, un seul mot coloré dans un titre, hero qui rate son écran. Ajoutés à QUALITE.md. |
+| MarceloDesignX (5 bibliothèques « anti slop ») | HorizonX, React Bits, Aceternity, Magic UI, Fancy Components. | Rien à reprendre : ces composants sont devenus le look standard qu'on veut éviter. |
+| sucodeee (metalforge.xyz, Folder Animation) | Dossiers qui s'ouvrent au survol et laissent voir leurs aperçus. | Micro-interaction possible sur les cartes projet, à garder sobre. |
+| Ethanm876 | design.recordmee.com, cta.gallery, fontshare.com. | Fontshare déjà fouillé pendant la veille typo. |
+
