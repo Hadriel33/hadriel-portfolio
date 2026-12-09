@@ -87,8 +87,15 @@
       </div>
     </section>
 
-    <section id="cv" class="cv sec">
-      <div class="wrap cv-sheet" id="cv-sheet"></div>
+    <section id="cv" class="cv sec" aria-labelledby="h-cv">
+      <div class="cv-env" aria-hidden="true"><canvas class="cv-world"></canvas></div>
+      <div class="wrap">
+        <header class="cv-head">
+          <h2 id="h-cv">CV</h2>
+          <p class="cv-lead" id="cv-lead"></p>
+        </header>
+        <div class="cvs" id="cv-sheet"></div>
+      </div>
     </section>
 
     <section id="contact" class="contact sec">

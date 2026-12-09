@@ -233,14 +233,27 @@ export const PROJECTS: Project[] = [
   },
 ]
 
+// Le CV : section #cv (fiche de personnage, src/cvsheet.ts), cv.html (CV A4) et tables du monde (world.ts).
+// `d` relie une ligne à un domaine de la fiche (src/player.ts, DOMAINS). Rien n'y figure qui ne soit dans le CV
+// fourni par Hadriel ou ailleurs dans ce fichier (piles des projets, AI_STEPS, AI_STACK).
 export const CV = {
   title: 'Product owner en alternance chez Rhinov · M2 Data Marketing',
   about: 'Étudiant en M2 Data Marketing à l’ESD Bordeaux (diplômé en 2027), en alternance product owner chez Rhinov depuis 2024. Je conçois, je code et je mesure : maquettes Figma, specs, produits en ligne avec l’IA, et la data pour savoir si ça marche.',
+  // la phrase d'accroche du CV A4 (la fin de `about`, sans redire le statut)
+  pitch: 'Je conçois, je code et je mesure : maquettes Figma, specs, produits en ligne avec l’IA, et la data pour savoir si ça marche.',
+  // le statut en quatre lignes courtes (fiche et CV A4)
+  status: [
+    { k: 'Poste', v: 'Product owner en alternance chez Rhinov' },
+    { k: 'École', v: 'M2 Data Marketing, ESD Bordeaux' },
+    { k: 'Diplôme', v: '2027' },
+    { k: 'Ville', v: 'Bordeaux' },
+  ],
   email: 'hadrieldie@yahoo.fr',
+  linkedin: { href: 'https://www.linkedin.com/in/hadrieldie', label: 'linkedin.com/in/hadrieldie' },
   work: [
-    { when: 'sept. 2024 – auj.', what: 'Product owner / manager, alternance', where: 'Rhinov · Bordeaux', text: 'Maquettes Figma, cahiers des charges, recette, suivi des projets marketing, analyse des comportements utilisateurs. Data du Compagnon IA (64 388 conversations), benchmark IA, migration du blog vers Strapi.' },
+    { when: 'sept. 2024 – auj.', what: 'Product owner / manager, alternance', where: 'Rhinov · Bordeaux', text: 'Maquettes Figma, cahiers des charges, recette, suivi des projets marketing, analyse des comportements utilisateurs. Data du Compagnon IA (64 388 conversations), benchmark IA, migration du blog vers Strapi.', now: true },
     { when: 'mai 2024 · 4 mois', what: 'Product owner / manager, stage', where: 'Rhinov', text: 'Parrainage, parcours B2B, fiche produit, formulaires co-brandés partenaires.' },
-    { when: '2026 – auj.', what: 'Fondateur', where: 'Padel Snipe', text: 'SaaS de réservation automatique de terrains de padel (~190 comptes) et jeu vidéo Padel Snipe Smash.' },
+    { when: '2026 – auj.', what: 'Fondateur', where: 'Padel Snipe', text: 'SaaS de réservation automatique de terrains de padel (~190 comptes) et jeu vidéo Padel Snipe Smash.', now: true },
     { when: 'avr. 2023 · 2 mois', what: 'Community manager, stage', where: 'Espace Santé Étudiant', text: 'Supports visuels, cahier des charges, campagne promotionnelle estivale.' },
     { when: 'juil. 2022 · 2 mois', what: 'Employé polyvalent, saisonnier', where: 'Proxi Le Marina · Landes', text: '' },
   ],
@@ -251,11 +264,20 @@ export const CV = {
     { when: '2019', what: 'Baccalauréat S', where: 'Lycée Gustave Eiffel' },
   ],
   skills: [
-    { k: 'Produit', v: 'Specs, cahier des charges, recette, roadmap · Agile (Scrum, Kanban) · Redmine, Trello' },
-    { k: 'UX / UI', v: 'Figma, wireframes, design system, Suite Adobe, Canva, DA et mascottes' },
-    { k: 'Data', v: 'SQL, Python, Power BI, Tableau, GA4, GTM, Excel · scoring, analyse de conversion' },
-    { k: 'Tech', v: 'HTML, CSS, JS, TypeScript, Next.js, Supabase, Vercel, Three.js, API Claude, Stripe' },
-    { k: 'Marketing', v: 'CRM, HubSpot, e-mails de cycle de vie, paid, SEO, réseaux sociaux, PAO' },
+    { d: 'produit', k: 'Produit', v: 'Specs, cahier des charges, recette, roadmap · Agile (Scrum, Kanban) · Redmine, Trello' },
+    { d: 'ux', k: 'UX / UI', v: 'Figma, wireframes, design system, Suite Adobe, Canva, DA et mascottes' },
+    { d: 'data', k: 'Data', v: 'SQL, Python, Power BI, Tableau, GA4, GTM, Excel · scoring, analyse de conversion' },
+    { d: 'tech', k: 'Tech', v: 'HTML, CSS, JS, TypeScript, Next.js, Supabase, Vercel, Three.js, API Claude, Stripe' },
+    { d: 'marketing', k: 'Marketing', v: 'CRM, HubSpot, e-mails de cycle de vie, paid, SEO, réseaux sociaux, PAO' },
+    { d: 'ia', k: 'IA', v: 'Claude Code au quotidien, API Claude (Haiku), Vercel AI SDK, MCP, n8n · bancs d’évaluation, humain dans la boucle' },
+    { d: 'jeu', k: 'Sport et gaming', v: 'Padel (Padel Snipe), jeu vidéo en WebGL (Padel Snipe Smash), mod Minecraft en Java (Village Vivant)' },
+  ],
+  // la ligne de « matériaux » de la fiche : des outils déjà cités dans `skills`, chacun relié à son domaine
+  tools: [
+    { n: 'Figma', d: 'ux' }, { n: 'Trello', d: 'produit' }, { n: 'SQL', d: 'data' }, { n: 'Python', d: 'data' },
+    { n: 'Power BI', d: 'data' }, { n: 'GA4', d: 'data' }, { n: 'TypeScript', d: 'tech' }, { n: 'Next.js', d: 'tech' },
+    { n: 'Supabase', d: 'tech' }, { n: 'Three.js', d: 'tech' }, { n: 'HubSpot', d: 'marketing' }, { n: 'SEO', d: 'marketing' },
+    { n: 'Claude Code', d: 'ia' }, { n: 'MCP', d: 'ia' }, { n: 'WebGL', d: 'jeu' },
   ],
   certs: [
     { v: 'B2', l: 'Anglais' },

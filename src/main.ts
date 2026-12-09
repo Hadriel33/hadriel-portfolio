@@ -7,13 +7,13 @@
 import Lenis from 'lenis'
 import '@fontsource-variable/mona-sans/wdth.css'
 import '@fontsource/departure-mono/400.css'
-import { CV, PERSON, LAYERS, AI_STEPS, AI_STACK, AGENT_RUN } from './content'
+import { LAYERS, AI_STEPS, AI_STACK, AGENT_RUN } from './content'
 import { DOSSIERS } from './dossiers'
 import { initWorld } from './world'
 import { initMascot, type Dock } from './mascot'
 import { initCursor } from './cursor'
 import { initToolbox } from './toolbox'
-import { initPlayerCard } from './player'
+import { initCvSheet } from './cvsheet'
 import { ORDER, proj, projectHTML } from './project'
 import { buildCards, diveIn, diveOut, fadeThrough, diveBusy } from './matrix'
 import { mountPosters } from './posters'
@@ -275,7 +275,7 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
 }
 
 // ---------- le menu reste lisible sur chaque fond ----------
-const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], [$('#ia'), 'light'], [$('#cv'), 'light'], [$('#contact'), 'hot']]
+const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], [$('#ia'), 'light'], [$('#cv'), 'dark'], [$('#contact'), 'hot']]
 let tone = ''
 function navTone() {
   let t = 'dark', sec: HTMLElement | null = null
@@ -480,26 +480,8 @@ new IntersectionObserver(([en]) => { if (en.isIntersecting && !ran) { ran = true
 // ---------- boîte à outils ----------
 initToolbox($('#outils'))
 
-// ---------- CV ----------
-$('#cv-sheet').innerHTML = `
-  <div class="cv-top">
-  <div class="cv-id">
-    <p class="eyebrow">CV</p>
-    <h2>${esc(PERSON.first)}<br>${esc(PERSON.last)}</h2>
-    <p class="role2">${esc(CV.title)}</p>
-    <p>${esc(CV.about)}</p>
-    <div class="actions"><a class="btn" href="./cv.html">CV A4 à télécharger</a><button class="btn ghost" type="button" id="dl-card">Télécharger la carte</button><a class="btn ghost" href="#contact">Me contacter</a></div>
-  </div>
-  <div class="pc" id="pcard"></div>
-  </div>
-  <div class="cv-tables">
-    <table class="specs"><caption>Expérience</caption>${CV.work.map((w) => `<tr><th>${esc(w.when)}</th><td>${esc(w.what)}<small>${esc(w.where)}${w.text ? ` · ${esc(w.text)}` : ''}</small></td></tr>`).join('')}</table>
-    <table class="specs"><caption>Formation</caption>${CV.education.map((w) => `<tr><th>${esc(w.when)}</th><td>${esc(w.what)}${w.where ? `<small>${esc(w.where)}</small>` : ''}</td></tr>`).join('')}</table>
-    <table class="specs"><caption>Compétences</caption>${CV.skills.map((s) => `<tr><th>${esc(s.k)}</th><td>${esc(s.v)}</td></tr>`).join('')}</table>
-    <table class="specs"><caption>Et encore</caption><tr><th>Certifications</th><td>${CV.certs.map((c) => `${esc(c.l)} ${esc(c.v)}`).join(', ')}</td></tr><tr><th>Intérêts</th><td>${CV.interests.map(esc).join(', ')}</td></tr></table>
-  </div>`
-
-initPlayerCard($('#pcard'), $<HTMLButtonElement>('#dl-card'))
+// ---------- CV : la fiche de personnage (src/cvsheet.ts) ----------
+initCvSheet($('#cv'))
 
 const upIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); upIO.unobserve(en.target) } }), { threshold: 0.15 })
 $$('.up').forEach((el) => upIO.observe(el))
