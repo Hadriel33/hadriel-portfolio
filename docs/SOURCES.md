@@ -28,3 +28,22 @@
 | Écho : 93 % (28/30) sur jeu de test séparé, série des 11 passages, 0,50 centime par tâche réussie, 48 % vs 83 %, 25 % vs 6 % | `ia-week-biped/docs/CHIFFRES.md` (03/12/2026). Le « 98 % » des versions précédentes du site venait du jeu de développement, flatteur par construction : remplacé par 93 % |
 | Smash : 55 453 lignes de JS, 169 cas de test du serveur de jeu | Comptage dans `apps/web/public/jeu` et `apps/game-server`, 08/12/2026 |
 | Captures padelsnipe.com | Playwright sur le site en ligne, 08/12/2026, bandeau promotionnel masqué ; la section témoignages (prénoms de clients) n'est pas reprise |
+
+## Carte de joueur (section CV, `src/player.ts`), calculée au chargement
+
+Aucune note n'est inventée. Chaque statistique compte les **travaux du site qui citent la compétence** dans leurs étiquettes, sur 12 travaux : les 6 projets de la matrice (champ `skills` de `src/dossiers.ts`) et les 6 « autres travaux » (champ `tag` de `src/content.ts`, découpé sur « · »). Le calcul est refait par le code à chaque chargement : si une étiquette change, la carte change.
+
+| Statistique | Étiquettes comptées | Résultat au 09/12/2026 |
+|---|---|---|
+| Data | Data | 5 : Écho, Rhinov, Nexta, BricoMax, M1 Data |
+| UX/UI | UX/UI, UX / UI, UX, DA | 4 : Smash (DA), Post-it campus, Audit MaCoque (UX), Orchestre à l'École |
+| Tech | Tech | 6 : Padel Snipe, Écho, Smash, Post-it campus, Village Vivant, padel-bot |
+| Marketing | Marketing, SEO, GEO, Ads, CRM | 5 : Padel Snipe, Rhinov, Audit MaCoque, Nexta, BricoMax |
+| IA | IA | 3 : Écho, Post-it campus, Audit MaCoque |
+| Sport et gaming | Sport, Gaming, Game design | 3 : Smash, Village Vivant, padel-bot |
+
+Limite assumée : c'est un comptage d'étiquettes, pas une mesure de niveau. Village Vivant fait parler ses villageois avec Claude Haiku mais n'a pas l'étiquette IA : il n'est pas compté en IA. La liste exacte s'affiche sous la carte.
+
+## Boîte à outils (`TOOLS` dans `src/content.ts`)
+
+Chaque outil et son usage reprennent une mention déjà présente dans `src/content.ts` ou `src/dossiers.ts` (piles des projets, `AI_STEPS`, `AI_STACK`, `MORE`, CV). Aucun chiffre n'y figure.

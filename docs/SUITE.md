@@ -1,7 +1,7 @@
 # Où on en est, et la suite
 
 ## État (8 déc. 2026)
-- `main` = portfolio v3 « dans la base de données » (Vite + TypeScript + three.js + Lenis), choisi le 8 déc. après une compétition de trois agents (`docs/CRITIQUES.md`, passes 2 et 3) : volume de glyphes, objet HD démonté, matrice de projets centrale, entrée gluante en WebGL, une page plein écran par projet avec dashboard en console (SEO, GEO, Ads, Tech pour Padel Snipe). L'ancien portfolio RPG Phaser et la v2 restent dans l'historique git.
+- `main` = portfolio v4 (9 déc. : boîte à outils, cartes holographiques, affiches en glyphes, carte de joueur, accueil vivant ; process `docs/QUALITE.md` et contrôleur `scripts/verifier.mjs`), sur la base de la v3 « dans la base de données » (Vite + TypeScript + three.js + Lenis), choisi le 8 déc. après une compétition de trois agents (`docs/CRITIQUES.md`, passes 2 et 3) : volume de glyphes, objet HD démonté, matrice de projets centrale, entrée gluante en WebGL, une page plein écran par projet avec dashboard en console (SEO, GEO, Ads, Tech pour Padel Snipe). L'ancien portfolio RPG Phaser et la v2 restent dans l'historique git.
 - Aperçu privé : https://claude.ai/artifact/PGNtyYJtmwTADkyDNbC6nJ (se republie depuis `dist/` après `npm run build`).
 - Hadriel n'a **pas de terminal** : il regarde le site via l'aperçu, ou via un déploiement Vercel de preview.
 - Contenu : `src/content.ts` (site + CV A4 `cv.html`) et `src/dossiers.ts` (pages projet). Sources des chiffres : `docs/SOURCES.md`. DA : `docs/DIRECTION.md` et le skill `.claude/skills/da-monde-en-glyphes`. Veille : `docs/VEILLE.md`.

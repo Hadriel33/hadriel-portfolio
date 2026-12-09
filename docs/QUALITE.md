@@ -47,7 +47,7 @@ Il reprend ce qui a marché ailleurs :
 | 08/12 | Zéro intégré au décor | Ombre, lumière du projet, perchoirs ; **jamais sur un texte** | `verifier.mjs` (Zéro et sa bulle contre chaque texte visible, toutes étapes) |
 | 08/12 | Qualité des espaces | Échelle 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192 | relu à la revue |
 | 08/12 | « Le gluant de Monster Joker » | Matière brillante en WebGL, jamais sur un texte à lire | relu à la revue (captures à mi-transition) |
-| 08/12 | (règle apprise) Le 98 % d'Écho venait du jeu de mise au point | Toujours le chiffre du jeu de test séparé (93 %) | relu à `docs/SOURCES.md` |
+| 08/12 | (règle apprise) Le 98 % d'Écho venait du jeu de mise au point | Toujours le chiffre du jeu de test séparé (93 %, 28 cas sur 30) ; un chiffre se recoupe avec `ia-week-biped/docs/CHIFFRES.md` | `verifier.mjs` (98 % à côté d'Écho ou de « fiabilité ») ; ajouté le 9 déc. après l'avoir retrouvé dans la section IA |
 | 09/12 | Reprendre la course d'Athrix, « t'as tous les outils » | Une tuile par outil réellement utilisé, avec à quoi il a servi ; pas de logos copiés | relu à la revue |
 | 09/12 | « C'est des idées, je veux des propositions » | Une référence n'est pas une commande : proposer, recommander, puis exécuter | process, étape 3 |
 | 09/12 | « Prends bien le temps, on doit être quali, n'oublie rien » | Ce fichier ; toutes les références gardées dans `docs/VEILLE.md` | `verifier.mjs` avant chaque livraison |
@@ -62,4 +62,4 @@ Il reprend ce qui a marché ailleurs :
 - Zéro posé sur le titre « On en parle ? » du contact (bureau) ;
 - dans la boîte, les autres fautes signalées venaient du contrôleur lui-même (texte caché sous la page projet, galeries qui défilent) et ont été corrigées dans le script.
 
-Ces trois défauts sont confiés à la passe v4 (en cours) ; elle doit rendre le contrôleur à zéro faute.
+Ces trois défauts sont corrigés dans la v4 (contrôleur à zéro faute le 9 déc.). À la relecture finale, le « 98 % » d'Écho a été retrouvé dans la section IA et dans des données mortes : corrigé, et devenu un contrôle.

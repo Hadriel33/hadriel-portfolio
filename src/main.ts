@@ -11,8 +11,11 @@ import { DOSSIERS } from './dossiers'
 import { initWorld } from './world'
 import { initMascot, type Dock } from './mascot'
 import { initCursor } from './cursor'
+import { initToolbox } from './toolbox'
+import { initPlayerCard } from './player'
 import { initGoo, Goo, lin } from './goo'
-import { ORDER, proj, projectHTML, typoCover } from './project'
+import { ORDER, proj, projectHTML, typoCover, posterCanvas } from './project'
+import { mountPosters } from './posters'
 import { esc } from './charts'
 
 const $ = <E extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<E>(s)!
@@ -75,24 +78,41 @@ const leads = [...hud.querySelectorAll('path')]
 // ---------- monde ----------
 const world = initWorld($('#gl'))
 
+// un clic dans la scène, hors carte, bouton ou lien : une impulsion de données part le long des lignes
+$('#stage').addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || (e.target as HTMLElement).closest('button, a, .card')) return
+  world.pulse(e.clientX, e.clientY)
+})
+
 // ---------- matrice de projets ----------
 const mxStage = $('#mx-stage')
+// matière holographique de chaque carte, tirée de la couleur du projet
+const MAT: Record<string, string> = { snipe: 'aurore', echo: 'soie', smash: 'paillettes', campus: 'feuille', rhinov: 'sable', audit: 'diamant' }
+// le reflet suit le pointeur et l'inclinaison seulement avec une souris, hors mouvement réduit
+// illustration de la carte : la capture réelle dès qu'elle existe (la preuve du travail passe en premier),
+// l'affiche en glyphes pour les projets sans capture. Derrière un écran de téléphone, l'affiche sert de fond discret.
+const CARD_ART: Record<string, 'poster' | 'shot'> = { snipe: 'shot', echo: 'shot', smash: 'shot', campus: 'shot', rhinov: 'poster', audit: 'poster' }
+const holoLive = !reduced && matchMedia('(hover: hover) and (pointer: fine)').matches
 mxStage.innerHTML = ORDER.map((id, i) => {
   const p = proj(id), d = DOSSIERS[id]
-  const cover = d.hero
-    ? `<span class="cover${/echo|campus/.test(id) ? ' phone' : ''}"><img src="${d.hero}" alt="" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async">${/echo|campus/.test(id) ? `<img class="amb" src="${d.hero}" alt="" aria-hidden="true">` : ''}</span>`
-    : `<span class="cover typo">${typoCover(p, d)}</span>`
-  return `<div class="slot" data-i="${i}" style="--bg:${p.bg};--ink:${p.ink};--acc:${p.accent}">
+  const holo = `<span class="holo" data-mat="${MAT[id]}" aria-hidden="true"></span>`
+  const cover = CARD_ART[id] === 'poster'
+    ? `<span class="cover art">${posterCanvas(id, 'full')}${holo}</span>`
+    : d.hero
+    ? `<span class="cover${/echo|campus/.test(id) ? ' phone' : ''}"><img src="${d.hero}" alt="" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async">${/echo|campus/.test(id) ? `<span class="amb-pst" aria-hidden="true">${posterCanvas(id, 'full')}</span>` : ''}${holo}</span>`
+    : `<span class="cover typo">${typoCover(p, d)}${holo}</span>`
+  return `<div class="slot" data-i="${i}" data-mat="${MAT[id]}" style="--bg:${p.bg};--ink:${p.ink};--acc:${p.accent}">
     <button class="card" type="button" data-id="${id}" aria-label="${esc(p.title)}, ${esc(p.kind)}">
       ${cover}
       <span class="meta"><span class="cell" aria-hidden="true">projets.${id}</span><span class="kind">${esc(p.kind)}</span><span class="ttl">${esc(p.title)}</span>
         <span class="tags">${d.skills.map((s) => `<i>${esc(s)}</i>`).join('')}</span></span>
       <span class="go" aria-hidden="true">Entrer <i>→</i></span>
-      <span class="shine" aria-hidden="true"></span><span class="veil" aria-hidden="true"></span>
+      <span class="shine" aria-hidden="true"></span><span class="holo-frame" aria-hidden="true"></span><span class="veil" aria-hidden="true"></span>
     </button>
     <span class="shadow" aria-hidden="true"></span>
   </div>`
 }).join('')
+mountPosters(mxStage)
 const slots = $$('.slot', mxStage)
 const cards = $$<HTMLButtonElement>('.card', mxStage)
 const mxQ = $('#mx-q'), mxSub = $('#mx-sub'), diveQ = $('#dive-q')
@@ -118,8 +138,9 @@ cards.forEach((c) => {
     c.style.setProperty('--ry', ((x - 0.5) * 14).toFixed(2) + 'deg')
     c.style.setProperty('--mx', (x * 100).toFixed(1) + '%')
     c.style.setProperty('--my', (y * 100).toFixed(1) + '%')
+    if (holoLive) { c.style.setProperty('--hx', x.toFixed(3)); c.style.setProperty('--hy', y.toFixed(3)) }
   })
-  c.addEventListener('pointerleave', () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg') })
+  c.addEventListener('pointerleave', () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); c.style.setProperty('--hx', '.5'); c.style.setProperty('--hy', '.35') })
   c.addEventListener('click', () => {
     const i = cards.indexOf(c)
     if (Math.abs(i - curU) < 0.35) openProject(ORDER[i], c.getBoundingClientRect())
@@ -195,6 +216,7 @@ function frame() {
       s.style.opacity = op.toFixed(3)
       s.style.visibility = op <= 0.01 ? 'hidden' : ''
       s.style.setProperty('--dim', clamp(ad * 0.55, 0, 0.62).toFixed(3))
+      if (holoLive) cards[i].style.setProperty('--ty', (ry / 42).toFixed(3))
       s.style.zIndex = String(10 - Math.round(ad * 2))
       const isC = ad < 0.35
       cards[i].classList.toggle('center', isC)
@@ -286,7 +308,7 @@ function drawUnder(mk: number, u: number, ci: number, W: number) {
 const nav = $('#nav')
 const SECS = ['ia', 'autres', 'cv', 'contact'].map((id) => {
   const sec = $('#' + id)
-  return { id, idTop: id + '-haut', idBot: id + '-bas', sec, wrap: $('.wrap', sec) }
+  return { id, idTop: id + '-haut', idBot: id + '-bas', sec, wrap: $('.wrap', sec), head: sec.querySelector<HTMLElement>('h2') }
 })
 const heroFoot = $('.foot', aHero), heroSpec = $('.spec', aHero), heroRole = $('.role', aHero), mxHead = $('.mx-head'), mxKeys = $('.mx-keys')
 let pjBar: { bar: HTMLElement; close: HTMLElement; path: HTMLElement | null; link: HTMLElement | null } | null = null
@@ -351,7 +373,10 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
     const r = s.sec.getBoundingClientRect()
     if (r.bottom < 0 || r.top > H) continue
     const wr = s.wrap.getBoundingClientRect() // le haut du premier bloc de texte de la section, toutes colonnes
-    consider(s.idTop, W * 0.5, W - gut, wr.top - 12, Math.max(r.top + 4, navB))
+    // un titre serré (interligne < 1) dessine ses lettres au-dessus de sa boîte : on prend le haut des glyphes
+    let headTop = wr.top
+    if (s.head) { rng.selectNodeContents(s.head); headTop = Math.min(headTop, rng.getBoundingClientRect().top) }
+    consider(s.idTop, W * 0.5, W - gut, headTop - 12, Math.max(r.top + 4, navB))
     consider(s.idBot, gut, W - gut, r.bottom - 10, Math.max(wr.bottom + 8, navB))
   }
   secDock = B.id
@@ -360,12 +385,17 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
 }
 
 // ---------- le menu reste lisible sur chaque fond ----------
-const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#ia'), 'light'], [$('#autres'), 'dark'], [$('#cv'), 'light'], [$('#contact'), 'hot']]
+const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], [$('#ia'), 'light'], [$('#autres'), 'dark'], [$('#cv'), 'light'], [$('#contact'), 'hot']]
 let tone = ''
 function navTone() {
-  let t = 'dark'
-  for (const [el, k] of TONES) { const r = el.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) { t = k; break } }
-  if (t !== tone) { tone = t; nav.dataset.tone = t }
+  let t = 'dark', sec: HTMLElement | null = null
+  for (const [el, k] of TONES) { const r = el.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) { t = k; sec = el; break } }
+  if (t !== tone) {
+    tone = t; nav.dataset.tone = t
+    // sur les sections claires, la barre prend le fond plein de la section : rien ne passe visiblement sous le menu
+    const bg = sec && t !== 'dark' ? getComputedStyle(sec).backgroundColor : ''
+    if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') nav.style.setProperty('--nav-bg', bg); else nav.style.removeProperty('--nav-bg')
+  }
 }
 
 let act = ''
@@ -396,6 +426,7 @@ function render(id: string) {
   pj.scrollTop = 0
   frTypo(pj)
   wirePage(id)
+  mountPosters(pj)
   pjBar = { bar: $('.pj-bar', pj), close: $('.pj-close', pj), path: pj.querySelector<HTMLElement>('.pj-path'), link: pj.querySelector<HTMLElement>('.pj-link') }
 }
 
@@ -551,17 +582,23 @@ async function playRun() {
 let ran = false
 new IntersectionObserver(([en]) => { if (en.isIntersecting && !ran) { ran = true; playRun() } }, { threshold: 0.4 }).observe(cons)
 
+// ---------- boîte à outils ----------
+initToolbox($('#outils'))
+
 // ---------- autres travaux ----------
 $('#more').innerHTML = MORE.map((m, i) => `<article class="up" style="--k:${i % 3}"><p class="t">${esc(m.tag)}</p><h3>${esc(m.title)}</h3><p class="k">${esc(m.kind)}</p><p>${esc(m.text)}</p></article>`).join('')
 
 // ---------- CV ----------
 $('#cv-sheet').innerHTML = `
+  <div class="cv-top">
   <div class="cv-id">
     <p class="eyebrow">CV</p>
     <h2>${esc(PERSON.first)}<br>${esc(PERSON.last)}</h2>
     <p class="role2">${esc(CV.title)}</p>
     <p>${esc(CV.about)}</p>
-    <div class="actions"><a class="btn" href="./cv.html">CV A4 à télécharger</a><a class="btn ghost" href="#contact">Me contacter</a></div>
+    <div class="actions"><a class="btn" href="./cv.html">CV A4 à télécharger</a><button class="btn ghost" type="button" id="dl-card">Télécharger la carte</button><a class="btn ghost" href="#contact">Me contacter</a></div>
+  </div>
+  <div class="pc" id="pcard"></div>
   </div>
   <div class="cv-tables">
     <table class="specs"><caption>Expérience</caption>${CV.work.map((w) => `<tr><th>${esc(w.when)}</th><td>${esc(w.what)}<small>${esc(w.where)}${w.text ? ` · ${esc(w.text)}` : ''}</small></td></tr>`).join('')}</table>
@@ -569,6 +606,8 @@ $('#cv-sheet').innerHTML = `
     <table class="specs"><caption>Compétences</caption>${CV.skills.map((s) => `<tr><th>${esc(s.k)}</th><td>${esc(s.v)}</td></tr>`).join('')}</table>
     <table class="specs"><caption>Et encore</caption><tr><th>Certifications</th><td>${CV.certs.map((c) => `${esc(c.l)} ${esc(c.v)}`).join(', ')}</td></tr><tr><th>Intérêts</th><td>${CV.interests.map(esc).join(', ')}</td></tr></table>
   </div>`
+
+initPlayerCard($('#pcard'), $<HTMLButtonElement>('#dl-card'))
 
 const upIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); upIO.unobserve(en.target) } }), { threshold: 0.15 })
 $$('.up').forEach((el) => upIO.observe(el))

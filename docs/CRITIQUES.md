@@ -68,3 +68,28 @@ Ce qui reste (le point de finition manquant) :
 3. Zéro est souvent caché pendant la lecture d'une section (prix du « jamais sur un texte »).
 4. Un petit carré sombre au tout début de la transition (moteur de B).
 5. Pas de reflet au sol sous Firefox.
+
+## Passe 4 · 9 déc. 2026 · boîte à outils, cartes à collectionner, carte de joueur, accueil vivant
+Propositions faites à Hadriel à partir de ses références du 9 déc. (course d'Athrix, affiches « no AI », Minnow, carte holographique), toutes validées. Construit par un agent, deux passes, relu par moi sur tout le parcours (bureau 1440 × 900, mobile 390 × 844), avec le nouveau contrôleur `scripts/verifier.mjs` à zéro faute.
+
+| Idée | Typo | Transitions | Preuve | Finition | Total |
+|---|---|---|---|---|---|
+| 2 | 2 | 2 | 2 | 1,5 | **9,5** |
+
+Ce qui marche :
+- Boîte à outils : seize tuiles franches, une technique par tuile (lettres, points, lignes, contour, aplat, tramage), noms lisibles, Zéro à sa vraie silhouette qui court en six images dans toutes les tuiles ; chaque tuile dit à quoi l'outil a servi.
+- Matrice : vraies captures pour Padel Snipe, Écho, Smash et Post-it campus ; affiches en glyphes pour Rhinov (canapé) et MaCoque (coques), sans fausse capture ; matière holo par projet, jamais sur le texte.
+- Carte de joueur : 380 px, statistiques calculées (travaux du site qui citent la compétence, sur 12) avec la liste dessous, export PNG recomposé en canvas.
+- Accueil : les glyphes s'écartent au curseur, un clic envoie une impulsion.
+
+Corrigé à la revue :
+1. Première version : affiches sur les six cartes ; on a remis les vraies captures (preuve du travail réel).
+2. Zéro trop gros et en forme de cœur dans les tuiles, noms illisibles : réduit, silhouette exacte, noms nets.
+3. Carte de joueur à 150 px : agrandie et remontée en haut du CV.
+4. Menu qui chevauchait la colonne du CV : barre pleine sur les sections claires.
+5. « Écho de 64 % à 98 % » dans la section IA (jeu de mise au point) : remplacé par 93 % sur le jeu de test séparé ; données mortes de l'ancienne salle de contrôle retirées ; contrôle ajouté.
+
+Reste (le demi-point de finition) :
+1. Fluidité à mesurer sur un vrai GPU et un téléphone (rendu logiciel ici).
+2. Les tuiles en lettres ASCII (Claude Code, Search Console) se lisent un peu moins que les autres à taille réelle.
+3. Sur mobile, les étiquettes du décor en glyphes passent derrière la consigne « Fais défiler » de l'accueil.

@@ -21,6 +21,7 @@ for (const f of fichiers) {
     if (/[぀-ヿ一-鿿]/.test(l)) faute('kanji', ou)
     if (/(?:\+33\s?|\b0)[67](?:[\s.]?\d{2}){4}\b/.test(l)) faute('téléphone', ou)
     if (/__(hd|gooT|w)\b/.test(l)) faute('outil de débogage', ou)
+    if (/98\s?%/.test(l) && /Écho|fiabilit|réponses justes/i.test(l)) faute('Écho à 98 % (jeu de mise au point) : citer 93 %, jeu de test séparé', ou)
     if (/\b(01|1)\s*\/\s*0?[1-9]\b/.test(l) && /class|<|`/.test(l) && !/\d{2}\/\d{2}\/\d{4}/.test(l)) faute('numéro « 01 / 06 » ?', ou)
   })
 }
