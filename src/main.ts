@@ -186,8 +186,12 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
   // page projet : dans la barre du haut, entre « Retour » et le chemin (ou le lien), bulle à côté de lui
   if (openId && pjBar) {
     const b = pjBar.bar.getBoundingClientRect(), c = pjBar.close.getBoundingClientRect()
-    const lim = shown(pjBar.path) ? pjBar.path!.getBoundingClientRect().left : shown(pjBar.link) ? pjBar.link!.getBoundingClientRect().left : W - gut
-    return set('pj', c.right + 16, lim - 16, b.bottom - 7, b.top + 2, 'side')
+    // le lien (ou le chemin) peut suivre « Retour » de près : on mesure son texte (la case de grille s'étire) et on
+    // prend le plus grand espace libre de la barre
+    let x1 = c.right + 16, x2 = W - gut
+    const o = shown(pjBar.path) ? pjBar.path : shown(pjBar.link) ? pjBar.link : null
+    if (o) { rng.selectNodeContents(o); const r = rng.getBoundingClientRect(); if (r.left - 16 - x1 >= x2 - r.right - 16) x2 = r.left - 16; else x1 = r.right + 16 }
+    return set('pj', x1, x2, b.bottom - 7, b.top + 2, 'side')
   }
   if (openId) return null
   const st = stage.getBoundingClientRect()
