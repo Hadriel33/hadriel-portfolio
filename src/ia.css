@@ -1,71 +1,93 @@
-/* Section #ia : le cerveau d'Écho (canvas WebGL), la console du rejeu, la boucle en six étapes.
-   La section reste sur papier ; le cerveau vit dans un écran de nuit posé dessus. */
-.ia { background: var(--paper); color: #15131a; }
-.ia .sec-head { margin-bottom: var(--s7); }
+/* Section #ia : cinq systèmes d'IA, dessinés en glyphes dans une fenêtre de jeu collée à l'écran, et leurs fiches.
+   VOICE   ce qu'il a monté, dit simplement, chaque chiffre avec sa source
+   IDEA    la page est de papier ; en défilant, une fenêtre de jeu s'ouvre jusqu'aux bords et on entre dedans
+   COLOUR  nuit et traits gris de 1 px ; violet = IA, cyan = outil, citron = humain, magenta = signal
+   TYPE    Anybody pour les titres de fiche, Ronzino pour le texte, Departure Mono 11 px pour l'interface
+   LAYOUT  bureau : fenêtre collée à gauche, fiches à droite ; mobile : fenêtre collée en haut, fiches dessous */
+.ia { background: var(--paper); color: #15131a; padding-bottom: var(--s9); }
+.ia .sec-head { margin-bottom: var(--s8); }
+.ia .lead { color: #2c2833; }
 
-.ia-stage { position: relative; background: var(--night); color: var(--ink); border-radius: 24px; overflow: hidden; min-height: clamp(560px, 44vw, 660px); box-shadow: 0 48px 96px -48px rgba(21, 19, 26, .55); isolation: isolate; }
-.ia-stage::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(55% 70% at 31% 50%, #161026 0%, rgba(7, 6, 11, 0) 72%); }
-.brain-cap, .run { z-index: 2; }
-.brain { position: absolute; inset: 0; }
-.brain canvas { width: 100%; height: 100%; }
-.brain.off { display: none; }
-.b-tags { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 1.2s var(--ease); }
-.b-tags.in { opacity: 1; }
-/* chaque étiquette est accrochée à sa grappe (transform posé par ia.ts), décalée en haut ou en bas, à droite ou à gauche */
-.b-tag { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: var(--s2); font: 400 11px/1 var(--mono); color: #cdc6e6; white-space: nowrap; -webkit-font-smoothing: none; text-shadow: 0 0 8px #07060b, 0 0 2px #07060b; transition: color .4s; }
-.b-tag::before { content: ''; width: 16px; height: 1px; background: currentColor; opacity: .6; }
-.b-tag.u { margin-top: -32px; } .b-tag.d { margin-top: 20px; }
-.b-tag { margin-left: 18px; }
-.b-tag.l { margin-left: -18px; translate: -100% 0; flex-direction: row-reverse; }
-.b-tag.on { color: var(--lime); text-shadow: 0 0 10px rgba(217, 239, 58, .55), 0 0 2px #07060b; }
-.brain-cap { position: absolute; left: var(--s5); top: var(--s5); font: 400 11px/1.4 var(--mono); color: var(--dim); -webkit-font-smoothing: none; pointer-events: none; }
-.brain-cap b { font-weight: 400; color: var(--hot); }
+/* ---------- le monde : une bande de nuit qui s'ouvre jusqu'aux bords (--o, posé par ia.ts) ---------- */
+.ia-run { --o: 1; --fr: #4b4757; position: relative; margin: 0 calc(-1 * var(--gut)); padding: var(--s9) var(--gut) var(--s10);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: var(--s8); align-items: start;
+  background: var(--night); color: var(--ink); isolation: isolate;
+  clip-path: inset(0 calc((1 - var(--o)) * var(--gut)) round calc((1 - var(--o)) * 24px)); }
+/* une trame très fine qui donne de la matière au noir, sans couleur */
+.ia-run::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background: radial-gradient(60% 50% at 30% 30%, #14111f 0%, transparent 70%), radial-gradient(40% 40% at 80% 75%, #100e18 0%, transparent 70%); }
 
-.run { position: absolute; top: var(--s5); right: var(--s5); bottom: var(--s5); width: min(416px, 36%); margin: 0; display: flex; flex-direction: column; background: rgba(9, 8, 14, .84); border: 1px solid var(--line); border-radius: 16px; padding: var(--s5); }
-.run figcaption { display: grid; gap: var(--s1); margin-bottom: var(--s4); }
-.run figcaption span { font: italic 750 17px/1.2 var(--title); word-spacing: .12em; font-stretch: var(--tw2); }
-.run figcaption small { font: 400 11px/1.3 var(--mono); color: var(--dim); }
-.console { flex: 1; font: 400 11px/1.8 var(--mono); }
-.console .l { opacity: .16; transition: opacity .5s var(--ease); margin-bottom: var(--s2); }
-.console .l.on { opacity: 1; }
-.console .nw { white-space: nowrap; }
-.console .user { color: var(--ink); }
-.console .user::before { content: '› '; color: var(--hot); }
-.console .tool { color: var(--cyan); }
-.console .tool::before { content: '» '; }
-.console .ai { position: relative; font: 450 var(--t7)/1.5 var(--text); color: #e8e4f0; padding-left: var(--s3); border-left: 2px solid var(--lime); margin: var(--s3) 0; }
-.console .ai .typed { position: absolute; inset: 0 0 0 var(--s3); }
-.console .ai.on.typing .ghost, .console .ai:not(.on) .typed { visibility: hidden; }
-.console .ai.on:not(.typing) .typed { display: none; }
-.console .wait { color: #ffb800; }
-.console .wait::before { content: '░ '; }
-.console .ok { color: var(--lime); }
-.console .ok::before { content: '■ '; }
-.console .cur { display: none; width: 8px; height: 15px; background: var(--lime); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
-.console.done .cur { display: inline-block; }
+/* ---------- la fenêtre ---------- */
+.ia-view { position: sticky; top: 88px; height: calc(100svh - 112px); min-height: 480px; max-height: 860px; }
+.ia-win { position: relative; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #07060b; border: 1px solid #b9b5c3;
+  box-shadow: 0 48px 96px -40px #000; }
+/* le second cadre, à 6 px : des équerres aux quatre coins */
+.ia-win::before { content: ''; position: absolute; inset: -7px; pointer-events: none; border: 1px solid var(--fr);
+  -webkit-mask: linear-gradient(#000 0 0) top left / 24px 24px no-repeat, linear-gradient(#000 0 0) top right / 24px 24px no-repeat, linear-gradient(#000 0 0) bottom left / 24px 24px no-repeat, linear-gradient(#000 0 0) bottom right / 24px 24px no-repeat;
+  mask: linear-gradient(#000 0 0) top left / 24px 24px no-repeat, linear-gradient(#000 0 0) top right / 24px 24px no-repeat, linear-gradient(#000 0 0) bottom left / 24px 24px no-repeat, linear-gradient(#000 0 0) bottom right / 24px 24px no-repeat; }
+.ia-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: 0 var(--s2) 0 var(--s4); border-bottom: 1px solid #b9b5c3; min-height: 44px; }
+.ia-now { font: 400 11px/1 var(--mono); color: var(--ink); white-space: nowrap; -webkit-font-smoothing: none; }
+.ia-now::before { content: '■'; color: var(--lime); margin-right: var(--s2); }
+.ia-tabs { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; }
+.ia-tabs::-webkit-scrollbar { display: none; }
+.ia-tabs a { position: relative; display: inline-flex; align-items: center; min-height: 43px; padding: 0 var(--s3); font: 400 11px/1 var(--mono); color: var(--dim); text-decoration: none; white-space: nowrap; -webkit-font-smoothing: none; transition: color .3s; }
+.ia-tabs a::after { content: ''; position: absolute; left: var(--s3); right: var(--s3); bottom: -1px; height: 1px; background: var(--ink); transform: scaleX(0); transition: transform .5s var(--ease); }
+.ia-tabs a:hover { color: var(--ink); }
+.ia-tabs a[aria-current] { color: var(--ink); }
+.ia-tabs a[aria-current]::after { transform: none; }
+.ia-tabs a[aria-current]::before { content: '>'; position: absolute; left: 2px; color: var(--hot); }
+.ia-tabs a:focus-visible { outline-offset: -2px; }
+.ia-cv { width: 100%; height: 100%; display: block; }
+.ia-key { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); padding: var(--s3) var(--s4); border-top: 1px solid var(--fr); font: 400 11px/1 var(--mono); color: var(--dim); -webkit-font-smoothing: none; }
+.ia-key span::before { content: '■ '; }
+.k-ai::before { color: #a99cf0; } .k-tool::before { color: var(--cyan); } .k-human::before { color: var(--lime); } .k-hot::before { color: var(--hot); }
 
-.loop { list-style: none; margin: var(--s6) 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 var(--s4); }
-.loop li { position: relative; padding: var(--s4) 0 0; border-top: 1px solid rgba(21, 19, 26, .2); opacity: 0; transform: translateY(24px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: calc(var(--k) * 70ms); }
-.loop.in li, .loop li.in { opacity: 1; transform: none; }
-.loop li::before { content: ''; position: absolute; left: 0; top: -1px; height: 3px; width: 0; background: #15131a; transition: width .6s var(--ease), background-color .3s; }
-.loop li.on::before { width: 100%; background: var(--hot); }
-.loop b { display: block; font: italic 850 22px/1 var(--title); word-spacing: .12em; font-stretch: var(--tw); margin-bottom: var(--s2); }
-.loop p { font-size: 15px; line-height: 1.45; color: #3b3744; }
+/* ---------- les fiches ---------- */
+.ia-steps { list-style: none; margin: 0; padding: 0; }
+/* chaque fiche passe au centre de l'écran : une hauteur d'écran par fiche */
+.ia-step { position: relative; min-height: 84svh; display: flex; align-items: center; }
+.ia-step:first-child { min-height: 64svh; align-items: flex-start; padding-top: 16svh; }
+.ia-step:last-child { min-height: 70svh; align-items: flex-end; padding-bottom: 22svh; }
+.ia-anchor { position: absolute; left: 0; top: calc(50% - 50svh); }
+.ia-card { position: relative; width: 100%; background: #0d0b14; border: 1px solid var(--fr); padding: 0 var(--s5) var(--s5);
+  opacity: .38; transform: translateX(16px); transition: opacity .6s var(--ease), transform .8s var(--ease), border-color .6s; }
+.ia-card.on { opacity: 1; transform: none; border-color: #b9b5c3; }
+.ia-proj { display: flex; justify-content: space-between; gap: var(--s3); margin: 0 calc(-1 * var(--s5)) var(--s5); padding: var(--s3) var(--s5); border-bottom: 1px solid var(--fr);
+  font: 400 11px/1.4 var(--mono); color: var(--ink); -webkit-font-smoothing: none; }
+.ia-proj i { font-style: normal; color: var(--dim); }
+.ia-card.on .ia-proj i { color: var(--lime); }
+.ia-card h3 { font-size: var(--t4); line-height: .95; font-weight: 850; margin-bottom: var(--s4); }
+.ia-txt { font-size: var(--t6); line-height: 1.55; color: #d9d5e0; }
+.ia-facts { margin: var(--s5) 0 0; display: grid; }
+.ia-facts div { display: grid; grid-template-columns: minmax(7.5em, 1fr) minmax(0, 1.5fr); align-items: baseline; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid #24212f; }
+.ia-facts dt { font: 400 var(--t7)/1.35 var(--text); color: var(--dim); }
+.ia-facts dd { margin: 0; font: italic 800 var(--t5)/1.15 var(--title); font-stretch: var(--tw2); word-spacing: .12em; text-align: right; color: var(--ink); }
+.ia-src { margin-top: var(--s4); font: 400 11px/1.5 var(--mono); color: var(--dim); -webkit-font-smoothing: none; }
 
-.stackline { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s7); }
-.stackline span { font: 400 11px/1 var(--mono); padding: var(--s2) var(--s3); border: 1px solid #15131a; border-radius: 999px; -webkit-font-smoothing: none; }
+/* ---------- l'inventaire : les outils d'IA ---------- */
+.ia-inv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s4) var(--s6); align-items: center; padding-top: var(--s8); }
+.ia-inv-l { font: 400 11px/1 var(--mono); color: #4a4553; -webkit-font-smoothing: none; }
+.ia-inv ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.ia-inv li { font: 400 11px/1 var(--mono); padding: var(--s2) var(--s3); border: 1px solid #15131a; background: #f6efdf; -webkit-font-smoothing: none; }
 
-@media (max-width: 1100px) {
-  .loop { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5) var(--s4); }
+@media (max-width: 900px) {
+  .ia-run { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: var(--s5); padding-bottom: var(--s8); }
+  .ia-view { top: 64px; height: min(50svh, 440px); min-height: 0; z-index: 2; }
+  .ia-view::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: var(--s5); background: linear-gradient(var(--night), transparent); pointer-events: none; }
+  .ia-now { display: none; }
+  .ia-bar { padding-left: 0; }
+  .ia-tabs { flex: 1; -webkit-mask: linear-gradient(90deg, #000 85%, transparent); mask: linear-gradient(90deg, #000 85%, transparent); }
+  .ia-tabs a { padding: 0 var(--s2) 0 var(--s3); }
+  .ia-key { padding: var(--s2) var(--s3); gap: var(--s2) var(--s3); }
+  .ia-step, .ia-step:first-child, .ia-step:last-child { min-height: 0; padding: var(--s7) 0 var(--s8); align-items: flex-start; }
+  .ia-step:first-child { padding-top: var(--s8); }
+  .ia-step:last-child { padding-bottom: 30svh; }
+  .ia-anchor { top: calc(var(--s7) - 56svh - 64px); }
+  .ia-card { padding: 0 var(--s4) var(--s4); transform: none; }
+  .ia-proj { margin: 0 calc(-1 * var(--s4)) var(--s4); padding: var(--s3) var(--s4); }
+  .ia-inv { grid-template-columns: minmax(0, 1fr); padding-top: var(--s7); }
 }
-@media (max-width: 860px) {
-  .ia-stage { min-height: 0; display: flex; flex-direction: column; }
-  .ia-stage::after { background: radial-gradient(90% 40% at 50% 22%, #171127 0%, rgba(7, 6, 11, 0) 70%); }
-  .brain { position: relative; inset: auto; height: clamp(280px, 74vw, 400px); }
-  .run { position: relative; inset: auto; width: auto; margin: 0 var(--s3) var(--s3); padding: var(--s4); }
-  .brain-cap { left: var(--s4); top: var(--s4); }
-}
-@media (max-width: 760px) {
-  .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .loop b { font-size: 22px; }
+@media (prefers-reduced-motion: reduce) {
+  .ia-run { clip-path: none; }
+  .ia-card { transform: none; transition: opacity .3s; }
 }
