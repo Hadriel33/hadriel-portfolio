@@ -2,19 +2,20 @@
 // La scène collante (#stage) est pilotée par le scroll (p de 0 à 1), en trois temps :
 //   hero (l'objet HD monte puis se démonte) → plongée dans la base → matrice de projets (les cartes arrivent
 //   de la droite et partent à gauche). Rien n'y dépend du temps, sauf la vie ambiante.
-// Au clic sur la carte du centre : la caméra traverse la carte, le gluant couvre l'écran, la page projet s'ouvre.
+// Au clic sur la carte du centre : on entre dans la carte, entre les glyphes de son affiche, et la page projet
+// apparaît à sa couleur (src/matrix.ts).
 import Lenis from 'lenis'
 import '@fontsource-variable/mona-sans/wdth.css'
 import '@fontsource/departure-mono/400.css'
-import { MORE, CV, PERSON, LAYERS, AI_STEPS, AI_STACK, AGENT_RUN } from './content'
+import { CV, PERSON, LAYERS, AI_STEPS, AI_STACK, AGENT_RUN } from './content'
 import { DOSSIERS } from './dossiers'
 import { initWorld } from './world'
 import { initMascot, type Dock } from './mascot'
 import { initCursor } from './cursor'
 import { initToolbox } from './toolbox'
 import { initPlayerCard } from './player'
-import { initGoo, Goo, lin } from './goo'
-import { ORDER, proj, projectHTML, typoCover, posterCanvas } from './project'
+import { ORDER, proj, projectHTML } from './project'
+import { buildCards, diveIn, diveOut, fadeThrough, diveBusy } from './matrix'
 import { mountPosters } from './posters'
 import { esc } from './charts'
 
@@ -86,36 +87,9 @@ $('#stage').addEventListener('pointerdown', (e) => {
 
 // ---------- matrice de projets ----------
 const mxStage = $('#mx-stage')
-// matière holographique de chaque carte, tirée de la couleur du projet
-const MAT: Record<string, string> = { snipe: 'aurore', echo: 'soie', smash: 'paillettes', campus: 'feuille', rhinov: 'sable', audit: 'diamant' }
-// le reflet suit le pointeur et l'inclinaison seulement avec une souris, hors mouvement réduit
-// illustration de la carte : la capture réelle dès qu'elle existe (la preuve du travail passe en premier),
-// l'affiche en glyphes pour les projets sans capture. Derrière un écran de téléphone, l'affiche sert de fond discret.
-const CARD_ART: Record<string, 'poster' | 'shot'> = { snipe: 'shot', echo: 'shot', smash: 'shot', campus: 'shot', rhinov: 'poster', audit: 'poster' }
-const holoLive = !reduced && matchMedia('(hover: hover) and (pointer: fine)').matches
-mxStage.innerHTML = ORDER.map((id, i) => {
-  const p = proj(id), d = DOSSIERS[id]
-  const holo = `<span class="holo" data-mat="${MAT[id]}" aria-hidden="true"></span>`
-  const cover = CARD_ART[id] === 'poster'
-    ? `<span class="cover art">${posterCanvas(id, 'full')}${holo}</span>`
-    : d.hero
-    ? `<span class="cover${/echo|campus/.test(id) ? ' phone' : ''}"><img src="${d.hero}" alt="" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async">${/echo|campus/.test(id) ? `<span class="amb-pst" aria-hidden="true">${posterCanvas(id, 'full')}</span>` : ''}${holo}</span>`
-    : `<span class="cover typo">${typoCover(p, d)}${holo}</span>`
-  return `<div class="slot" data-i="${i}" data-mat="${MAT[id]}" style="--bg:${p.bg};--ink:${p.ink};--acc:${p.accent}">
-    <button class="card" type="button" data-id="${id}" aria-label="${esc(p.title)}, ${esc(p.kind)}">
-      ${cover}
-      <span class="meta"><span class="cell" aria-hidden="true">projets.${id}</span><span class="kind">${esc(p.kind)}</span><span class="ttl">${esc(p.title)}</span>
-        <span class="tags">${d.skills.map((s) => `<i>${esc(s)}</i>`).join('')}</span></span>
-      <span class="go" aria-hidden="true">Entrer <i>→</i></span>
-      <span class="shine" aria-hidden="true"></span><span class="holo-frame" aria-hidden="true"></span><span class="veil" aria-hidden="true"></span>
-    </button>
-    <span class="shadow" aria-hidden="true"></span>
-  </div>`
-}).join('')
-mountPosters(mxStage)
-const slots = $$('.slot', mxStage)
-const cards = $$<HTMLButtonElement>('.card', mxStage)
-const mxQ = $('#mx-q'), mxSub = $('#mx-sub'), diveQ = $('#dive-q')
+// les cartes (src/matrix.ts) : une face avec l'affiche en glyphes du projet, une tranche, une ombre, un reflet
+const { slots, cards } = buildCards(mxStage, ORDER)
+const mxQ = $('#mx-q'), diveQ = $('#dive-q')
 let cardW = 400, cardH = 480, spacing = 440
 function measure() {
   const c = cards[0]
@@ -128,25 +102,11 @@ addEventListener('resize', measure)
 document.fonts.ready.then(measure)
 measure()
 
-// tilt 3D au survol de la carte du centre, avec un reflet qui suit le pointeur
-cards.forEach((c) => {
-  c.addEventListener('pointermove', (e) => {
-    if (!c.classList.contains('center') || e.pointerType !== 'mouse') return
-    const r = c.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
-    c.style.setProperty('--rx', ((0.5 - y) * 10).toFixed(2) + 'deg')
-    c.style.setProperty('--ry', ((x - 0.5) * 14).toFixed(2) + 'deg')
-    c.style.setProperty('--mx', (x * 100).toFixed(1) + '%')
-    c.style.setProperty('--my', (y * 100).toFixed(1) + '%')
-    if (holoLive) { c.style.setProperty('--hx', x.toFixed(3)); c.style.setProperty('--hy', y.toFixed(3)) }
-  })
-  c.addEventListener('pointerleave', () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); c.style.setProperty('--hx', '.5'); c.style.setProperty('--hy', '.35') })
-  c.addEventListener('click', () => {
-    const i = cards.indexOf(c)
-    if (Math.abs(i - curU) < 0.35) openProject(ORDER[i], c.getBoundingClientRect())
-    else goCard(i)
-  })
-})
+// clic : la carte du centre s'ouvre, une carte de côté vient au centre
+cards.forEach((c, i) => c.addEventListener('click', () => {
+  if (Math.abs(i - curU) < 0.35) openProject(ORDER[i], true)
+  else goCard(i)
+}))
 
 // ---------- pilotage au scroll ----------
 const stage = $('#stage')
@@ -168,7 +128,8 @@ function frame() {
   const nearest = Math.round(u)
   const P = proj(ORDER[nearest])
   const mk = ss((dive - 0.72) / 0.28) // la matrice arrive en fin de plongée
-  world.set({ open, leave, dive, u, tint: P.accent, tintK: 0.55 * mk })
+  // lumière neutre sur la matrice : la flaque au sol est un projecteur blanc, pas un halo à la couleur du projet
+  world.set({ open, leave, dive, u, tint: '#6f6c66', tintK: 0.3 * mk })
 
   // hero : tout monte et sort par le haut (chaque mot un peu plus vite : parallaxe verticale)
   aHero.style.setProperty('--open', open.toFixed(3))
@@ -216,10 +177,11 @@ function frame() {
       s.style.opacity = op.toFixed(3)
       s.style.visibility = op <= 0.01 ? 'hidden' : ''
       s.style.setProperty('--dim', clamp(ad * 0.55, 0, 0.62).toFixed(3))
-      if (holoLive) cards[i].style.setProperty('--ty', (ry / 42).toFixed(3))
+      s.style.setProperty('--ty', (ry / 42).toFixed(3))
       s.style.zIndex = String(10 - Math.round(ad * 2))
       const isC = ad < 0.35
       cards[i].classList.toggle('center', isC)
+      s.classList.toggle('center', isC)
     })
     if (nearest !== centerI || typedFor === '') { centerI = nearest; typedFor = ORDER[nearest]; typeT0 = performance.now() }
     const q = `SELECT * FROM projets WHERE id = '${typedFor}';`
@@ -227,90 +189,20 @@ function frame() {
     const t = q.slice(0, k)
     if (mxQ.textContent !== t) mxQ.textContent = t
     mxQ.classList.toggle('done', k >= q.length)
-    const sub = `1 ligne · ${P.title} · ${P.kind}`
-    if (mxSub.textContent !== sub) mxSub.textContent = sub
-    mxSub.style.opacity = k >= q.length ? '1' : '0'
   }
-  // la matière sous la matrice : une flaque sous la carte du centre, des coulures, un pont vers la voisine
-  drawUnder(mk, u, nearest, W)
   // Zéro : un perchoir sans texte autour (voir mascot.ts)
   mascot.setDock(dockFor(W, H, narrow, leave, mk, nearest))
   mascot.setTint(openId ? proj(openId).accent : matrixOn ? P.accent : null)
   navTone()
   setAct(openId ? 'projet:' + openId : p < T.leave[1] ? 'rise' : p < T.matrix[0] ? 'dive' : p < 0.995 ? 'matrix' : '')
 }
-// ---------- la matière sous la matrice (calque #goo-under, avec ombre) ----------
-// Avec retenue : rien ne passe devant les cartes (le calque est dessous), la couleur est l'accent du projet.
-const under = new Goo($<HTMLCanvasElement>('#goo-under'))
-under.shadow = 1
-under.k = 30
-under.wobble = reduced ? 0 : 1
-addEventListener('resize', () => under.resize())
-const ACC = ORDER.map((id) => lin(proj(id).accent))
-let uPrev = 0, vel = 0
-function drawUnder(mk: number, u: number, ci: number, W: number) {
-  vel += (u - uPrev - vel) * 0.25
-  uPrev = u
-  if (!under.ok) return
-  under.begin()
-  if (mk > 0.02 && !openId) {
-    under.opacity = mk
-    const T = performance.now() / 1000
-    const wob = reduced ? 0 : 1
-    const c0 = cards[ci].getBoundingClientRect()
-    const col = ACC[ci]
-    const cx = c0.left + c0.width / 2
-    const pud = c0.bottom + Math.min(64, c0.height * 0.14)
-    // base cachée derrière le bas de la carte : les coulures s'y rattachent
-    under.add(cx, c0.bottom - 18, c0.width / 2 - 10, 16, 14, col)
-    // flaque brillante au sol, un peu plus large que la carte, au bord irrégulier (trois renflements fusionnés)
-    under.add(cx, pud, c0.width * 0.44, 5, 5, col, 26)
-    under.drop(cx - c0.width * 0.24, pud + 1, 10, col, 26)
-    under.drop(cx + c0.width * 0.05, pud, 13, col, 26)
-    under.drop(cx + c0.width * 0.3, pud + 1, 9, col, 26)
-    // coulures : un filet s'allonge, se renfle au bout, la goutte se détache et tombe dans la flaque
-    for (let k = 0; k < 4; k++) {
-      const x = c0.left + c0.width * (0.18 + k * 0.21 + (k % 2) * 0.03)
-      const ph = (T * (0.14 + k * 0.04) + k * 0.31) % 1
-      const grow = reduced ? 0.5 : ss(ph / 0.75)
-      const len = grow * (pud - c0.bottom - 22) * (0.55 + (k % 3) * 0.2)
-      const w = 3 + (k % 2) * 1.4
-      under.add(x, c0.bottom + len / 2, w, 3 + len / 2, w, col, 12)
-      under.drop(x, c0.bottom + 2 + len, w + 1.5 + grow * 2.5, col, 10)
-      if (!reduced && ph > 0.75) { const f = (ph - 0.75) / 0.25; under.drop(x, c0.bottom + len + f * f * (pud - c0.bottom - len), (w + 2.5) * (1 - f * 0.5), col, 8) }
-    }
-    // pont vers la carte voisine pendant le défilement : il s'étire et s'amincit avec la vitesse
-    const off = u - ci
-    const j = off > 0.02 ? ci + 1 : off < -0.02 ? ci - 1 : -1
-    if (j >= 0 && j < N) {
-      const c1 = cards[j].getBoundingClientRect()
-      const k = ss(Math.abs(off) / 0.25)
-      const stretch = clamp(Math.abs(vel) * 40)
-      const right = j > ci
-      // un fil tendu d'un coin bas à l'autre, qui pend sous les cartes (on le voit dans l'espace qui les sépare)
-      const ax = right ? c0.right - 14 : c0.left + 14, bx = right ? c1.left + 14 : c1.right - 14
-      const ay = c0.bottom - 8, by = c1.bottom - 8
-      under.add(ax, ay, 12, 10, 10, col)
-      under.add(bx, by, 10, 8, 8, ACC[j])
-      for (let q = 1; q <= 5; q++) {
-        const t = q / 6
-        const x = ax + (bx - ax) * t
-        const y = ay + (by - ay) * t + Math.sin(Math.PI * t) * (10 + 22 * k) + Math.sin(T * 1.6 + q) * 3 * wob
-        const rr = (3 + 6 * k) * (1 - stretch * 0.45) + 1.2 * Math.sin(T * 2.1 + q * 1.7) * wob
-        if (rr > 1) under.add(x, y, rr * (1 + stretch * 1.6), rr, rr, t < 0.5 ? col : ACC[j], 18)
-      }
-    }
-  }
-  under.draw(performance.now() / 1000)
-}
-
 // ---------- les perchoirs de Zéro ----------
 const nav = $('#nav')
-const SECS = ['ia', 'autres', 'cv', 'contact'].map((id) => {
+const SECS = ['ia', 'cv', 'contact'].map((id) => {
   const sec = $('#' + id)
   return { id, idTop: id + '-haut', idBot: id + '-bas', sec, wrap: $('.wrap', sec), head: sec.querySelector<HTMLElement>('h2') }
 })
-const heroFoot = $('.foot', aHero), heroSpec = $('.spec', aHero), heroRole = $('.role', aHero), mxHead = $('.mx-head'), mxKeys = $('.mx-keys')
+const heroFoot = $('.foot', aHero), heroSpec = $('.spec', aHero), heroRole = $('.role', aHero), mxHead = $('.mx-head')
 let pjBar: { bar: HTMLElement; close: HTMLElement; path: HTMLElement | null; link: HTMLElement | null } | null = null
 let secDock = ''
 const rng = document.createRange()
@@ -337,16 +229,14 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
     if (mk > 0.5) {
       const r = cards[ci].getBoundingClientRect()
       // la requête SQL n'occupe que la gauche : si Zéro et sa bulle restent à sa droite, la limite haute est le menu
-      rng.selectNodeContents(mxQ); let hr = rng.getBoundingClientRect().right
-      rng.selectNodeContents(mxSub); hr = Math.max(hr, rng.getBoundingClientRect().right) + 16
+      rng.selectNodeContents(mxQ); const hr = rng.getBoundingClientRect().right + 16
       const x1 = r.left + r.width * 0.5
       const top = x1 > hr ? nav.getBoundingClientRect().bottom + 4 : mxHead.getBoundingClientRect().bottom + 8
       return set('mx' + ci, x1, r.right - 8, r.top + 3, top, 'above', hr, W - 8)
     }
-    // plongée : en bas de l'écran (au-dessus de l'aide clavier), la requête est au centre
+    // plongée : en bas de l'écran, la requête est au centre
     if (leave > 0.3) {
-      const ky = shown(mxKeys) ? mxKeys.getBoundingClientRect().top - 8 : H - 10
-      return set('dive', gut, W - gut, Math.min(H - 10, ky), shown(diveQ) && +aDive.style.opacity > 0 ? diveQ.getBoundingClientRect().bottom + 8 : 64, 'above')
+      return set('dive', gut, W - gut, H - 10, shown(diveQ) && +aDive.style.opacity > 0 ? diveQ.getBoundingClientRect().bottom + 8 : 64, 'above')
     }
     // accueil : à droite du texte d'accroche (bureau) ; au-dessus de lui, à droite des couches (mobile)
     const f = heroFoot.getBoundingClientRect()
@@ -385,7 +275,7 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
 }
 
 // ---------- le menu reste lisible sur chaque fond ----------
-const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], [$('#ia'), 'light'], [$('#autres'), 'dark'], [$('#cv'), 'light'], [$('#contact'), 'hot']]
+const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], [$('#ia'), 'light'], [$('#cv'), 'light'], [$('#contact'), 'hot']]
 let tone = ''
 function navTone() {
   let t = 'dark', sec: HTMLElement | null = null
@@ -410,7 +300,6 @@ function goCard(i: number) {
 
 // ---------- page projet ----------
 const pj = $('#projet')
-const goo = initGoo($<HTMLCanvasElement>('#goo-over'))
 let openId: string | null = null
 let pushed = false
 let dashAnim = 0
@@ -430,63 +319,68 @@ function render(id: string) {
   pjBar = { bar: $('.pj-bar', pj), close: $('.pj-close', pj), path: pj.querySelector<HTMLElement>('.pj-path'), link: pj.querySelector<HTMLElement>('.pj-link') }
 }
 
-function openProject(id: string, from: DOMRect | null = null, push = true) {
-  if (goo.busy()) return
+// la matrice se cale sur un projet : en fermant sa page, on retrouve sa carte au centre
+function syncMatrix(id: string) {
+  const y = stage.offsetTop + pOfCard(ORDER.indexOf(id)) * (stage.offsetHeight - innerHeight)
+  if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y)
+}
+
+function showPage(id: string) {
+  render(id)
+  pj.hidden = false
+  pj.scrollTop = 0 // un élément masqué ignore scrollTop : on le remet à zéro une fois visible
+  document.documentElement.classList.add('pj-open')
+  lenis?.stop()
+  openId = id
+  world.pause(true)
+  dashAnim = 0; world.set({ dash: 0 })
+  pj.classList.add('enter')
+  requestAnimationFrame(() => requestAnimationFrame(() => pj.classList.remove('enter')))
+  dispatchEvent(new CustomEvent('act', { detail: 'projet:' + id }))
+}
+
+/** Ouvre un projet. fromCard : on entre par sa carte, au centre de la matrice ; sinon un fondu à sa couleur. */
+function openProject(id: string, fromCard = false, push = true) {
+  if (diveBusy() || openId === id) return
   const p = proj(id)
-  const slot = slots[ORDER.indexOf(id)]
-  if (from && !reduced) { slot.classList.add('entering'); animateDash(1, 760) }
   mascot.say('On entre !', 1200)
-  goo.play({
-    from, bg: p.bg, acc: p.accent,
-    onCovered: () => {
-      render(id)
-      pj.hidden = false
-      pj.scrollTop = 0 // un élément masqué ignore scrollTop : on le remet à zéro une fois visible
-      document.documentElement.classList.add('pj-open')
-      lenis?.stop()
-      openId = id
-      world.pause(true)
-      slot.classList.remove('entering')
-      dashAnim = 0; world.set({ dash: 0 })
-      pj.classList.add('enter')
-      requestAnimationFrame(() => requestAnimationFrame(() => pj.classList.remove('enter')))
-      dispatchEvent(new CustomEvent('act', { detail: 'projet:' + id }))
-    },
-    onDone: () => { pj.focus({ preventScroll: true }) },
-  })
+  const hooks = { onCovered: () => { if (!fromCard) syncMatrix(id); showPage(id) }, onDone: () => pj.focus({ preventScroll: true }) }
+  if (fromCard) { animateDash(1, 1050); diveIn(slots[ORDER.indexOf(id)], p.bg, hooks) }
+  else fadeThrough(p.bg, hooks)
   if (push) { history.pushState({ pj: id }, '', `#projet/${id}`); pushed = true }
 }
 
 function closeProject(fromPop = false) {
-  if (!openId) return
+  if (!openId || diveBusy()) return
   if (!fromPop && pushed) { history.back(); return } // le popstate refermera la page
   if (!fromPop) history.replaceState(null, '', location.pathname + location.search)
-  const id = openId
+  const id = openId, i = ORDER.indexOf(id)
   openId = null
   pushed = false
-  world.pause(false)
-  pj.classList.add('leaving')
-  setTimeout(() => {
-    pj.hidden = true
-    pj.classList.remove('leaving')
-    pj.innerHTML = ''
-    document.documentElement.classList.remove('pj-open')
-    lenis?.start()
-    cards[ORDER.indexOf(id)]?.focus({ preventScroll: true })
-  }, reduced ? 0 : 420)
+  diveOut(() => {
+    // le chemin inverse seulement si la carte du projet est bien au centre de la matrice
+    const r = stage.getBoundingClientRect()
+    return r.top <= 1 && r.bottom >= innerHeight - 1 && Math.abs(curU - i) < 0.05 ? slots[i] : null
+  }, proj(id).bg, {
+    onCovered: () => {
+      world.pause(false)
+      pj.hidden = true
+      pj.innerHTML = ''
+      document.documentElement.classList.remove('pj-open')
+      lenis?.start()
+    },
+    onDone: () => cards[i]?.focus({ preventScroll: true }),
+  })
 }
 
 function nextProject(id: string) {
-  const p = proj(id)
-  goo.play({
-    from: null, bg: p.bg, acc: p.accent,
+  if (diveBusy()) return
+  fadeThrough(proj(id).bg, {
     onCovered: () => {
       render(id)
       openId = id
       history.replaceState({ pj: id }, '', `#projet/${id}`)
-      // la matrice se cale sur ce projet : en fermant, on retrouve sa carte au centre
-      const y = stage.offsetTop + pOfCard(ORDER.indexOf(id)) * (stage.offsetHeight - innerHeight)
-      if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y)
+      syncMatrix(id)
       dispatchEvent(new CustomEvent('act', { detail: 'projet:' + id }))
     },
     onDone: () => pj.focus({ preventScroll: true }),
@@ -536,8 +430,9 @@ function wirePage(id: string) {
 
 // ---------- routage : #projet/<id> ----------
 function route(fromPop: boolean) {
+  if (diveBusy()) { setTimeout(() => route(fromPop), 120); return } // une transition en cours : on attend sa fin
   const m = location.hash.match(/^#projet\/([a-z]+)/)
-  if (m && ORDER.includes(m[1])) { if (openId !== m[1]) { if (openId) render(m[1]); else openProject(m[1], null, false) } }
+  if (m && ORDER.includes(m[1])) { if (openId !== m[1]) { if (openId) render(m[1]); else openProject(m[1], false, false) } }
   else if (openId) closeProject(fromPop)
 }
 addEventListener('popstate', () => route(true))
@@ -555,7 +450,7 @@ addEventListener('keydown', (e) => {
   if (openId || !matrixOn) return
   if (e.key === 'ArrowRight') { e.preventDefault(); goCard(Math.round(curU) + 1) }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); goCard(Math.round(curU) - 1) }
-  else if (e.key === 'Enter' && !tgt.closest('button, a')) { e.preventDefault(); const i = Math.round(curU); openProject(ORDER[i], cards[i].getBoundingClientRect()) }
+  else if (e.key === 'Enter' && !tgt.closest('button, a')) { e.preventDefault(); openProject(ORDER[Math.round(curU)], true) }
 })
 
 // ---------- section IA : la boucle et l'agent qui la suit ----------
@@ -584,9 +479,6 @@ new IntersectionObserver(([en]) => { if (en.isIntersecting && !ran) { ran = true
 
 // ---------- boîte à outils ----------
 initToolbox($('#outils'))
-
-// ---------- autres travaux ----------
-$('#more').innerHTML = MORE.map((m, i) => `<article class="up" style="--k:${i % 3}"><p class="t">${esc(m.tag)}</p><h3>${esc(m.title)}</h3><p class="k">${esc(m.kind)}</p><p>${esc(m.text)}</p></article>`).join('')
 
 // ---------- CV ----------
 $('#cv-sheet').innerHTML = `

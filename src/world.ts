@@ -12,7 +12,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
-import { LAYERS, PROJECTS, CV, MORE, AI_STACK } from './content'
+import { LAYERS, PROJECTS, CV, AI_STACK } from './content'
 import { DOSSIERS } from './dossiers'
 import { glyphAtlas, gi, rampIndex, FONT_D, FONT_M, RAMP } from './glyphs'
 
@@ -173,7 +173,6 @@ function tables(): Table[] {
   }
   out.push({ name: 'cv.experience', rows: [['quand', 'quoi', 'ou'], ...CV.work.map((w) => [w.when, w.what, w.where])] })
   out.push({ name: 'cv.competences', rows: [['domaine', 'outils'], ...CV.skills.map((s) => [s.k, s.v])] })
-  out.push({ name: 'travaux', rows: [['titre', 'tag'], ...MORE.map((m) => [m.title, m.tag])] })
   out.push({ name: 'ia.stack', rows: [['outil'], ...AI_STACK.map((s) => [s])] })
   return out
 }

@@ -20,10 +20,22 @@ for (const f of fichiers) {
     if (/[\u{1F300}-\u{1FAFF}\u{1F600}-\u{1F64F}]/u.test(l)) faute('emoji', ou)
     if (/[぀-ヿ一-鿿]/.test(l)) faute('kanji', ou)
     if (/(?:\+33\s?|\b0)[67](?:[\s.]?\d{2}){4}\b/.test(l)) faute('téléphone', ou)
-    if (/__(hd|gooT|w)\b/.test(l)) faute('outil de débogage', ou)
+    if (/__(hd|w)\b/.test(l)) faute('outil de débogage', ou)
     if (/98\s?%/.test(l) && /Écho|fiabilit|réponses justes/i.test(l)) faute('Écho à 98 % (jeu de mise au point) : citer 93 %, jeu de test séparé', ou)
     if (/\b(01|1)\s*\/\s*0?[1-9]\b/.test(l) && /class|<|`/.test(l) && !/\d{2}\/\d{2}\/\d{4}/.test(l)) faute('numéro « 01 / 06 » ?', ou)
   })
+}
+
+// Retours v5 (docs/BRIEF_V5.md) : plus de gluant, plus de section « Et aussi », plus de consignes clavier ni de
+// phrase sous la matrice, neuf projets dans l'ordre voulu, Padel Snipe en premier
+{
+  const html = readFileSync('index.html', 'utf8')
+  if (fichiers.includes(join('src', 'goo.ts'))) faute('gluant', 'src/goo.ts existe encore')
+  if (/goo-(under|over)/.test(html)) faute('gluant', 'canvas #goo-under ou #goo-over dans index.html')
+  if (/id="autres"|href="#autres"/.test(html)) faute('section « Et aussi »', 'index.html')
+  if (/mx-keys|mx-sub/.test(html)) faute('consignes clavier ou phrase sous la matrice', 'index.html')
+  const ordre = readFileSync('src/project.ts', 'utf8').match(/export const ORDER = \[([^\]]*)\]/)?.[1].replace(/[\s']/g, '')
+  if (ordre !== 'snipe,smash,echo,campus,village,nexta,oae,rhinov,audit') faute('ordre des projets', ordre ?? 'ORDER introuvable')
 }
 
 // 2. Contrôles dans le navigateur, à chaque étape du parcours, bureau et mobile
@@ -40,6 +52,24 @@ if (url) {
     p.on('response', r => { if (r.status() >= 400) erreurs.push(`${r.status()} ${r.url()}`) })
     await p.goto(url, { waitUntil: 'networkidle' })
     await p.waitForTimeout(3500)
+
+    // la matrice : neuf cartes, Padel Snipe en premier, aucune lueur de couleur autour des cartes
+    const mx = await p.evaluate(() => {
+      const ids = [...document.querySelectorAll('#mx-stage .card')].map(c => c.dataset.id)
+      const halo = []
+      for (const el of document.querySelectorAll('#mx-stage .card, #mx-stage .c3d, #mx-stage .slot')) {
+        for (const part of getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/)) {
+          if (part === 'none' || /inset/.test(part)) continue
+          const m = part.match(/rgba?\(([^)]*)\)/)
+          if (!m) continue
+          const [r, g, b] = m[1].split(',').map(Number)
+          if (Math.max(r, g, b) - Math.min(r, g, b) > 24) halo.push(`${el.className} : ${part.trim()}`)
+        }
+      }
+      return { ids, halo }
+    })
+    if (mx.ids.length !== 9 || mx.ids[0] !== 'snipe') faute('matrice', `${nom} : ${mx.ids.join(', ')}`)
+    for (const h of new Set(mx.halo)) faute('halo coloré sur une carte', `${nom} : ${h}`)
 
     const etapes = []
     for (const k of [0, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95]) etapes.push(['parcours ' + k, async () => {
@@ -118,7 +148,7 @@ if (url) {
         for (const c of new Set(r.coupe)) faute('texte coupé', `${ou} : ${c}`)
         if (r.debord > 0) faute('débordement horizontal', `${ou} : ${r.debord} px`)
       }
-      if (projet) { await p.keyboard.press('Escape'); await p.waitForTimeout(900) }
+      if (projet) { await p.keyboard.press('Escape'); await p.waitForTimeout(1800) }
     }
     for (const e of new Set(erreurs)) faute('erreur console', `${nom} : ${e.slice(0, 160)}`)
     await ctx.close()

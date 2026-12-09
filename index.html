@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Hadriel Dié · data, UX/UI, tech, marketing</title>
-  <meta name="claude:search" content="Portfolio immersif d'un profil data, UX/UI, tech et marketing. On vole dans une base de données vivante dessinée en glyphes : un objet HD qui se démonte en couches, une plongée entre les tables, puis une matrice de projets en 3D. Chaque projet s'ouvre en plein écran avec ses captures et un tableau de bord sourcé (SEO, GEO, Ads, tech, IA)." />
-  <meta name="description" content="Hadriel Dié · Data, UX/UI, tech, marketing et IA. Padel Snipe, Écho pour Biped, Padel Snipe Smash, Post-it campus, Rhinov, Audit MaCoque." />
+  <meta name="claude:search" content="Portfolio immersif d'un profil data, UX/UI, tech et marketing. On vole dans une base de données vivante dessinée en glyphes : un objet HD qui se démonte en couches, une plongée entre les tables, puis une matrice de neuf projets en 3D, chacun avec son affiche en glyphes. On entre dans une carte comme on entre dans la base : chaque projet s'ouvre en plein écran avec ses captures et un tableau de bord sourcé (SEO, GEO, Ads, tech, IA)." />
+  <meta name="description" content="Hadriel Dié · Data, UX/UI, tech, marketing et IA. Padel Snipe, Padel Snipe Smash, Écho pour Biped, Post-it campus, Village Vivant, Nexta, Orchestre à l’École, Rhinov, Audit MaCoque." />
   <meta name="theme-color" content="#07060b" />
   <link rel="stylesheet" href="./src/styles.css" />
 </head>
@@ -18,7 +18,6 @@
       <a href="#stage" data-p="matrix">Projets</a>
       <a href="#outils">Outils</a>
       <a href="#ia">IA</a>
-      <a href="#autres">Et aussi</a>
       <a href="#cv">CV</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -29,7 +28,6 @@
       <div class="stick">
         <div id="gl" class="gl" aria-hidden="true"></div>
         <div id="hud" class="hud" aria-hidden="true"></div>
-        <canvas id="goo-under" class="goo-under" aria-hidden="true"></canvas>
 
         <div class="act a-hero" id="a-hero">
           <h1 class="title" aria-label="Hadriel Dié"><span class="w">Hadriel</span><span class="w">Dié</span></h1>
@@ -53,10 +51,8 @@
         <div class="act a-matrix" id="a-matrix">
           <div class="mx-head">
             <p class="mx-q" id="mx-q" aria-live="polite"></p>
-            <p class="mx-sub" id="mx-sub"></p>
           </div>
           <div class="mx-stage" id="mx-stage" role="group" aria-roledescription="carrousel" aria-label="Projets"></div>
-          <p class="mx-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> parcourir <span>·</span> <kbd>Entrée</kbd> ouvrir <span>·</span> clic sur une carte de côté : elle vient au centre</p>
         </div>
       </div>
     </section>
@@ -91,16 +87,6 @@
       </div>
     </section>
 
-    <section id="autres" class="more sec">
-      <div class="wrap">
-        <header class="sec-head">
-          <p class="eyebrow">Et aussi</p>
-          <h2>D’autres travaux, en bref</h2>
-        </header>
-        <div id="more" class="more-grid"></div>
-      </div>
-    </section>
-
     <section id="cv" class="cv sec">
       <div class="wrap cv-sheet" id="cv-sheet"></div>
     </section>
@@ -124,7 +110,6 @@
   </footer>
 
   <div id="projet" class="pj" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
-  <canvas id="goo-over" class="goo-over" aria-hidden="true"></canvas>
   <div id="mascot-layer" aria-hidden="true"></div>
   <script type="module" src="./src/main.ts"></script>
 </body>

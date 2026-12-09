@@ -32,6 +32,10 @@ const BRAVE = 'Relevé hebdomadaire automatique, Brave Search sur 12 puis 18 req
 const LH = 'Lighthouse 12, padelsnipe.com/fr, mesuré le 08/12/2026'
 const GH = 'API GitHub et comptage dans le code, 08/12/2026'
 const ECHO = 'Table des chiffres d’Écho, repo ia-week-biped, docs/CHIFFRES.md (03/12/2026)'
+const VV_CODE = 'Comptage des fichiers .java du dépôt simscraft (src/), 09/12/2026'
+const NX = 'Dépôt Nexta : data/sources.json, data/skills.json, data/roadmap.json (livré le 21/05/2026)'
+const OAE_J = 'Prototype de jauge, dépôt lp-oae, jaugedons.html (tableau des paliers)'
+const OAE_L = 'Landing de campagne, dépôt lp-oae, index.html'
 
 const brave = [
   ['2026-05-07', 0, 12], ['2026-05-11', 0, 12], ['2026-05-18', 0, 12], ['2026-05-25', 1, 12], ['2026-06-01', 4, 12], ['2026-06-08', 4, 12],
@@ -57,6 +61,9 @@ export const DOSSIERS: Record<string, Dossier> = {
       { src: './shots/snipe/mobile-00.webp', alt: 'Accueil sur mobile', mobile: true },
       { src: './shots/snipe/mobile-06.webp', alt: 'L’horloge d’ouverture sur mobile', mobile: true },
       { src: './shots/snipe/mobile-10.webp', alt: 'Offres sur mobile', mobile: true },
+      { src: './shots/snipe/bureau-02.webp', alt: 'Pourquoi j’ai créé Padel Snipe' },
+      { src: './shots/snipe/mobile-05.webp', alt: 'Tu choisis une fois, on réserve ton terrain chaque semaine', mobile: true },
+      { src: './shots/snipe/mobile-09.webp', alt: 'Les trois plateformes reliées et leurs clubs', mobile: true },
     ],
     kpis: [
       { v: '×11', l: 'impressions Google en 5 mois (604 → 6 898 sur 28 jours)', src: GSC },
@@ -65,6 +72,13 @@ export const DOSSIERS: Record<string, Dossier> = {
       { v: '2 992', l: 'commits depuis mars 2026, seul', src: GH },
     ],
     tabs: [
+      {
+        id: 'produit', label: 'Produit', intro: 'Un seul geste pour le joueur : choisir son créneau une fois. Le bot surveille l’ouverture des réservations sur la plateforme du club et prend le terrain à la seconde où il s’ouvre.',
+        charts: [
+          { type: 'funnel', title: 'Le parcours, côté joueur', steps: [{ k: 'Tu choisis', v: 'ton club, ton jour, ton heure, une seule fois' }, { k: 'On réserve', v: 'à la seconde où le créneau s’ouvre' }, { k: 'Tu joues', v: 'la confirmation arrive sur ton téléphone' }], src: 'padelsnipe.com, section « Comment ça marche », capture du 08/12/2026' },
+          { type: 'bars', title: 'Clubs actifs de l’atlas, par plateforme', unit: 'clubs', items: [{ label: 'Playtomic · 26 pays', v: 6814 }, { label: 'Anybuddy · 2 pays', v: 766 }, { label: 'Playbypoint · 39 pays', v: 347 }], src: 'padelsnipe.com, section des plateformes, capture du 08/12/2026', note: 'Soit 7 927 clubs cartographiés, le total affiché en tête du site.' },
+        ],
+      },
       {
         id: 'seo', label: 'SEO', intro: 'Un blog en 4 langues et des pages ville, pilotés avec la Search Console. Le frein mesuré est l’autorité du domaine, pas l’architecture : la stratégie suit cette mesure.',
         charts: [
@@ -218,5 +232,163 @@ export const DOSSIERS: Record<string, Dossier> = {
       { v: '6', l: 'constats, 1 recommandation', src: 'Audit MaCoque' },
     ],
     tabs: [],
+  },
+
+  village: {
+    id: 'village',
+    skills: ['Tech', 'Game design', 'IA'],
+    year: 'octobre 2026',
+    role: 'Conception, code Java, économie, téléphone en jeu et IA',
+    hero: './shots/village/jeu-telephone.webp',
+    gallery: [
+      { src: './shots/village/jeu-telephone.webp', alt: 'Le téléphone INoiz ouvert dans le jeu, sur le réseau social des villageois' },
+      { src: './shots/village/parler.webp', alt: 'Parler à un villageois : il demande conseil pour un cadeau' },
+      { src: './shots/village/marchander.webp', alt: 'Marchander avec le boulanger, qui trouve son prix déjà donné' },
+      { src: './shots/village/modeles.webp', alt: 'Les blocs du mod, avant et après le passage en modèles 3D' },
+      { src: './shots/village/guide.webp', alt: 'Le guide du village, chapitre sur la banque' },
+      { src: './shots/village/compagnons.webp', alt: 'Les compagnons en 3D : hérisson, pingouin, lézard, marcassin' },
+      { src: './shots/village/icones.webp', alt: 'Les icônes des applis du téléphone, en pixel art' },
+      { src: './shots/village/telephone-accueil.webp', alt: 'Écran d’accueil du téléphone INoiz', mobile: true },
+      { src: './shots/village/telephone-plan.webp', alt: 'Le plan du village vu du ciel', mobile: true },
+      { src: './shots/village/telephone-banque.webp', alt: 'La banque : émeraudes, loyers et patrimoine', mobile: true },
+      { src: './shots/village/telephone-gazette.webp', alt: 'La gazette du jour, écrite par le bibliothécaire', mobile: true },
+    ],
+    kpis: [
+      { v: '117 820', l: 'lignes de Java, dans 471 fichiers', src: VV_CODE },
+      { v: '15', l: 'applis dans le téléphone du jeu', src: 'Dépôt simscraft, NARRATIF_INOIZ.md' },
+      { v: '10', l: 'caractères qui changent l’humeur et les répliques', src: 'Dépôt simscraft, PLAN.md, partie 1' },
+      { v: '282', l: 'plans de bâtiments importés pour les chantiers', src: 'Dépôt simscraft, ETAT_NUIT.md (commit ec5c80e)' },
+    ],
+    tabs: [
+      {
+        id: 'societe', label: 'Société', intro: 'Chaque villageois garde ses échanges et son métier d’origine. Le mod lui ajoute une vie à côté : une fiche, des besoins, une humeur, des liens avec les autres.',
+        charts: [
+          { type: 'flow', title: 'Ce qui fait l’humeur d’un villageois', nodes: [
+            { id: 'evt', label: 'Événements', sub: 'mariage, naissance, cadeau', col: 0, row: 0 },
+            { id: 'car', label: 'Caractère', sub: '10 : jovial, timide, farceur…', col: 1, row: 0 },
+            { id: 'bes', label: 'Besoins, de 0 à 100', sub: 'faim, sommeil, envie de parler', col: 0, row: 1 },
+            { id: 'hum', label: 'Humeur', sub: 'de « Radieux » à « Déprimé »', col: 1, row: 1 },
+            { id: 'act', label: 'Ce qu’il fait et dit', sub: 'bulles, journée, dialogues', col: 2, row: 1 },
+          ], links: [['bes', 'hum'], ['car', 'hum'], ['evt', 'hum'], ['hum', 'act']], src: 'Dépôt simscraft, PLAN.md, partie 1' },
+          { type: 'list', title: 'La fiche d’un villageois', items: [{ k: 'Identité', v: 'prénom et nom français, âge : enfant, adulte, ancien' }, { k: 'Relations', v: 'une affinité de -100 à +100 entre deux villageois' }, { k: 'Couples', v: 'mariage annoncé dans le journal, enfants qui portent le nom' }, { k: 'Calcul', v: 'un vingtième du village mis à jour à chaque tick' }, { k: 'Retrait du mod', v: 'on retrouve des villageois normaux, test automatique' }], src: 'Dépôt simscraft, PLAN.md, « Règle d’or » et partie 1' },
+        ],
+      },
+      {
+        id: 'eco', label: 'Économie', intro: 'Une économie qui tourne sans le joueur : des foyers avec une bourse, un marché, des salaires et des loyers. Les marchandises sont de vrais objets, portés à pied d’un coffre à l’autre.',
+        charts: [
+          { type: 'flow', title: 'Une filière à trois maillons', nodes: [
+            { id: 'coupe', label: 'Zone de coupe', sub: 'bûches, portées par un livreur', col: 0, row: 0 },
+            { id: 'scie', label: 'Scierie', sub: 'bûches en planches', col: 1, row: 0 },
+            { id: 'menu', label: 'Menuiserie', sub: 'planches, livrées à pied', col: 2, row: 0 },
+          ], links: [['coupe', 'scie'], ['scie', 'menu']], src: 'Dépôt simscraft, FILIERES.md et captures-filieres/chaine_trois_maillons.png', note: 'Si le trajet échoue, la marchandise retourne au coffre de départ : rien ne se perd.' },
+          { type: 'list', title: 'Le calendrier du village', items: [{ k: 'Marché', v: 'mercredi et samedi, de 7 h à 13 h' }, { k: 'Lundi', v: 'salaires publics et loyers' }, { k: 'Dimanche', v: 'repos, fête l’après-midi' }, { k: 'Élections', v: 'tous les 28 jours, réglable' }], src: 'Dépôt simscraft, ETAT_NUIT.md, étape 1' },
+        ],
+      },
+      {
+        id: 'ia', label: 'IA', intro: 'L’IA est une option. Sans clé, les villageois gardent des centaines de répliques écrites. Avec une clé, Claude écrit leurs pensées, leurs lettres et leurs réponses, sous plafond de dépense.',
+        charts: [
+          { type: 'list', title: 'Qui parle, et à quel prix', items: [{ k: 'Intentions du jour et lettres', v: 'Claude Haiku' }, { k: 'Le joueur parle à un villageois', v: 'Claude Sonnet, avec sa mémoire' }, { k: 'Plafond', v: '0,50 $ par heure, 3 $ par jour' }, { k: 'Personne en ligne', v: 'aucun appel' }], src: 'Dépôt simscraft, LISEZMOI.txt, partie IA' },
+          { type: 'bars', title: 'Coût estimé par mois', unit: '$ par mois, estimation pour 2 joueurs et 3 h de jeu par jour', items: [{ label: 'Petites conversations (Haiku)', v: 0.6 }, { label: 'Parler à un villageois (Sonnet)', v: 12 }], src: 'Dépôt simscraft, LISEZMOI.txt, « Combien ça coûte ? »', note: 'Estimation faite à partir des tarifs publics, pas une facture.' },
+        ],
+      },
+    ],
+  },
+
+  nexta: {
+    id: 'nexta',
+    skills: ['Data', 'Marketing', 'CRM', 'IA'],
+    year: 'mai 2026',
+    role: 'Seul, livré au DG : audit, plan, CRM, dashboards, IA, pitch',
+    hero: './shots/nexta/bureau-pitch.webp',
+    gallery: [
+      { src: './shots/nexta/bureau-pitch.webp', alt: 'Première page du pitch : ce que dit la donnée après 11 mois' },
+      { src: './shots/nexta/bureau-fil-rouge.webp', alt: 'Le fil rouge du cockpit : de l’audit à la décision' },
+      { src: './shots/nexta/bureau-librairie.webp', alt: 'La librairie IA : 12 prompts au même format' },
+      { src: './shots/nexta/bureau-dashboards.webp', alt: 'La page des dashboards : vue du DG et vue croissance' },
+    ],
+    kpis: [
+      { v: '27', l: 'sources croisées dans l’audit', src: NX },
+      { v: '12', l: 'Skills Claude, répartis dans 3 routines', src: NX },
+      { v: '28', l: 'actions sur 90 jours, en 3 phases', src: NX },
+      { v: '20 €', l: 'par mois pour tout faire tourner', src: 'Dépôt Nexta, README (stack technique)' },
+    ],
+    tabs: [
+      {
+        id: 'audit', label: 'Audit', intro: 'Avant de conseiller, croiser. Les plateformes publicitaires s’attribuent des ventes que la caisse ne voit pas : la caisse Shopify sert de source de vérité, le reste se recoupe avec elle.',
+        charts: [
+          { type: 'bars', title: 'Les 27 sources, par origine', unit: 'sources', items: [{ label: 'Shopify : commandes, analytics, CRM', v: 9 }, { label: 'GA4 et Looker Studio', v: 8 }, { label: 'Meta Ads', v: 6 }, { label: 'Brief et pitch de la marque', v: 2 }, { label: 'Google Ads', v: 1 }, { label: 'Enquête client', v: 1 }], src: 'Dépôt Nexta, data/sources.json, regroupé par plateforme' },
+          { type: 'list', title: 'La méthode', items: [{ k: 'Source de vérité', v: 'la caisse Shopify, pas les plateformes' }, { k: 'Recoupement', v: 'chaque chiffre de plateforme face à GA4 et aux commandes' }, { k: 'Sortie', v: '12 recommandations, chacune liée à un indicateur' }, { k: 'Règle santé', v: 'aucune promesse de soin dans les textes' }], src: 'Dépôt Nexta, README (conformité) et data/pipeline.json' },
+        ],
+      },
+      {
+        id: 'plan', label: 'Plan', intro: 'Un plan sur 90 jours en trois temps : couper ce qui ne rapporte pas, reconstruire sur ce qui marche, puis tester. Chaque action pointe vers un indicateur et une machine.',
+        charts: [
+          { type: 'bars', title: 'Actions du plan, par phase', unit: 'actions', items: [{ label: 'J0 à J30 : stopper les fuites', v: 12 }, { label: 'J31 à J60 : reconstruire', v: 7 }, { label: 'J61 à J90 : industrialiser, tester', v: 9 }], src: 'Dépôt Nexta, data/roadmap.json' },
+          { type: 'funnel', title: 'Le fil rouge du cockpit', steps: [{ k: 'Audit', v: '27 sources' }, { k: 'Constats', v: '3, chiffrés' }, { k: 'Recommandations', v: '12, classées par impact' }, { k: 'Indicateurs', v: 'suivis chaque semaine' }, { k: 'Machines IA', v: 'SEO, B2B, Data' }, { k: 'Décision', v: 'le digest du lundi relance la boucle' }], src: 'Cockpit Nexta, page Roadmap (dashboard/roadmap.html)' },
+        ],
+      },
+      {
+        id: 'ia', label: 'IA', intro: 'Un clic dans le cockpit lance une routine Claude. Elle lit la tâche, charge le bon Skill et la mémoire de la marque, puis rend un fichier que le DG lit le lundi.',
+        charts: [
+          { type: 'flow', title: 'Du clic à la décision', nodes: [
+            { id: 'ck', label: 'Cockpit', sub: 'un clic sur une action', col: 0, row: 0 },
+            { id: 'fn', label: 'Fonction Vercel', sub: 'écrit la tâche dans GitHub', col: 1, row: 0 },
+            { id: 'rt', label: 'Routine Claude', sub: 'lit la file d’attente', col: 2, row: 0 },
+            { id: 'sk', label: 'Skill versionné', sub: 'prompt et mémoire de marque', col: 0, row: 1 },
+            { id: 'out', label: 'Sortie', sub: 'un fichier commité', col: 1, row: 1 },
+            { id: 'dg', label: 'Le DG', sub: 'lit le digest du lundi', col: 2, row: 1 },
+          ], links: [['ck', 'fn'], ['fn', 'rt'], ['rt', 'sk'], ['sk', 'out'], ['out', 'dg']], src: 'Dépôt Nexta, CLAUDE.md, « Pipeline E2E »' },
+          { type: 'bars', title: 'Skills par machine', unit: 'Skills', items: [{ label: 'Data Analyst', v: 6 }, { label: 'SEO', v: 3 }, { label: 'B2B praticiens', v: 3 }], src: 'Dépôt Nexta, CLAUDE.md (routines) et data/skills.json' },
+          { type: 'list', title: 'Ce que ça coûte', items: [{ k: 'Abonnement', v: 'Claude Pro, 20 € par mois' }, { k: 'Clé d’API payante', v: 'aucune' }, { k: 'Dépendances', v: 'aucune : HTML, CSS, JS' }, { k: 'Pages du cockpit', v: '13' }, { k: 'Lecture', v: '4 minutes le lundi' }], src: 'Dépôt Nexta, README et dossier dashboard/' },
+        ],
+      },
+    ],
+  },
+
+  oae: {
+    id: 'oae',
+    skills: ['UX/UI', 'Tech', 'Marketing'],
+    year: '2026',
+    role: 'UX/UI et prototypes codés',
+    hero: './shots/oae/bureau-landing.webp',
+    gallery: [
+      { src: './shots/oae/bureau-landing.webp', alt: 'La landing de la campagne « Apprendre à s’accorder »' },
+      { src: './shots/oae/bureau-jauge.webp', alt: 'La jauge de don : le palier de 600 € coûte 204 € après réduction' },
+      { src: './shots/oae/bureau-paliers.webp', alt: 'Chaque don ouvre un instrument : les six paliers' },
+      { src: './shots/oae/bureau-don.webp', alt: 'Le formulaire de don et les instruments débloqués' },
+      { src: './shots/oae/bureau-parcours.webp', alt: 'Du premier accord au grand concert : le parcours d’un élève' },
+      { src: './shots/oae/bureau-activations.webp', alt: 'La campagne prend vie : les activations' },
+      { src: './shots/oae/bureau-menu.webp', alt: 'Le menu refait, rubrique « Nous soutenir » ouverte' },
+      { src: './shots/oae/mobile-landing.webp', alt: 'La landing sur mobile', mobile: true },
+      { src: './shots/oae/mobile-don.webp', alt: 'Le don sur mobile', mobile: true },
+    ],
+    kpis: [
+      { v: '6', l: 'paliers de don, de 30 € à 1 500 €', src: OAE_J },
+      { v: '34 €', l: 'coût réel d’un don de 100 €, après 66 % de réduction', src: OAE_J },
+      { v: '6', l: 'instruments qui entrent un à un dans la musique', src: OAE_J },
+      { v: '5', l: 'étapes du parcours d’un élève, du CE2 au CM2', src: OAE_L },
+    ],
+    tabs: [
+      {
+        id: 'don', label: 'Don', intro: 'Le don se décide sur le coût réel et sur ce qu’il finance. La jauge affiche les deux, et fait entendre la différence : plus le palier monte, plus l’orchestre est complet.',
+        charts: [
+          { type: 'bars', title: 'Ce que coûte vraiment chaque palier', unit: '€ après réduction d’impôt de 66 %', items: [{ label: '30 € · un tambourin', v: 10.2 }, { label: '50 € · petites percussions', v: 17 }, { label: '100 € · un ukulélé', v: 34 }, { label: '500 € · une trompette', v: 170 }, { label: '600 € · un violon', v: 204 }, { label: '1 500 € · un violoncelle', v: 510 }], src: OAE_J },
+          { type: 'list', title: 'La jauge qui joue', items: [{ k: 'Principe', v: 'chaque palier ajoute un instrument' }, { k: 'Les 6 couches', v: 'percussions, petites percussions, cordes, cuivres, violon ou flûte, violoncelle' }, { k: 'Le son', v: 'généré dans le navigateur, sans fichier audio' }, { k: 'Montant libre', v: 'coût après réduction calculé en direct' }], src: OAE_J },
+        ],
+      },
+      {
+        id: 'parcours', label: 'Parcours', intro: 'Donner pour quoi ? La landing raconte le parcours d’un enfant sur trois ans, puis montre ce que chaque don ouvre. Le menu met la campagne et le don toujours à portée.',
+        charts: [
+          { type: 'funnel', title: 'L’aventure d’un élève, sur trois ans', steps: [{ k: 'CE2', v: 'découverte de l’instrument' }, { k: 'CE2', v: 'premiers sons' }, { k: 'CM1', v: 'premier concert, devant les parents' }, { k: 'CM1', v: 'perfectionnement, en groupe' }, { k: 'CM2', v: 'grand concert final' }], src: OAE_L },
+          { type: 'list', title: 'Le menu', items: [{ k: 'Rubriques', v: '5' }, { k: 'Nous soutenir', v: 'la campagne en premier' }, { k: 'Faire un don', v: 'bouton toujours visible' }], src: 'Dépôt menu-oae, index.html (NAV_ITEMS)' },
+        ],
+      },
+      {
+        id: 'campagne', label: 'Campagne', intro: 'Au-delà du site, des moments pour voir et entendre l’effet d’un don. Six activations, de la place publique au concert réservé aux donateurs.',
+        charts: [
+          { type: 'list', title: 'Les six activations', items: [{ k: 'Orchestre participatif', v: 'à chaque don, un pupitre s’accorde' }, { k: 'Village des Accords', v: 'mini-concerts et stands' }, { k: 'Concert des Bienfaiteurs', v: 'pour les donateurs mensuels' }, { k: 'À vous de donner le tempo', v: 'bornes dans l’espace public' }, { k: 'Le Petit Concert', v: 'une borne d’écoute, un mot pour les élèves' }, { k: 'L’Instrument collectif', v: 'une affiche faite de photos d’enfants' }], src: OAE_L },
+        ],
+      },
+    ],
   },
 }

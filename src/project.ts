@@ -6,10 +6,10 @@ import { PROJECTS, type Project } from './content'
 import { DOSSIERS, type Dossier } from './dossiers'
 import { chartHTML, packSpans, kpiHTML, esc } from './charts'
 
-export const ORDER = ['snipe', 'echo', 'smash', 'campus', 'rhinov', 'audit']
+export const ORDER = ['snipe', 'smash', 'echo', 'campus', 'village', 'nexta', 'oae', 'rhinov', 'audit']
 // Affiche en glyphes de chaque projet (src/posters.ts) : sa technique propre.
-export const POSTER_MODE: Record<string, 'dots' | 'chars' | 'lines'> = { echo: 'dots', campus: 'chars', rhinov: 'dots', audit: 'lines' }
-export const posterCanvas = (id: string, area: 'top' | 'right' | 'full') => `<canvas class="pst" data-poster="${id}" data-mode="${POSTER_MODE[id]}" data-area="${area}" aria-hidden="true"></canvas>`
+export const POSTER_MODE: Record<string, 'dots' | 'chars' | 'lines' | 'pixels'> = { snipe: 'dots', smash: 'pixels', echo: 'dots', campus: 'chars', village: 'pixels', nexta: 'chars', oae: 'lines', rhinov: 'dots', audit: 'lines' }
+export const posterCanvas = (id: string, area: 'top' | 'right' | 'full' | 'card') => `<canvas class="pst" data-poster="${id}" data-mode="${POSTER_MODE[id]}" data-area="${area}" aria-hidden="true"></canvas>`
 export const proj = (id: string) => PROJECTS.find((p) => p.id === id)!
 
 // Couverture typographique pour les projets sans capture : un vrai chiffre, en très grand, avec sa source.

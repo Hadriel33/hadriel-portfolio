@@ -1,9 +1,8 @@
 // La carte de joueur (section CV) : une carte holographique au nom d'Hadriel, avec Zéro en pixels.
-// Les statistiques ne sont pas des notes : chacune compte les travaux du site (les 6 projets de la matrice et les
-// 6 « autres travaux ») où la compétence est citée dans leurs étiquettes (dossiers.ts, champ skills ; content.ts,
-// champ tag). Tout est recalculé ici à partir de ces deux fichiers ; la méthode est écrite sous la carte et dans
+// Les statistiques ne sont pas des notes : chacune compte les projets de la matrice où la compétence est citée
+// dans leurs étiquettes (dossiers.ts, champ skills). Tout est recalculé ici à partir de ce fichier ; la méthode est écrite sous la carte et dans
 // docs/SOURCES.md. Le visage de la carte est un canvas : le même dessin sert à l'écran et à l'export PNG.
-import { PROJECTS, MORE, PERSON } from './content'
+import { PROJECTS, PERSON } from './content'
 import { DOSSIERS } from './dossiers'
 import { ORDER } from './project'
 import { esc } from './charts'
@@ -21,7 +20,6 @@ export const STAT_TAGS: [string, string[]][] = [
 export function playerStats() {
   const works = [
     ...ORDER.map((id) => ({ name: PROJECTS.find((p) => p.id === id)!.title.replace(' pour Biped', ''), tags: DOSSIERS[id].skills })),
-    ...MORE.map((m) => ({ name: m.title, tags: m.tag.split(' · ').map((t) => t.trim()) })),
   ]
   return {
     total: works.length,
@@ -124,7 +122,7 @@ export function initPlayerCard(root: HTMLElement, button: HTMLButtonElement) {
       <canvas class="pc-cv" width="${CARD_W}" height="${CARD_H}"></canvas>
       <span class="holo" data-mat="prisme" aria-hidden="true"></span><span class="holo-frame" aria-hidden="true"></span>
     </div></div>
-    <p class="pc-how">Une case par travail du site : ${st.total} au total, les 6 projets et les 6 autres.</p>
+    <p class="pc-how">Une case par travail du site : ${st.total} au total, les projets de la matrice.</p>
     <ul class="pc-list">${st.stats.map((s) => `<li><b>${esc(s.k)} · ${s.n}</b><span>${s.hits.map(esc).join(', ')}</span></li>`).join('')}</ul>`
   const cv = root.querySelector<HTMLCanvasElement>('.pc-cv')!
   const card = root.querySelector<HTMLElement>('.pc-card')!

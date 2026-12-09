@@ -35,7 +35,7 @@ html.lenis, html.lenis body { height: auto; }
 html.pj-open, html.pj-open body { overflow: hidden; }
 body { margin: 0; background: var(--night); color: var(--ink); font: 400 17px/1.55 var(--display); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 /* Departure Mono est une police pixel : pas de lissage qui la rendrait floue */
-.mono, kbd, code, .console, .tag-box small, .eyebrow, .ch-src, .ch-type, .cell, .mx-q, .mx-sub, .mx-keys, .dive-q, .spec, .db-tabs, .db-q, .rs, .pj-path, .bubble-z, .cur .lbl { -webkit-font-smoothing: none; }
+.mono, kbd, code, .console, .tag-box small, .eyebrow, .ch-src, .ch-type, .cell, .flag, .mx-q, .dive-q, .spec, .db-tabs, .db-q, .rs, .pj-path, .bubble-z, .cur .lbl { -webkit-font-smoothing: none; }
 img, svg, canvas { display: block; max-width: 100%; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
@@ -74,7 +74,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .links { display: flex; gap: clamp(var(--s3), 2.4vw, var(--s6)); margin-left: auto; font: 600 15px/1 var(--display); }
 .links a { text-decoration: none; padding: var(--s3) 0; white-space: nowrap; }
 .links a:hover { text-decoration: underline; text-underline-offset: 6px; }
-@media (max-width: 640px) { .links { font-size: 14px; gap: var(--s3); } .links a[href="#autres"] { display: none; } }
+@media (max-width: 640px) { .links { font-size: 14px; gap: var(--s3); } }
 
 /* ---------- scène ---------- */
 .stage { height: 1000vh; position: relative; }
@@ -136,124 +136,23 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .mx-q { font: 400 22px/1.2 var(--mono); color: var(--paper); min-height: 1.2em; white-space: nowrap; overflow: hidden; }
 .mx-q::after { content: '█'; color: var(--lime); animation: blink 1s steps(1) infinite; }
 .mx-q.done::after { opacity: 0; animation: none; }
-.mx-sub { font: 400 11px/1.3 var(--mono); color: var(--dim); transition: opacity .4s; }
-.mx-sub::before { content: '→ '; color: var(--lime); }
-.mx-keys { position: absolute; left: 0; right: 0; bottom: clamp(var(--s4), 4vh, var(--s6)); text-align: center; font: 400 11px/1.8 var(--mono); color: var(--dim); }
-.mx-keys kbd { margin: 0 2px; }
-.mx-keys span { margin: 0 var(--s2); color: var(--line2); }
-/* pas de preserve-3d ici : les cartes ne doivent jamais se couper entre elles ; l'ordre de dessin suit le z-index */
-.mx-stage { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 46%; pointer-events: none; }
-.slot { position: absolute; left: 50%; top: 53%; width: 0; height: 0; transform-style: preserve-3d; will-change: transform, opacity; }
-.card { --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 30%; position: absolute; left: calc(var(--w) / -2); top: calc(var(--h) / -2); --w: clamp(300px, 33vw, 500px); --h: auto; width: var(--w); display: flex; flex-direction: column; padding: 0; border: 0; text-align: left; cursor: pointer; pointer-events: auto;
-  background: var(--bg); color: var(--ink); border-radius: 20px; overflow: hidden; transform: translateY(-50%) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s var(--ease), box-shadow .5s var(--ease);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent), 0 40px 80px -30px rgba(0, 0, 0, .9), 0 0 60px -20px var(--acc);
-  -webkit-box-reflect: below 16px linear-gradient(to bottom, transparent 62%, rgba(255, 255, 255, .2));
-  top: 0; }
-.card.center { box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 55%, transparent), 0 50px 90px -30px rgba(0, 0, 0, .95), 0 0 90px -16px var(--acc); }
-.card:hover.center { transition: transform .12s linear, box-shadow .5s var(--ease); }
-.cell { font: 400 11px/1 var(--mono); color: var(--acc); }
-.cell::before { content: '▤ '; }
-.cover { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: color-mix(in srgb, var(--ink) 6%, var(--bg)); }
-.cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform .8s var(--ease); }
-.card.center:hover .cover img:not(.amb) { transform: scale(1.03); }
-.cover.phone img:not(.amb) { position: relative; z-index: 1; width: 34%; height: 88%; margin: 6% auto 0; object-fit: cover; border-radius: 14px; box-shadow: 0 20px 40px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .2); transform: rotate(-4deg); }
-/* fond d'une capture de téléphone : l'affiche en glyphes du projet, discrète, jamais par-dessus la capture */
-.cover.phone { background: var(--bg); }
-.cover.phone .amb-pst { position: absolute; inset: 0; z-index: 0; opacity: .5; }
-.cover.typo { display: grid; place-items: stretch; }
-.cover.art { background: var(--bg); }
-.pst { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* les cartes de la matrice, leur tranche et l'entrée dans un projet : src/matrix.css */
 /* page projet sans capture : l'affiche en glyphes, et le chiffre clé posé dessous, avec sa source */
 .pj-media.poster .pst-box { position: relative; min-height: 62vh; border-radius: 20px; overflow: hidden; border: 1px solid var(--line-p); background: var(--bg); }
 .pj-media.poster .tcover { position: absolute; left: 0; right: 0; bottom: 0; height: auto; background: none; padding: var(--s7); min-height: 0; border: 0; border-radius: 0; }
-.meta { display: grid; gap: var(--s2); padding: var(--s5) var(--s5) var(--s5); }
-.kind { font: 400 11px/1.3 var(--mono); opacity: .75; }
-.ttl { font: 850 clamp(24px, 2.4vw, 36px)/1 var(--display); font-stretch: 125%; letter-spacing: -.03em; }
-.tags { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); margin-top: var(--s1); }
-.tags i { font: 400 11px/1 var(--mono); font-style: normal; padding: 5px var(--s2); border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 999px; }
-.card .go { position: absolute; right: var(--s5); bottom: var(--s5); font: 700 15px/1 var(--display); display: inline-flex; gap: var(--s2); align-items: center; padding: var(--s3) var(--s4); border-radius: 999px; background: var(--acc); color: var(--bg); opacity: 0; transform: translateY(8px); transition: opacity .4s var(--ease), transform .4s var(--ease); }
-.card.center .go { opacity: 1; transform: none; }
-.shine { position: absolute; inset: 0; pointer-events: none; z-index: 4; background: radial-gradient(60% 50% at var(--mx) var(--my), rgba(255, 255, 255, .16), transparent 70%); opacity: 0; transition: opacity .4s; mix-blend-mode: screen; }
-.card.center:hover .shine { opacity: 1; }
-.veil { position: absolute; inset: 0; z-index: 5; background: var(--night); opacity: var(--dim, 0); pointer-events: none; transition: opacity .2s; }
-.slot .shadow { position: absolute; left: calc(clamp(300px, 33vw, 500px) * -.42); width: calc(clamp(300px, 33vw, 500px) * .84); height: 40px; top: 0; transform: translateY(var(--sh, 230px)); background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, .85), transparent 70%); filter: blur(6px); pointer-events: none; }
-/* la carte « traverse » la caméra : elle grossit vers nous pendant que le gluant prend l'écran */
-.slot.entering .card { transform: translateY(-50%) translateZ(520px) scale(1.25); transition: transform .75s cubic-bezier(.7, 0, .2, 1); }
-@media (max-width: 700px) {
-  .card { --w: 74vw; border-radius: 16px; }
-  .slot .shadow { left: -31vw; width: 62vw; }
-  .meta { padding: var(--s4); }
-  .card .go { right: var(--s4); bottom: var(--s4); padding: var(--s2) var(--s3); font-size: 14px; }
-  .mx-q { font-size: 11px; }
-  .mx-keys { display: none; }
-  .tags i:nth-child(n+4) { display: none; }
-}
+@media (max-width: 700px) { .mx-q { font-size: 11px; } }
 
-/* ---------- matière holographique des cartes (réf. « holographic card ») ----------
-   Une matière par projet, tirée de sa couleur. Elle vit sur la zone visuelle (.cover) et sur le cadre, jamais sur
-   le titre ni les puces. Elle suit le pointeur (--hx, --hy, de 0 à 1) et l'inclinaison de la carte dans la matrice
-   (--ty, de -1 à 1). Mouvement réduit ou écran tactile : un reflet fixe et léger. */
-.card { --hx: .5; --hy: .35; --ty: 0; }
+/* ---------- matière holographique (carte de joueur du CV) ----------
+   Elle suit le pointeur (--hx, --hy, de 0 à 1). Mouvement réduit ou écran tactile : un reflet fixe et léger. */
 .holo { position: absolute; inset: 0; z-index: 3; pointer-events: none;
   --dx: calc((var(--hx) - .5) * 70% + var(--ty) * 45%); --dy: calc((var(--hy) - .5) * 70%);
   background-size: 260% 260%; background-position: calc(50% + var(--dx)) calc(50% + var(--dy));
   mix-blend-mode: screen; opacity: 0; transition: opacity .5s var(--ease); }
-.card.center:hover .holo, .card.center:focus-visible .holo { opacity: .5; }
-/* la matière s'éteint vers le bas de la zone visuelle : pas d'arête nette au-dessus du titre */
-.cover .holo { -webkit-mask: linear-gradient(#000 62%, transparent); mask: linear-gradient(#000 62%, transparent); }
 /* le cadre irisé : un trait de 1,5 px qui tourne avec le reflet */
 .holo-frame { position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; padding: 1.5px;
   background: conic-gradient(from calc(var(--hx) * 240deg + var(--ty) * 90deg) at 50% 50%, var(--h1), var(--h2), var(--h3), var(--h1), var(--h2), var(--h3), var(--h1));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   opacity: .3; transition: opacity .5s var(--ease); }
-.card.center .holo-frame { opacity: .5; }
-.card.center:hover .holo-frame, .card.center:focus-visible .holo-frame { opacity: 1; }
-/* aurore cyan : des bandes souples qui ondulent, du cyan au vert d'eau et au violet */
-.holo[data-mat=aurore] { background-image:
-  linear-gradient(112deg, transparent 30%, rgba(110, 218, 255, .6) 37%, rgba(90, 255, 200, .45) 41%, rgba(160, 120, 255, .55) 46%, transparent 52%, rgba(110, 218, 255, .3) 66%, transparent 71%),
-  repeating-linear-gradient(172deg, rgba(110, 218, 255, .0) 0 6%, rgba(110, 218, 255, .14) 9%, rgba(110, 218, 255, 0) 12%); }
-.slot[data-mat=aurore] .holo-frame { --h1: #6edaff; --h2: #5affc8; --h3: #a078ff; }
-/* soie violette : deux reflets longs et doux, un éclat citron */
-.holo[data-mat=soie] { background-image:
-  linear-gradient(100deg, transparent 34%, rgba(255, 255, 255, .34) 40%, rgba(196, 168, 255, .5) 44%, rgba(217, 239, 58, .24) 48%, transparent 53%),
-  linear-gradient(100deg, transparent 62%, rgba(196, 168, 255, .3) 66%, transparent 70%); }
-.slot[data-mat=soie] .holo-frame { --h1: #c4a8ff; --h2: #f7f5fc; --h3: #d9ef3a; }
-/* paillettes jaunes : trois trames d'éclats qui glissent à des vitesses différentes, visibles autour de la lumière */
-.holo[data-mat=paillettes] { mix-blend-mode: color-dodge;
-  background-image:
-    radial-gradient(circle, #fff 0 .8px, transparent 1.4px), radial-gradient(circle, #fff200 0 1px, transparent 1.8px), radial-gradient(circle, #fff 0 .6px, transparent 1.1px),
-    linear-gradient(120deg, transparent 30%, rgba(255, 242, 0, .45) 45%, rgba(255, 255, 255, .5) 50%, transparent 62%);
-  background-size: 23px 19px, 37px 31px, 11px 13px, 260% 260%;
-  background-position: calc(var(--dx) * .3) calc(var(--dy) * .3), calc(var(--dx) * -.5) calc(var(--dy) * .6), calc(var(--dx) * .8) calc(var(--dy) * -.4), calc(50% + var(--dx)) calc(50% + var(--dy));
-  -webkit-mask-image: radial-gradient(70% 90% at calc(var(--hx) * 100% + var(--ty) * 30%) calc(var(--hy) * 100%), #000 10%, rgba(0, 0, 0, .25) 70%); mask-image: radial-gradient(70% 90% at calc(var(--hx) * 100% + var(--ty) * 30%) calc(var(--hy) * 100%), #000 10%, rgba(0, 0, 0, .25) 70%); }
-.slot[data-mat=paillettes] .holo-frame { --h1: #fff200; --h2: #ffffff; --h3: #ffb800; }
-/* feuille : une feuille métallisée froissée, des facettes jaune et rouge qui s'allument tour à tour */
-.holo[data-mat=feuille] { mix-blend-mode: soft-light;
-  background-image:
-    conic-gradient(from calc(var(--hx) * 180deg) at 30% 40%, rgba(255, 255, 255, .7), rgba(215, 20, 26, .5), rgba(255, 255, 255, 0), rgba(255, 229, 74, .8), rgba(255, 255, 255, .6), rgba(215, 20, 26, .4), rgba(255, 255, 255, .7)),
-    conic-gradient(from calc(var(--hy) * -200deg) at 72% 64%, rgba(255, 255, 255, .5), transparent, rgba(255, 229, 74, .6), transparent, rgba(255, 255, 255, .5));
-  background-size: 100% 100%; background-blend-mode: overlay; }
-.slot[data-mat=feuille] .holo-frame { --h1: #f3e54a; --h2: #d7141a; --h3: #ffffff; }
-/* sable : un grain fin et un reflet chaud */
-.holo[data-mat=sable] { mix-blend-mode: soft-light;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .85 0 0 0 0 .6 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
-    linear-gradient(115deg, transparent 30%, rgba(255, 214, 160, .8) 44%, rgba(196, 71, 45, .45) 52%, transparent 64%);
-  background-size: 160px 160px, 260% 260%; background-position: 0 0, calc(50% + var(--dx)) calc(50% + var(--dy)); }
-.slot[data-mat=sable] .holo-frame { --h1: #c4472d; --h2: #f2d7a8; --h3: #8a6a4a; }
-/* diamant : un réseau de facettes triangulaires, et un arc-en-ciel qui les traverse */
-.holo[data-mat=diamant] { mix-blend-mode: color-dodge;
-  background-image:
-    repeating-linear-gradient(60deg, rgba(255, 255, 255, .55) 0 1px, transparent 1px 16px), repeating-linear-gradient(-60deg, rgba(255, 255, 255, .55) 0 1px, transparent 1px 16px), repeating-linear-gradient(0deg, rgba(255, 255, 255, .4) 0 1px, transparent 1px 13.86px),
-    linear-gradient(125deg, transparent 20%, #ff8ad8 32%, #ffe27a 40%, #7affc4 48%, #78c8ff 56%, #b48cff 64%, transparent 76%);
-  background-size: auto, auto, auto, 260% 260%;
-  background-position: 0 0, 0 0, 0 0, calc(50% + var(--dx)) calc(50% + var(--dy));
-  -webkit-mask-image: linear-gradient(125deg, transparent calc(10% + var(--hx) * 30% + var(--ty) * 20%), #000 calc(30% + var(--hx) * 30% + var(--ty) * 20%), #000 calc(55% + var(--hx) * 30% + var(--ty) * 20%), transparent calc(75% + var(--hx) * 30% + var(--ty) * 20%)); }
-.slot[data-mat=diamant] .holo-frame { --h1: #b48cff; --h2: #78c8ff; --h3: #ffe27a; }
-@media (hover: none), (prefers-reduced-motion: reduce) {
-  .card .holo, .card.center .holo, .card.center:hover .holo { opacity: .22; --dx: 12%; --dy: -8%; transition: none; }
-  .card .holo-frame { opacity: .5; }
-}
 
 /* couverture typographique (projets sans capture) : un vrai chiffre, en très grand */
 .tcover { container-type: inline-size; display: grid; align-content: end; gap: var(--s2); padding: var(--s6) var(--s5) var(--s5); height: 100%; color: var(--ink);
@@ -262,16 +161,9 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .tcover span { font: 650 17px/1.3 var(--display); max-width: 26ch; }
 .tcover small { font: 400 11px/1.3 var(--mono); opacity: .7; }
 
-/* ---------- le gluant ---------- */
-/* la matière : au-dessus de tout pendant la transition (Zéro compris), sous les cartes dans la matrice */
-.goo-over { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 65; pointer-events: none; display: none; }
-.goo-over.on { display: block; }
-.goo-under { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
-
 /* ---------- page projet ---------- */
 .pj { position: fixed; inset: 0; z-index: 50; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; background: var(--night); }
 .pj[hidden] { display: none; }
-.pj.leaving { opacity: 0; transform: scale(.97); transition: opacity .4s var(--ease), transform .4s var(--ease); }
 .pj-in { --line-p: color-mix(in srgb, var(--ink) 14%, transparent); --panel: color-mix(in srgb, var(--ink) 4%, var(--bg)); --panel2: color-mix(in srgb, var(--ink) 8%, var(--bg)); --muted: color-mix(in srgb, var(--ink) 66%, var(--bg)); background: var(--bg); color: var(--ink); min-height: 100%; }
 .pj-in .eyebrow { color: var(--muted); }
 .pj-in .eyebrow::before { color: var(--acc); }
@@ -559,14 +451,6 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
   .tb-grid li { aspect-ratio: 10 / 9; }
 }
 
-.more { background: var(--night2); }
-.more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--s4); }
-.more-grid article { background: var(--night); border: 1px solid var(--line); border-radius: 16px; padding: var(--s6) var(--s5); display: grid; align-content: start; gap: var(--s3); transition: border-color .3s, transform .3s var(--ease); }
-.more-grid article:hover { border-color: var(--line2); transform: translateY(-3px); }
-.more-grid h3 { font-size: 28px; }
-.more-grid .k { font: 500 15px/1.35 var(--display); color: var(--dim); }
-.more-grid p:last-child { font-size: 15.5px; line-height: 1.55; color: #cfccd8; }
-.more-grid .t { font: 400 11px/1 var(--mono); color: var(--lime); }
 
 .cv { background: #fff; color: #17151d; }
 .cv .eyebrow { color: #6b6676; }
@@ -670,7 +554,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
   .ch { opacity: 1; transform: none; }
 }
 /* chiffres alignés seulement là où on compare des valeurs */
-.kpi b, .ch, .rs, .tcover b, .mx-q, .mx-sub { font-variant-numeric: tabular-nums; }
+.kpi b, .ch, .rs, .tcover b, .mx-q { font-variant-numeric: tabular-nums; }
 
 /* mobile : la courbe garde une taille lisible (défilement dans le panneau), Zéro se fait discret sur les pages projet */
 @media (max-width: 640px) {

@@ -41,16 +41,22 @@ Il reprend ce qui a marché ailleurs :
 | 08/12 | Fil d'Ariane en bas « ça ne se fait plus » | Pas de rail ni de minimap | relu à la revue |
 | 08/12 | Pas fan des numéros | Pas de « 01 / 06 » ni de grand numéro | `verifier.mjs` (motif « 01 / 0x ») |
 | 08/12 | Salle de contrôle pas claire | Un dashboard par projet, une idée par carte, chaque graphique sourcé | relu à la revue (skill `dataviz`) |
-| 08/12 | « Il faut qu'on puisse comprendre » | Requête SQL lisible en entier, étiquettes, consignes clavier visibles | relu à la revue (5 secondes) |
+| 08/12 | « Il faut qu'on puisse comprendre » | Requête SQL lisible en entier, étiquettes ; le clavier marche sans consigne à l'écran (retour du 09/12) | relu à la revue (5 secondes) |
 | 08/12 | Le fond plat | Volume de glyphes en profondeur, brouillard, impulsions | relu à la revue |
 | 08/12 | Voir en grand ce qu'il a fait | Page projet plein écran, galerie plein écran | relu à la revue |
 | 08/12 | Zéro intégré au décor | Ombre, lumière du projet, perchoirs ; **jamais sur un texte** | `verifier.mjs` (Zéro et sa bulle contre chaque texte visible, toutes étapes) |
 | 08/12 | Qualité des espaces | Échelle 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192 | relu à la revue |
-| 08/12 | « Le gluant de Monster Joker » | Matière brillante en WebGL, jamais sur un texte à lire | relu à la revue (captures à mi-transition) |
+| 08/12 | « Le gluant de Monster Joker » | Remplacé le 09/12 : Hadriel trouve « l'effet bave » hors DA (ligne plus bas) | |
 | 08/12 | (règle apprise) Le 98 % d'Écho venait du jeu de mise au point | Toujours le chiffre du jeu de test séparé (93 %, 28 cas sur 30) ; un chiffre se recoupe avec `ia-week-biped/docs/CHIFFRES.md` | `verifier.mjs` (98 % à côté d'Écho ou de « fiabilité ») ; ajouté le 9 déc. après l'avoir retrouvé dans la section IA |
 | 09/12 | Reprendre la course d'Athrix, « t'as tous les outils » | Une tuile par outil réellement utilisé, avec à quoi il a servi ; pas de logos copiés | relu à la revue |
 | 09/12 | « C'est des idées, je veux des propositions » | Une référence n'est pas une commande : proposer, recommander, puis exécuter | process, étape 3 |
 | 09/12 | « Prends bien le temps, on doit être quali, n'oublie rien » | Ce fichier ; toutes les références gardées dans `docs/VEILLE.md` | `verifier.mjs` avant chaque livraison |
+| 09/12 | « L'effet bave, j'aime pas du tout, c'est hors DA » | Plus de gluant nulle part : ni transition, ni flaque sous la matrice | `verifier.mjs` (`src/goo.ts` et canvas `#goo-*` absents) |
+| 09/12 | Cartes « un peu en 3D », « comme si on rentrait dedans » | Tranche en couches, affiche en retrait avec parallaxe, ombre au sol ; au clic on entre dans l'affiche jusqu'à passer entre les caractères (1,35 s, fondu en mouvement réduit) | relu à la revue (captures à mi-transition avec `?slow=25`) |
+| 09/12 | « J'aime pas l'indication des touches en bas, ni la phrase » | Rien sous la matrice à part la requête SQL ; le clavier marche sans le dire | `verifier.mjs` (`mx-keys`, `mx-sub` absents) |
+| 09/12 | « Le halo bleu, je ne suis pas fan, ni les autres couleurs » | Lumière neutre sur la matrice ; aucune ombre colorée autour d'une carte | `verifier.mjs` (couleur des ombres portées des cartes) |
+| 09/12 | « L'effet du projet Rhinov, on devrait tous l'avoir » | Une affiche en glyphes par projet, forme simple et reconnaissable, sur sa carte | relu à la revue |
+| 09/12 | « Autres travaux » pas détaillés ; Padel Snipe est le plus intéressant | Neuf projets dans l'ordre du brief v5, Padel Snipe en premier avec « Projet phare » ; plus de section « Et aussi » | `verifier.mjs` (ordre, neuf cartes, Snipe en premier, `#autres` absent) |
 | toujours | Textes | Zéro tiret cadratin, zéro emoji, pas de numéro de téléphone, pas de nom de client réel | `verifier.mjs` |
 | toujours | Typo | Departure Mono à 11 ou 22 px seulement | `verifier.mjs` (taille calculée dans le navigateur) |
 | toujours | Mise en page | 0 débordement horizontal, aucun texte coupé, 0 erreur console ni ressource en 404 | `verifier.mjs` |

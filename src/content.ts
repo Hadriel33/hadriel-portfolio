@@ -35,7 +35,7 @@ export type Project = {
   bg: string
   ink: string
   accent: string
-  visual: 'echo' | 'campus' | 'snipe' | 'smash' | 'rhinov' | 'audit'
+  visual: 'echo' | 'campus' | 'snipe' | 'smash' | 'rhinov' | 'audit' | 'village' | 'nexta' | 'oae'
   shot?: string
   wide?: boolean
 }
@@ -170,6 +170,67 @@ export const PROJECTS: Project[] = [
     ],
     bg: '#d9dde6', ink: '#14161c', accent: '#2a2f8f', visual: 'audit',
   },
+  {
+    id: 'village',
+    title: 'Village Vivant',
+    kind: 'Mod Minecraft · NeoForge, en Java',
+    pitch: 'Des villageois qui ont un nom, une humeur, des amis et un métier. Ils se marient, commercent et parlent grâce à Claude. Au départ, un cadeau d’anniversaire.',
+    role: 'Conception, code Java, économie, téléphone en jeu et IA.',
+    did: [
+      'Une fiche par villageois : âge, caractère parmi 10, humeur, besoins, relations de -100 à +100',
+      'Une économie qui tourne seule : marché, banque, loyers, ateliers, livreurs qui portent la marchandise',
+      'INoiz, un téléphone en pixel art avec 15 applis : messages, gazette, plan, banque',
+      'Dialogues par Claude, en option, avec un plafond de dépense et des répliques écrites quand l’IA est coupée',
+      'Le mod ne remplace rien : on le retire, on retrouve des villageois normaux, et un test le vérifie',
+    ],
+    stack: ['Java', 'NeoForge', 'Minecraft 26.2', 'API Claude', 'GameTest'],
+    figures: [
+      { v: '117 820', l: 'lignes de Java' },
+      { v: '15', l: 'applis dans le téléphone du jeu' },
+      { v: '10', l: 'caractères de villageois' },
+    ],
+    bg: '#1e3519', ink: '#f4efdf', accent: '#ff8fb8', visual: 'village',
+  },
+  {
+    id: 'nexta',
+    title: 'Nexta',
+    kind: 'Cockpit marketing pour un DG · Marketing Process Automation',
+    pitch: 'Une jeune marque de santé vendait en ligne sans savoir quoi couper. J’ai croisé ses données, écrit le plan des 90 jours et livré un cockpit que le DG lit en quatre minutes le lundi.',
+    role: 'Seul : audit, plan d’acquisition, CRM, dashboards, IA et pitch, livrés au DG.',
+    did: [
+      'Audit sur 27 sources croisées : commandes, GA4, Google Ads, Meta, enquête client, CRM',
+      'Plan d’acquisition sur 90 jours : 28 actions en 3 phases, chacune liée à un indicateur',
+      'CRM et 3 workflows d’e-mails, une piste B2B vers les praticiens',
+      '12 Skills Claude, 3 Projects et 3 routines qui tournent seules, pour 20 € par mois',
+    ],
+    stack: ['Claude Code', 'GA4', 'Shopify', 'Google Ads', 'Meta Ads', 'Vercel', 'HTML et JS'],
+    figures: [
+      { v: '27', l: 'sources croisées dans l’audit' },
+      { v: '12', l: 'Skills Claude' },
+      { v: '28', l: 'actions sur 90 jours' },
+    ],
+    bg: '#123f3a', ink: '#f5f1ec', accent: '#ff6b4a', visual: 'nexta',
+  },
+  {
+    id: 'oae',
+    title: 'Orchestre à l’École',
+    kind: 'Campagne de dons « Apprendre à s’accorder » · ESD × ESP',
+    pitch: 'Une campagne de dons pour une association qui met un instrument dans les mains des enfants. Ma jauge de don fait entendre l’orchestre grandir à chaque palier.',
+    role: 'UX/UI et prototypes codés : jauge de don, menu, landing de campagne.',
+    did: [
+      'Jauge de don à 6 paliers, de 30 € à 1 500 €, avec le coût réel après réduction d’impôt',
+      'Chaque palier ajoute un instrument à la musique, jouée dans le navigateur',
+      'Menu refait : la campagne et le bouton de don restent en tête',
+      'Landing de campagne : parcours d’un élève en 5 étapes, 6 activations, formulaire de don',
+    ],
+    stack: ['React', 'Web Audio', 'HTML', 'CSS'],
+    figures: [
+      { v: '6', l: 'paliers de don, de 30 € à 1 500 €' },
+      { v: '34 €', l: 'coût réel d’un don de 100 €' },
+      { v: '6', l: 'instruments qui entrent un à un' },
+    ],
+    bg: '#363532', ink: '#fffde6', accent: '#ffc108', visual: 'oae',
+  },
 ]
 
 export const CV = {
@@ -204,16 +265,6 @@ export const CV = {
   ],
   interests: ['Padel', 'Jeu vidéo', 'Pixel art', 'Graphisme rétro'],
 }
-
-// Autres travaux, en liste compacte
-export const MORE = [
-  { title: 'Nexta', kind: 'Cockpit marketing pour un DG · Marketing Process Automation', text: '7 livrables : audit sur 27 sources, plan d’acquisition 30/60/90 j, CRM et 3 workflows, dashboards sur données réelles GA4, Meta et commandes, 12 Skills Claude.', tag: 'Data · Marketing' },
-  { title: 'Village Vivant', kind: 'Mod Minecraft NeoForge · perso', text: 'Des villageois avec identité, humeur, besoins et relations, qui parlent grâce à Claude Haiku. Économie, filières, compagnon. Environ 118 000 lignes de Java.', tag: 'Gaming · Tech' },
-  { title: 'BricoMax', kind: 'Étude de cas e-commerce · ESD', text: 'Diagnostic, 4 segments, plan d’action et plan média ramené de 7,5 M€ à 5,5 M€, avec ses KPI.', tag: 'Marketing · Data' },
-  { title: 'Orchestre à l’École', kind: 'Refonte UX/UI · ESD × ESP', text: 'Campagne de dons « Apprendre à s’accorder » : jauge de don à paliers avec coût après réduction d’impôt, méga-menu, landing.', tag: 'UX / UI' },
-  { title: 'M1 Data', kind: 'Cours et rendus', text: 'SQL et pgAdmin, modèle en étoile et Tableau, 9 397 paris analysés, base padel de 16 000 réservations générée en Python, no-code avec n8n.', tag: 'Data' },
-  { title: 'padel-bot', kind: 'L’ancêtre de Padel Snipe', text: 'Python et Playwright, lancé par un cron GitHub Actions, pour réserver les terrains de mon club à l’ouverture.', tag: 'Tech · Sport' },
-]
 
 // Méthode IA : comment Hadriel travaille avec l'IA (faits vérifiables dans les repos)
 export const AI_STEPS = [

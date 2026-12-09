@@ -1,17 +1,16 @@
 ---
 name: da-monde-en-glyphes
-description: Règles de direction artistique du portfolio d'Hadriel Dié (v3, « dans la base de données ») - concept, typographie Mona Sans + Departure Mono, couleurs, espacements, rendu en glyphes, matrice de projets, matière gluante, pages projet et dashboards, critères de qualité. À utiliser avant de créer, modifier ou relire toute page, section, animation, shader ou texte du site, et avant chaque publication.
+description: Règles de direction artistique du portfolio d'Hadriel Dié (v3, « dans la base de données ») - concept, typographie Mona Sans + Departure Mono, couleurs, espacements, rendu en glyphes, matrice de projets et entrée dans une carte, pages projet et dashboards, critères de qualité. À utiliser avant de créer, modifier ou relire toute page, section, animation, shader ou texte du site, et avant chaque publication.
 ---
 
 # Dans la base de données
 
 ## L'idée en une phrase
-On vole à l'intérieur d'une base de données vivante, dessinée en glyphes : l'objet HD monte et se démonte, on plonge entre les tables, on arrive devant la matrice des projets, et au clic une matière gluante nous fait entrer dans un projet, à sa couleur.
+On vole à l'intérieur d'une base de données vivante, dessinée en glyphes : l'objet HD monte et se démonte, on plonge entre les tables, on arrive devant la matrice des projets, et au clic on entre dans une carte, entre les glyphes de son affiche, jusqu'à la page du projet, à sa couleur.
 
-Trois matières, chacune à sa place :
+Deux matières, chacune à sa place :
 - **Le glyphe** : le monde (le volume de tables en profondeur, l'objet HD, les particules). Fin, coloré caractère par caractère, lumineux, sur un noir profond. Niveau de détail visé : le jeu ASCII d'Ansenjeo.
-- **La carte** : l'information (projet, chiffre, dashboard, CV). Nette, opaque, aux couleurs du projet, posée dans le monde avec ombre et reflet.
-- **Le gluant** : la transition. Une matière brillante (reflet, ombre, coulures) qui relie, engloutit et révèle. Jamais sur un texte à lire.
+- **La carte** : l'information (projet, chiffre, dashboard, CV). Nette, opaque, aux couleurs du projet, posée dans le monde avec une épaisseur, une ombre et un reflet. Lumière neutre.
 
 ## Ce qui est retiré, et pourquoi (demande d'Hadriel, 08/12/2026)
 - La loupe qui révèle la 3D sous les glyphes : gadget, gêne la lecture.
@@ -20,6 +19,12 @@ Trois matières, chacune à sa place :
 - La « salle de contrôle » globale : pas claire. Remplacée par un dashboard par projet.
 - La trame de points plate du fond : remplacée par le volume de tables en profondeur.
 - Les kanji : « pas trop Japon ».
+
+Retirés le 09/12/2026 (retour v4, `docs/BRIEF_V5.md`) :
+- Le gluant (« l'effet bave ») : `goo.ts`, la flaque sous la matrice, l'entrée gluante. « Hors DA. »
+- Les halos de couleur : lueur bleue au sol, lueur à la couleur du projet autour des cartes. La lumière reste neutre (blanc chaud).
+- Les consignes clavier et la phrase sous la matrice. Le clavier marche toujours, sans le dire.
+- La section « Et aussi » (BricoMax, M1 Data, padel-bot) : on ne la détaillait pas.
 
 ## Typographie
 Deux familles, auto-hébergées (`@fontsource-variable/mona-sans`, `@fontsource/departure-mono`).
@@ -43,7 +48,7 @@ Interdits : Inter, Space Grotesk, Instrument Serif, Geist, serif italique d'acce
 | `--hot` | `#ff2bd6` | le signal : interaction, focus, impulsions de données |
 | `--lime` | `#d9ef3a` | l'état : en direct, validé |
 
-Chaque projet a sa DA (`bg`, `ink`, `accent` dans `content.ts`) : sa carte, son gluant, sa page entière et la teinte du monde quand il est au centre. La DA générale reste (typo, espacements, structure) ; seule la couleur change.
+Chaque projet a sa DA (`bg`, `ink`, `accent` dans `content.ts`) : sa carte, son affiche en glyphes, sa page entière. Le monde, lui, reste neutre : pas de halo à la couleur du projet. La DA générale reste (typo, espacements, structure) ; seule la couleur change.
 
 ## Espacements
 Échelle unique, en px : 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192. Rien en dehors.
@@ -58,16 +63,17 @@ Chaque projet a sa DA (`bg`, `ink`, `accent` dans `content.ts`) : sa carte, son 
 - Aucune allocation par image ; rendu suspendu quand une page projet couvre l'écran.
 
 ## La matrice de projets
-- Ordre : Padel Snipe, Écho, Smash, Post-it campus, Rhinov, MaCoque. Padel Snipe au centre en arrivant.
-- Au scroll, les cartes arrivent par la droite et partent à gauche. La carte du centre est grande, sous un projecteur, avec reflet au sol et ombre ; les autres reculent en profondeur.
-- Clic sur la carte du centre : on entre. Clic sur une carte de côté : elle vient au centre. Clavier : flèches, Entrée, Échap.
-- Chaque carte dit : ce que c'est, le titre, une phrase, les compétences en puces (SEO, GEO, Ads, Tech…). Pas de numéro.
+- Neuf projets, dans cet ordre : Padel Snipe, Padel Snipe Smash, Écho, Post-it campus, Village Vivant, Nexta, Orchestre à l'École, Rhinov, Audit MaCoque. Padel Snipe au centre en arrivant, avec la marque « Projet phare » (pas de numéro).
+- Au scroll, les cartes arrivent par la droite et partent à gauche. La carte du centre est grande, sous un projecteur blanc, avec reflet au sol et ombre ; les autres reculent en profondeur et tournent.
+- Une carte est un objet (`src/matrix.ts`, `src/matrix.css`) : une tranche en couches fines (visible quand elle tourne), une face avec l'affiche en glyphes en retrait derrière le texte (elle glisse au survol et quand la carte tourne), une ombre au sol, un reflet. Aucun halo de couleur.
+- Chaque projet a son affiche en glyphes (`src/posters.ts`), une forme simple et reconnaissable, à sa couleur, animée sobrement : terrain vu de haut et horloge (Snipe), joueur en pixels et balle sur la vitre (Smash), orbe (Écho), post-it (Campus), maison et villageois (Village), jauges et courbe (Nexta), violon sur une portée (OAE), canapé (Rhinov), coques (MaCoque). Les vraies captures restent dans les pages projet.
+- Clic sur la carte du centre : on entre. Clic sur une carte de côté : elle vient au centre. Clavier (flèches, Entrée, Échap) : il marche, l'écran ne le dit pas. Sous la requête SQL, rien.
+- Chaque carte dit : ce que c'est, le titre, les compétences en puces (SEO, GEO, Ads, Tech…). Pas de numéro.
 
-## Le gluant
-- Champ de distance (SDF) en WebGL : formes fusionnées par minimum lissé, relief éclairé (reflet net + reflet large), ombre portée.
-- Entrée dans un projet : la carte gonfle, la matière jaillit dans la couleur du projet, engloutit l'écran, puis se retire en coulures et révèle la page. Moins d'une seconde et demie au total.
-- Sous la matrice, avec retenue : flaque sous la carte du centre, coulures, pont vers la carte voisine pendant le défilement.
-- Mouvement réduit ou pas de WebGL : un fondu simple.
+## Entrer dans une carte
+- La carte vient vers la caméra et remplit l'écran, l'affiche grandit jusqu'à ce qu'on passe entre deux caractères, puis la page apparaît dans la couleur du projet. 1,35 s au total, dessiné sur un seul canvas.
+- Sortir (Échap, retour) : le chemin inverse si la carte est au centre de la matrice, un fondu sinon. Projet suivant : un fondu par la couleur du projet.
+- Mouvement réduit : un fondu court. `?slow=N` ralentit les transitions N fois pour les vérifier image par image.
 
 ## Page projet
 Plein écran, adresse `#projet/<id>`, retour arrière et Échap ferment.
@@ -76,7 +82,7 @@ Plein écran, adresse `#projet/<id>`, retour arrière et Échap ferment.
 3. Chiffres clés (4 au plus), chacun avec sa source.
 4. Dashboard : console de base de données, un onglet par table (`snipe.seo`, `snipe.geo`…). Graphiques SVG faits main (line, bars, pair, gauges, list, funnel, flow, rule), chacun avec sa source en Departure Mono 11 px.
 5. Galerie plein écran (visionneuse au clic).
-6. Projet suivant (gluant).
+6. Projet suivant (fondu par sa couleur).
 
 ## Zéro, la mascotte
 Personnage en pixels, ombre portée et lumière à la couleur du projet, accessoire selon le projet. Il a une zone réservée par section : **il ne passe jamais sur un texte ni sur un chiffre**, sa bulle non plus.
@@ -84,7 +90,7 @@ Personnage en pixels, ombre portée et lumière à la couleur du projet, accesso
 ## Motion
 - Dans la scène, tout est indexé sur le scroll ; le temps sert à la vie ambiante.
 - Courbes : smootherstep pour la caméra, `cubic-bezier(.2,.7,.2,1)` pour le DOM ; 600 à 1 000 ms, rien au-delà de 1,5 s.
-- `prefers-reduced-motion` : fondus, pas de distorsion, pas de gluant animé.
+- `prefers-reduced-motion` : fondus, pas de distorsion, pas de zoom.
 
 ## Textes et preuves
 - Skill `anti-ia` : zéro tiret cadratin, zéro emoji, pas de triade, pas de mot creux.
