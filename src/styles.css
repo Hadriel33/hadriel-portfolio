@@ -568,44 +568,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .more-grid p:last-child { font-size: 15.5px; line-height: 1.55; color: #cfccd8; }
 .more-grid .t { font: 400 11px/1 var(--mono); color: var(--lime); }
 
-.cv { background: #fff; color: #17151d; }
-.cv .eyebrow { color: #6b6676; }
-.cv-sheet { display: grid; gap: var(--s9); }
-/* haut du CV : l'identité, la carte de joueur, puis sa méthode ; les tableaux du CV dessous */
-.cv-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: var(--s8); align-items: start; }
-.cv-id { align-self: start; display: grid; gap: var(--s5); }
-.cv-tables { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s8); align-items: start; }
-/* carte de joueur : visage en canvas, matière holo et inclinaison au pointeur, méthode en clair à côté */
-.pc { display: grid; grid-template-columns: minmax(340px, 380px) minmax(0, 1fr); gap: var(--s4) var(--s7); align-items: start; }
-.pc-tilt { perspective: 1100px; width: 100%; grid-row: 1 / span 2; }
-.pc-card { --rx: 0deg; --ry: 0deg; --hx: .5; --hy: .35; --ty: 0; position: relative; width: 100%; aspect-ratio: 320 / 448; border-radius: 18px; overflow: hidden;
-  transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s var(--ease); box-shadow: 0 30px 60px -24px rgba(23, 21, 29, .55), 0 0 0 1px rgba(23, 21, 29, .12); }
-.pc-card.on { transition: transform .1s linear; }
-.pc-cv { display: block; width: 100%; height: 100%; }
-.pc-card .holo { opacity: .28; }
-.pc-card.on .holo { opacity: .46; }
-.pc-card .holo-frame { --h1: #ff2bd6; --h2: #6edaff; --h3: #d9ef3a; opacity: .8; }
-.holo[data-mat=prisme] { mix-blend-mode: color-dodge; background-image:
-  linear-gradient(115deg, transparent 22%, rgba(255, 43, 214, .5) 32%, rgba(255, 184, 0, .45) 38%, rgba(217, 239, 58, .45) 44%, rgba(43, 255, 136, .4) 50%, rgba(34, 211, 255, .5) 56%, rgba(157, 59, 255, .45) 62%, transparent 72%),
-  radial-gradient(circle, rgba(255, 255, 255, .9) 0 .7px, transparent 1.3px);
-  background-size: 260% 260%, 17px 21px; background-position: calc(50% + var(--dx)) calc(50% + var(--dy)), calc(var(--dx) * .4) calc(var(--dy) * .4); }
-.pc-how { font: 400 11px/14px var(--mono); color: #4d4858; margin: 0; }
-.pc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); width: 100%; }
-.pc-list li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--s3); font-size: 15px; line-height: 1.4; padding-top: var(--s2); border-top: 1px solid rgba(23, 21, 29, .12); }
-.pc-list b { font: 400 11px/21px var(--mono); }
-@media (hover: none), (prefers-reduced-motion: reduce) { .pc-card { transition: none; } }
-.cv-id h2 { font-size: clamp(48px, 6vw, 88px); line-height: .88; }
-.cv-id .role2 { font: 650 17px/1.4 var(--display); }
-.cv-id > p:not(.eyebrow) { font-size: 16px; }
-.cv-id .actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
-.cv-id .btn { background: #17151d; color: #fff; }
-.cv-id .btn.ghost { background: transparent; color: #17151d; box-shadow: inset 0 0 0 1.5px #17151d; }
-.cv-tables { display: grid; gap: var(--s7); }
-.specs { width: 100%; border-collapse: collapse; }
-.specs caption { text-align: left; font: 850 24px/1 var(--display); font-stretch: 125%; padding-bottom: var(--s4); border-bottom: 2px solid #17151d; }
-.specs th, .specs td { text-align: left; vertical-align: top; padding: var(--s4) var(--s4) var(--s4) 0; border-bottom: 1px solid rgba(23, 21, 29, .16); font-size: 16px; line-height: 1.45; }
-.specs th { font: 400 11px/1.6 var(--mono); width: 11em; white-space: nowrap; color: #4a4655; }
-.specs td small { display: block; color: #5d5868; font-size: 14px; margin-top: var(--s1); }
+/* la section #cv (fiche de personnage) a sa feuille : src/cvsheet.css */
 
 .contact { background: var(--hot); color: var(--night); }
 .contact h2 { font-size: clamp(64px, 12vw, 184px); line-height: .86; }
@@ -615,25 +578,15 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .big-link small { font: 500 15px/1 var(--display); font-stretch: 100%; }
 .big-link:hover { padding-left: var(--s3); }
 .foot-s p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s5); padding: var(--s5) var(--gut); margin: 0; font: 400 11px/1.4 var(--mono); color: var(--dim); }
-@media (max-width: 1240px) {
-  .pc { grid-template-columns: minmax(0, 380px); }
-  .pc-tilt { grid-row: auto; }
-}
-@media (max-width: 900px) {
-  .pc { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 900px) {
   .sec-head { grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s7); }
   .ia-grid { grid-template-columns: minmax(0, 1fr); }
   .run { position: relative; top: 0; }
-  .cv-top, .cv-tables { grid-template-columns: minmax(0, 1fr); }
-  .cv-id { position: relative; top: 0; }
 }
 @media (max-width: 560px) {
   .loop { grid-template-columns: minmax(0, 1fr); }
   .loop li:nth-child(odd) { border-right: 0; }
   .loop li:nth-child(even) { padding-left: 0; }
-  .specs th { width: 7.5em; white-space: normal; }
   .console { min-height: 0; }
 }
 
