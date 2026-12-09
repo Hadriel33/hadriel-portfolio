@@ -9,6 +9,7 @@
 // que des drawImage. Rien n'est alloué par image. Pixel ratio plafonné à 2, boucle coupée hors écran.
 // Les étiquettes (nom et usage) sont du vrai texte HTML, posé par-dessus, que Zéro ne croise jamais.
 import { TOOLS } from './content'
+import { zeroGrid, zeroBodyPath, RUN_BOB, ZERO_W, ZERO_H, ZERO_LH, type Cell } from './zero'
 import { esc } from './charts'
 
 type Tech = 'ascii' | 'dots' | 'scan' | 'outline' | 'flat' | 'dither' | 'glyph'
@@ -34,89 +35,21 @@ const LOOK: Record<string, Look> = {
   MCP: { tech: 'flat', bg: '#d6ec38', blk: '#c4da22', word: '#55600a', wa: 0.85, c1: '#07060b', c2: '#07060b', fg: '#07060b', stairs: 'high' },
 }
 
-// ---------- Zéro qui court : 6 images tirées du sprite de mascot.ts ----------
-// Exactement le corps de la mascotte (16 × 14, antenne comprise), ses yeux 3 × 3 à pupille 2 × 2 tournée vers
-// l'avant, sa bouche ouverte. Seules les jambes changent : courtes, terminées par un pied de 3 pixels comme les
-// pieds de la mascotte, elles passent d'avant en arrière et se replient pour revenir.
-// Codes : K contour, M corps, L lumière, S ombre, A antenne, W blanc des yeux, E pupille, O bouche, R langue,
-// G jambes, Q ombre au sol.
-const BODY = [
-  '.......A........',
-  '.......S........',
-  '...KKKKKKKKKK...',
-  '..KLLMMMMMMMMK..',
-  '.KLMMMMMMMMMMMK.',
-  '.KMMMMMMMMMMMMK.',
-  '.KMMMMMMMMMMMMK.',
-  '.KMMMMMMMMMMMMK.',
-  'KKMMMMMMMMMMMMKK',
-  'KMMMMMMMMMMMMMMK',
-  'KKSMMMMMMMMMMSKK',
-  '.KSSMMMMMMMMSSK.',
-  '..KSSSSSSSSSSK..',
-  '...KKKKKKKKKK...',
-]
-// une jambe par image : décalage du pied (dx) et hauteur du pied replié (lift). Appui : devant, dessous, poussée ;
-// puis la jambe se replie et revient vers l'avant.
-const STEP: [number, number][] = [[3, 0], [0, 0], [-3, 0], [-2, 1], [0, 2], [2, 1]]
-// le corps descend en appui et remonte à la poussée
-const BOB = [0, 1, -1, 0, 1, -1]
-export const GW = 22, GH = 21, NF = 6
-/** hauteur utile de la silhouette, en pixels du sprite (antenne aux pieds) */
-const FIG = 18
-
-function runFrames(): string[][] {
-  const out: string[][] = []
-  for (let f = 0; f < NF; f++) {
-    const g = Array.from({ length: GH }, () => Array<string>(GW).fill('.'))
-    const put = (x: number, y: number, c: string) => { if (x >= 0 && y >= 0 && x < GW && y < GH) g[y][x] = c }
-    const bx = 3, by = 2 + BOB[f]
-    // ombre au sol, plus courte quand il remonte
-    const sh = BOB[f] < 0 ? 2 : 0
-    for (let x = bx + 2 + sh; x <= bx + 13 - sh; x++) put(x, GH - 1, 'Q')
-    // jambes : celle de derrière (en décalage d'une demi-foulée), puis celle de devant
-    const leg = (hx: number, [dx, lift]: [number, number]) => {
-      const y0 = by + 14
-      if (lift === 0) {
-        put(hx + Math.round(dx * 0.33), y0, 'G'); put(hx + Math.round(dx * 0.33) + 1, y0, 'G')
-        put(hx + Math.round(dx * 0.66), y0 + 1, 'G'); put(hx + Math.round(dx * 0.66) + 1, y0 + 1, 'G')
-        for (let k = 0; k < 3; k++) put(hx + dx + k, y0 + 2, 'G')
-      } else if (lift === 1) {
-        put(hx + Math.round(dx * 0.5), y0, 'G'); put(hx + Math.round(dx * 0.5) + 1, y0, 'G')
-        for (let k = 0; k < 3; k++) put(hx + dx + k, y0 + 1, 'G')
-      } else {
-        for (let k = 0; k < 3; k++) put(hx + dx + k, y0, 'G')
-      }
-    }
-    leg(bx + 3, STEP[(f + 3) % NF])
-    leg(bx + 10, STEP[f])
-    BODY.forEach((row, r) => { for (let c = 0; c < 16; c++) if (row[c] !== '.') put(bx + c, by + r, row[c]) })
-    // l'antenne traîne un peu vers l'arrière quand il remonte
-    if (BOB[f] < 0) { put(bx + 7, by, '.'); put(bx + 6, by, 'A') }
-    // yeux de la mascotte : blanc 3 × 3, pupille 2 × 2 tournée vers l'avant
-    for (const ex of [4, 9]) for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) put(bx + ex + x, by + 5 + y, x >= 1 && y >= 1 ? 'E' : 'W')
-    // bouche ouverte de la mascotte : 4 × 2, la langue au milieu
-    for (let x = 6; x <= 9; x++) put(bx + x, by + 9, 'O')
-    put(bx + 6, by + 10, 'O'); put(bx + 7, by + 10, 'R'); put(bx + 8, by + 10, 'R'); put(bx + 9, by + 10, 'O')
-    out.push(g.map((r) => r.join('')))
-  }
-  return out
-}
-const FRAMES = runFrames()
-
-const SOLID = 'KMLSAEG'
-const HOLE = 'WOR'
-const INK: Record<string, number> = { K: 1, S: 0.95, M: 0.78, L: 0.52, A: 0.9, E: 1, G: 1 }
-const LUM: Record<string, number> = { K: 0.06, S: 0.3, M: 0.52, L: 0.82, A: 0.95, E: 0.04, G: 0.1, W: 1, O: 0.04, R: 0.6 }
-// la palette d'origine de Zéro (mascot.ts), éclaircie là où le contour nuit disparaîtrait sur un fond sombre
-const ZPAL: Record<string, string> = { K: '#8a2477', M: '#ff2bd6', L: '#ff9cec', S: '#c0189f', A: '#d9ef3a', W: '#ffffff', R: '#ff5a36', G: '#c0189f', T: '#ff9cec' }
+// ---------- Zéro qui court : les quatre images de course de zero.ts ----------
+// Le même Zéro en caractères que la mascotte (zero.ts est la seule source du dessin). Chaque case de sa grille a un
+// rôle (corps, bord, œil, bouche, antenne, pied) et une lumière : chaque technique de tuile les rend à sa manière.
+const NF = 4
+const RUN = Array.from({ length: NF }, (_, f) => zeroGrid({ run: f }))
+const GW = ZERO_W, GH = ZERO_H
+/** marge haute (en lignes) pour le rebond de la course */
+const TOPM = 0.4
 const RAMP = ' .:-=+*#%@'
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
 const BAYER2 = [0.125, 0.625, 0.875, 0.375]
 const MONO = '"Departure Mono", ui-monospace, monospace'
 const DISPLAY = '"Mona Sans Variable", "Arial Narrow", sans-serif'
 
-const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c }
+const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c }
 const ctx2 = (c: HTMLCanvasElement, read = false) => c.getContext('2d', read ? { willReadFrequently: true } : undefined)!
 const light = (hex: string) => { const v = parseInt(hex.slice(1), 16); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255 > 0.55 }
 const letters = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -126,97 +59,94 @@ function mix(a: string, b: string, k: number) {
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`
 }
 
-/** Planche de 6 images de Zéro dans la technique de la tuile (cellule U px écran, paire). */
+/** Planche de 4 images de Zéro dans la technique de la tuile. U : largeur d'une colonne (px du canvas). */
 function zeroSheet(L: Look, name: string, U: number): HTMLCanvasElement {
-  const W = GW * U, c = mk(W * NF, GH * U), g = ctx2(c)
+  const lh = U * ZERO_LH
+  const fw = Math.ceil(GW * U), fh = Math.ceil((GH + TOPM) * lh)
+  const c = mk(fw * NF, fh), g = ctx2(c)
   const seq = letters(name)
-  const font = `${Math.round(U * 1.32)}px ${MONO}`
+  const fs = U / 0.636
   g.textAlign = 'center'; g.textBaseline = 'middle'
-  const h2 = U / 2
-  FRAMES.forEach((fr, f) => {
-    const ox = f * W
-    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= GW || y >= GH ? '.' : fr[y][x])
-    const isBody = (ch: string) => SOLID.includes(ch) || HOLE.includes(ch)
-    // découpe : la silhouette et un pixel de marge au fond de la tuile, pour que Zéro se détache du mot derrière
+  RUN.forEach((grid, f) => {
+    const ox = f * fw, oy = (TOPM + RUN_BOB[f]) * lh
+    // ombre au sol, plus courte quand il monte
+    g.globalAlpha = 0.2; g.fillStyle = '#000'
+    const shw = RUN_BOB[f] < 0 ? 5.4 : 6.6
+    g.beginPath(); g.ellipse(ox + 10.5 * U, (TOPM + GH - 0.2) * lh, shw * U, lh * 0.24, 0, 0, Math.PI * 2); g.fill()
+    g.globalAlpha = 1
+    // découpe : le corps et une marge au fond de la tuile, pour que Zéro se détache du mot derrière
+    // (les orbites et la bouche restent des creux au fond de la tuile)
     g.fillStyle = L.bg
-    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
-      let near = false
-      for (let j = -1; j <= 1 && !near; j++) for (let i = -1; i <= 1 && !near; i++) near = isBody(at(x + i, y + j))
-      if (near) g.fillRect(ox + x * U, y * U, U, U)
+    zeroBodyPath(g, ox, oy, U, 1, 0.9)
+    g.fill()
+    for (let r = 0; r < GH; r++) for (let q = 0; q < GW; q++) {
+      const k = grid[r][q]
+      if (k && (k.part === 'antenna' || k.part === 'foot')) g.fillRect(ox + (q - 0.6) * U, oy + (r - 0.25) * lh, U * 2.2, lh * 1.5)
     }
-    for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
-      const ch = fr[y][x]
-      if (ch === '.') continue
-      const px = ox + x * U, py = y * U
-      if (ch === 'Q') { g.globalAlpha = 0.22; g.fillStyle = '#000'; g.fillRect(px, py + U * 0.25, U, U * 0.5); g.globalAlpha = 1; continue }
-      const solid = SOLID.includes(ch)
+    for (let r = 0; r < GH; r++) for (let q = 0; q < GW; q++) {
+      const k: Cell = grid[r][q]
+      if (!k) continue
+      const px = ox + q * U, py = oy + r * lh
+      const lum = k.lum ?? 0.5
+      const part = k.part
       switch (L.tech) {
         case 'flat': {
-          // silhouette claire : la pupille devient un creux sombre, sinon l'œil se lit à l'envers
-          g.fillStyle = ch === 'E' && light(L.c1) ? mix(L.bg, '#000000', 0.55) : solid ? L.c1 : L.bg
-          g.fillRect(px, py, U, U)
+          // silhouette pleine ; l'œil est un pavé d'encre au fond de son orbite, la bouche un creux
+          if (part === 'mouth') { g.fillStyle = L.c1; g.fillRect(px, py + lh * 0.6, U + 0.5, lh * 0.18); break }
+          if (part === 'eye') { g.fillStyle = light(L.c1) ? mix(L.c1, '#ffffff', 0.6) : L.c1; g.fillRect(px - U * 0.1, py + lh * 0.05, U * 1.2, lh * 0.9); break }
+          g.fillStyle = L.c1; g.fillRect(px, py, U + 0.5, lh + 0.5)
           break
         }
         case 'outline': {
-          if (ch === 'T') { g.fillStyle = L.c1; g.fillRect(px, py + U * 0.375, U, U * 0.25); break }
-          const edge = !isBody(at(x - 1, y)) || !isBody(at(x + 1, y)) || !isBody(at(x, y - 1)) || !isBody(at(x, y + 1))
-          g.fillStyle = edge || ch === 'W' || ch === 'O' || ch === 'R' ? L.c1 : L.c2
-          if (ch === 'E') g.fillStyle = L.c2
-          g.fillRect(px, py, U, U)
+          // le bord et le visage à l'encre, le ventre dans la seconde couleur
+          g.fillStyle = part === 'body' ? L.c2 : L.c1
+          if (part === 'mouth') { g.fillRect(px, py + lh * 0.55, U + 0.5, lh * 0.22); break }
+          g.fillRect(px, py, U + 0.5, lh + 0.5)
           break
         }
         case 'scan': {
-          const lh = Math.max(2, Math.round(U * 0.42))
-          if (ch === 'T') { g.globalAlpha = 0.6; g.fillStyle = L.c1; g.fillRect(px, py + U - lh, U, lh); g.globalAlpha = 1; break }
-          if (!solid) continue
+          // deux lignes de balayage par case, plus épaisses dans la lumière
           g.fillStyle = L.c1
-          // deux lignes par pixel du sprite, la seconde plus fine : le balayage reste lisible à petite taille
-          g.fillRect(px, py, U, lh)
-          if (U >= 8 && INK[ch] > 0.7) g.fillRect(px, py + h2 + 1, U, Math.max(1, lh - 2))
+          if (part === 'mouth') { g.fillRect(px, py + lh * 0.6, U + 0.5, Math.max(1, lh * 0.16)); break }
+          const t = Math.max(1, lh * (0.14 + 0.24 * (part === 'eye' ? 1 : lum)))
+          g.fillRect(px, py + lh * 0.1, U + 0.5, t)
+          g.fillRect(px, py + lh * 0.56, U + 0.5, t)
           break
         }
         case 'dots': {
-          const k = ch === 'T' ? 0.45 : solid ? INK[ch] : 0
-          if (k <= 0) continue
+          // trame de points : deux points par case (une case est haute), la taille suit la lumière
           g.fillStyle = L.c1
-          const sub = U >= 8 ? 2 : 1, s = U / sub
-          for (let j = 0; j < sub; j++) for (let i = 0; i < sub; i++) {
-            if (ch === 'T' && j === 0) continue
-            g.beginPath(); g.arc(px + s * (i + 0.5), py + s * (j + 0.5), (s / 2) * Math.sqrt(k) * 0.98, 0, Math.PI * 2); g.fill()
-          }
+          if (part === 'mouth') { g.beginPath(); g.arc(px + U / 2, py + lh * 0.62, U * 0.24, 0, Math.PI * 2); g.fill(); break }
+          const kk = part === 'eye' ? 1 : part === 'edge' ? 0.85 : 0.3 + lum * 0.65
+          for (const j of [0.27, 0.73]) { g.beginPath(); g.arc(px + U / 2, py + lh * j, (U / 2) * Math.sqrt(kk) * 1.02, 0, Math.PI * 2); g.fill() }
           break
         }
         case 'dither': {
-          if (ch === 'T') { g.fillStyle = L.c2; g.fillRect(px, py + h2, U, h2); break }
-          // lumière venue d'en haut : le tramage dessine le volume
-          const lum = (LUM[ch] ?? 0.5) + (0.5 - y / GH) * 0.3
-          for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
-            const t = BAYER2[((y * 2 + j) % 2) * 2 + ((x * 2 + i) % 2)]
-            g.fillStyle = ch === 'W' ? L.bg : lum > t ? L.c2 : L.c1
-            g.fillRect(px + i * h2, py + j * h2, h2, h2)
+          // tramage de Bayer 2 × 3 sous-cases : la lumière dessine le volume
+          if (part === 'mouth') { g.fillStyle = L.c1; g.fillRect(px, py + lh * 0.5, U + 0.5, lh * 0.25); break }
+          const v = part === 'eye' ? 1.2 : part === 'edge' ? 0.12 : lum
+          const sw = U / 2, sh = lh / 3
+          for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) {
+            const t = BAYER2[((r * 3 + j) % 2) * 2 + ((q * 2 + i) % 2)]
+            g.fillStyle = part === 'eye' ? L.c2 : v > t ? L.c2 : L.c1
+            g.fillRect(px + i * sw, py + j * sh, sw + 0.5, sh + 0.5)
           }
           break
         }
         case 'ascii': {
-          if (ch === 'T') { g.fillStyle = L.c2; g.font = font; g.fillText('-', px + h2, py + h2); break }
-          if (!solid) continue
-          // un voile très léger derrière chaque caractère : la silhouette tient, même en lettres fines
-          g.globalAlpha = 0.14; g.fillStyle = L.c1; g.fillRect(px, py, U, U); g.globalAlpha = 1
-          g.font = font
-          g.fillStyle = ch === 'A' ? L.c2 : L.c1
-          g.fillText(ch === 'E' ? 'O' : seq[(x + y * 5 + f * 3) % seq.length], px + h2, py + h2)
+          // les lettres de l'outil font la matière ; le bord, les yeux et la bouche gardent les caractères de Zéro
+          g.font = `${(part === 'eye' ? fs * 1.5 : fs).toFixed(1)}px ${MONO}`
+          g.fillStyle = part === 'antenna' ? L.c2 : part === 'body' ? mix(L.c1, L.bg, 0.3 - lum * 0.3) : L.c1
+          const ch = part === 'body' ? seq[(q + r * 5) % seq.length] : k.ch
+          g.fillText(ch, px + U / 2, py + lh / 2 + (part === 'eye' ? lh * 0.25 : 0))
           break
         }
         case 'glyph': {
-          if (ch === 'E' || ch === 'O') continue
-          const lum = LUM[ch] ?? 0.5
-          const own = L.c1 === '#ff2bd6' // la tuile « palette d'origine »
-          const col = own ? ZPAL[ch] ?? L.c1 : ch === 'W' ? '#ffffff' : mix(L.c1, L.c2, y / GH)
-          if (ch !== 'T') { g.globalAlpha = 0.2; g.fillStyle = col; g.fillRect(px, py, U, U); g.globalAlpha = 1 }
-          g.font = font
-          g.fillStyle = col
-          const r = ch === 'T' ? '-' : ch === 'W' ? '@' : RAMP[Math.min(RAMP.length - 1, 4 + Math.floor(lum * (RAMP.length - 4)))]
-          g.fillText(r, px + h2, py + h2)
+          // le vrai Zéro en caractères : sa palette d'origine, ou recoloré entre les deux encres de la tuile
+          g.font = `${(part === 'eye' ? fs * 1.5 : fs).toFixed(1)}px ${MONO}`
+          const own = L.c1 === '#ff2bd6'
+          g.fillStyle = own || part === 'eye' ? k.col : mix(L.c1, L.c2, Math.min(1, lum))
+          g.fillText(k.ch, px + U / 2, py + lh / 2 + (part === 'eye' ? lh * 0.25 : 0))
           break
         }
       }
@@ -303,21 +233,33 @@ function wordLayer(L: Look, name: string, w: number, h: number, top: number, bot
       }
       break
     }
-    case 'ascii':
-    case 'glyph': {
-      const cw = L.tech === 'ascii' ? cell(12, 5) : cell(11, 5), chh = Math.round(cw * (L.tech === 'ascii' ? 1.25 : 1.4))
-      g.font = `${Math.round(cw * 1.3)}px ${MONO}`
+    case 'ascii': {
+      // lettres faites de lettres : la silhouette du mot est pleine (c'est elle qui se lit de loin), chaque case
+      // y est percée du caractère suivant du nom, dans la couleur du fond (le détail qui se lit de près)
+      const cw = cell(13, 4), chh = Math.round(cw * 1.25)
+      g.font = `${Math.round(cw * 1.32)}px ${MONO}`
+      const on = (x: number, y: number) => cov(sharp, x, y) > 0.42
+      const edgeC = mix(L.word, L.bg, 0.3)
       let n = 0
       for (let y = chh / 2; y < h; y += chh) for (let x = cw / 2; x < w; x += cw) {
+        if (!on(x, y)) continue
+        const inner = on(x - cw, y) && on(x + cw, y) && on(x, y - chh) && on(x, y + chh)
+        g.fillStyle = inner ? L.word : edgeC
+        g.fillRect(Math.round(x - cw / 2), Math.round(y - chh / 2), Math.ceil(cw), Math.ceil(chh))
+        g.fillStyle = L.bg
+        g.fillText(seq[n++ % seq.length], x, y + chh * 0.04)
+      }
+      break
+    }
+    case 'glyph': {
+      const cw = cell(11, 5), chh = Math.round(cw * 1.4)
+      g.font = `${Math.round(cw * 1.3)}px ${MONO}`
+      for (let y = chh / 2; y < h; y += chh) for (let x = cw / 2; x < w; x += cw) {
         if (cov(sharp, x, y) <= 0.45) continue
-        const col = L.tech === 'glyph' ? mix(L.word, L.c2, x / w) : L.word
+        const col = mix(L.word, L.c2, x / w)
         g.fillStyle = col
-        // un aplat sous les caractères : la forme de la lettre tient, les caractères font la matière
-        g.globalAlpha = L.tech === 'ascii' ? 0.62 : 0.5; g.fillRect(x - cw / 2, y - chh / 2, cw, chh); g.globalAlpha = 1
-        g.fillStyle = mix(L.word.startsWith('#') ? L.word : '#ffffff', '#ffffff', 0.45)
-        if (L.tech === 'glyph') g.fillStyle = col
-        const r = L.tech === 'glyph' ? RAMP[Math.min(RAMP.length - 1, 5 + Math.floor(cov(soft, x, y) * (RAMP.length - 5)))] : seq[n++ % seq.length]
-        g.fillText(r, x, y)
+        g.globalAlpha = 0.5; g.fillRect(x - cw / 2, y - chh / 2, cw, chh); g.globalAlpha = 1
+        g.fillText(RAMP[Math.min(RAMP.length - 1, 5 + Math.floor(cov(soft, x, y) * (RAMP.length - 5)))], x, y)
       }
       break
     }
@@ -374,11 +316,12 @@ export function initToolbox(root: HTMLElement) {
       // Zéro court au-dessus de l'étiquette, jamais dessus
       const label = (li.firstElementChild as HTMLElement)
       const free = (label.offsetTop - 6) * dpr
-      // comme le coureur de la référence : environ 35 % de la hauteur de la tuile, dans la moitié basse
-      const U = Math.max(2, Math.min(Math.round((h * 0.37) / FIG), Math.floor((free * 0.64) / FIG)))
-      const zy = Math.round(free - GH * U)
+      // comme le coureur de la référence : environ 40 % de la hauteur de la tuile, posé sur l'étiquette
+      const SH = (GH + TOPM) * ZERO_LH
+      const U = Math.max(2, Math.floor(Math.min((h * 0.42) / SH, (free * 0.8) / SH)))
+      const zy = Math.round(free - SH * U)
       // le mot occupe le haut de la tuile et descend un peu derrière Zéro : on le reconnaît toujours
-      const wTop = Math.round(h * 0.08), wBot = Math.round(Math.max(h * 0.5, zy + (GH - FIG + 6) * U))
+      const wTop = Math.round(h * 0.08), wBot = Math.round(Math.max(h * 0.5, zy + SH * U * 0.4))
       return { x: x0, y: y0, w, h, look: L, word: wordLayer(L, TOOLS[i].name, w, h, wTop, wBot), strip: stairsStrip(L, w, h, i * 1.37), sheet: zeroSheet(L, TOOLS[i].name, U), U, zy }
     })
     ready = true
@@ -388,7 +331,7 @@ export function initToolbox(root: HTMLElement) {
   const CROSS = 3.6 // secondes pour traverser une tuile
   function draw(now: number) {
     const t = reduced ? 0 : now / 1000
-    const f = reduced ? 1 : Math.floor(t * 12) % NF
+    const f = reduced ? 1 : Math.floor(t * 10) % NF
     const xf = reduced ? 0.5 : (t / CROSS) % 1
     for (let i = 0; i < tiles.length; i++) {
       const T = tiles[i], L = T.look
@@ -399,8 +342,8 @@ export function initToolbox(root: HTMLElement) {
       const off = reduced ? 0 : Math.floor((t * T.w * 0.09) % sw)
       for (let sx = -off; sx < T.w; sx += sw) g.drawImage(T.strip, T.x + sx, T.y)
       g.drawImage(T.word, T.x, T.y)
-      const zw = GW * T.U
-      // même position relative dans toutes les tuiles, calée sur la grille de pixels du sprite
+      const zw = Math.ceil(GW * T.U)
+      // même position relative dans toutes les tuiles, calée sur la grille des cases
       let zx = Math.floor((xf * T.w - (reduced ? zw / 2 : 0)) / T.U) * T.U
       if (reduced) zx = Math.round((T.w - zw) / 2)
       g.drawImage(T.sheet, f * zw, 0, zw, T.sheet.height, T.x + zx, T.y + T.zy, zw, T.sheet.height)

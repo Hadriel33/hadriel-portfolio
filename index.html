@@ -28,21 +28,19 @@
     <section id="stage" class="stage" aria-label="La base de données : l'objet, la plongée, les projets">
       <div class="stick">
         <div id="gl" class="gl" aria-hidden="true"></div>
-        <div id="hud" class="hud" aria-hidden="true"></div>
         <canvas id="goo-under" class="goo-under" aria-hidden="true"></canvas>
 
         <div class="act a-hero" id="a-hero">
           <h1 class="title" aria-label="Hadriel Dié"><span class="w">Hadriel</span><span class="w">Dié</span></h1>
           <p class="role">Data · UX/UI · Tech · Marketing · IA</p>
-          <dl class="spec" aria-label="Fiche de l’objet">
-            <div class="spec-h"><dt>HD-26</dt><dd>objet en 7 couches</dd></div>
-            <div><dt>Matière</dt><dd>0 et 1</dd></div>
-            <div><dt>Origine</dt><dd>Bordeaux</dd></div>
-            <div><dt>Statut</dt><dd class="live">M2 · en alternance</dd></div>
+          <dl class="spec" aria-label="En ce moment">
+            <div><dt>Poste</dt><dd class="live">Product owner, Rhinov</dd></div>
+            <div><dt>Études</dt><dd>M2 Data Marketing, ESD</dd></div>
+            <div><dt>Ville</dt><dd>Bordeaux</dd></div>
           </dl>
           <div class="foot">
             <p class="pitch">Du produit au code, de la base de données à l’IA : je fais toute la chaîne, sans sous-traiter.</p>
-            <p class="hint"><span class="k" aria-hidden="true">↓</span> Fais défiler : l’objet se démonte, puis on plonge dans la base.</p>
+            <p class="hint" aria-hidden="true"><span class="k"></span>défiler</p>
           </div>
         </div>
 
@@ -63,9 +61,8 @@
 
     <section id="outils" class="tools" aria-labelledby="h-outils">
       <header class="wrap sec-head tools-head">
-        <p class="eyebrow">Boîte à outils</p>
-        <h2 id="h-outils">Mes outils, en vrai</h2>
-        <p class="lead">Seize outils que j’utilise vraiment, chacun avec le projet où il m’a servi. Zéro les traverse tous en même temps.</p>
+        <h2 id="h-outils">Mes outils, et où ils servent</h2>
+        <p class="lead">Seize outils, chacun avec un projet où je m’en sers. Pas de jauge de niveau : le projet parle pour moi.</p>
       </header>
       <div class="tb">
         <canvas class="tb-cv" aria-hidden="true"></canvas>
@@ -73,21 +70,22 @@
       </div>
     </section>
 
-    <section id="ia" class="ia sec">
+    <section id="ia" class="ia sec" aria-labelledby="h-ia">
       <div class="wrap">
         <header class="sec-head">
-          <p class="eyebrow">Méthode</p>
-          <h2>L’IA, je la cadre, je la teste, je la mesure</h2>
-          <p class="lead">Je construis vite avec l’IA, mais jamais à l’aveugle. Voici la boucle que j’applique sur chaque projet, et un agent qui la suit.</p>
+          <h2 id="h-ia">Comment je fais travailler une IA</h2>
+          <p class="lead">Écho, l’agent que j’ai construit pour Biped, repère les entreprises clientes qui risquent de ne pas revenir et prépare leurs relances. Il propose, un humain valide. Voici sa boucle, en six étapes.</p>
         </header>
-        <div class="ia-grid">
-          <ol class="loop" id="loop"></ol>
+        <div class="ia-stage">
+          <div class="brain" aria-hidden="true"><canvas></canvas></div>
+          <p class="brain-cap" aria-hidden="true">Le cerveau d’Écho <b>·</b> une impulsion par action</p>
           <figure class="run">
             <figcaption><span>Écho au travail, un lundi à 7 h</span><small>rejeu illustratif · codes clients pseudonymisés</small></figcaption>
             <div class="console" id="console" aria-live="off"></div>
           </figure>
         </div>
-        <div class="stackline" id="ai-stack"></div>
+        <ol class="loop" id="loop" aria-label="La boucle, en six étapes"></ol>
+        <div class="stackline" id="ai-stack" aria-label="Outils IA utilisés"></div>
       </div>
     </section>
 

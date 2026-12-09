@@ -1,6 +1,7 @@
 // Le monde : on vole à l'intérieur d'une base de données vivante.
 // Tout ce qui est dessiné est un glyphe (un point qui pioche sa case dans l'atlas de glyphs.ts) :
 //   1. l'objet HD du hero, sept couches de glyphes colorés caractère par caractère, qui montent puis se démontent ;
+//      chaque couche porte son étiquette en glyphes, collée à un coin de la plaque ; à la plongée on traverse les couches ;
 //   2. les tables de la base, de vrais enregistrements (projets, KPI, CV) posés en plans de profondeur ;
 //   3. les liens entre tables, où voyagent des impulsions (comme les influx du cerveau de l'agent Biped) ;
 //   4. le treillis de la matrice de projets : les cellules où les cartes sont posées, avec leur sol.
@@ -12,7 +13,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
-import { LAYERS, PROJECTS, CV, MORE, AI_STACK } from './content'
+import { LAYERS, PROJECTS, CV, AI_STACK } from './content'
 import { DOSSIERS } from './dossiers'
 import { glyphAtlas, gi, rampIndex, FONT_D, FONT_M, RAMP } from './glyphs'
 
@@ -128,6 +129,32 @@ void main(){
   gl_FragColor = vec4(vCol * m, 1.);
 }`
 
+// Étiquettes des couches : de vrais caractères posés sur un coin de la plaque (position 3D), mais écrits à plat face à
+// l'écran (décalage en pixels après la projection). Sur une plaque tournée, des glyphes posés dans son plan se
+// chevaucheraient ; ici le texte reste droit et net, à la manière de l'interface d'Ansenjeo.
+const LABEL_V = /* glsl */ `
+attribute float aGlyph; attribute vec3 aCol; attribute vec2 aOff; attribute float aSize;
+uniform float uEm, uAlpha; uniform vec2 uRes;
+varying vec3 vCol; varying float vGlyph;
+void main(){
+  vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+  float em = uEm * aSize;
+  clip.xy += aOff * em * 2. / uRes * clip.w;
+  gl_Position = clip;
+  gl_PointSize = em / .78;
+  vCol = aCol * uAlpha;
+  vGlyph = aGlyph;
+}`
+const LABEL_F = /* glsl */ `
+uniform sampler2D uAtlas;
+varying vec3 vCol; varying float vGlyph;
+void main(){
+  vec2 cell = vec2(mod(vGlyph, 16.), floor(vGlyph / 16.));
+  float g = texture2D(uAtlas, (cell + gl_PointCoord) / vec2(16., 8.)).r;
+  if (g < .04) discard;
+  gl_FragColor = vec4(vCol * g, 1.);
+}`
+
 // halo doux derrière l'objet et flaque de lumière au sol de la matrice
 const HALO_V = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`
 const HALO_F = `uniform vec3 uCol; uniform float uK; varying vec2 vUv;
@@ -145,7 +172,6 @@ export type WorldState = {
 export type WorldAPI = {
   set: (s: Partial<WorldState>) => void
   layout: (spacingPx: number, floorPx: number, rowPx: number) => void
-  layerScreen: (i: number) => { x: number; y: number }
   pause: (b: boolean) => void
   /** impulsion de données depuis un point de l'écran (px) */
   pulse: (x: number, y: number) => void
@@ -173,7 +199,6 @@ function tables(): Table[] {
   }
   out.push({ name: 'cv.experience', rows: [['quand', 'quoi', 'ou'], ...CV.work.map((w) => [w.when, w.what, w.where])] })
   out.push({ name: 'cv.competences', rows: [['domaine', 'outils'], ...CV.skills.map((s) => [s.k, s.v])] })
-  out.push({ name: 'travaux', rows: [['titre', 'tag'], ...MORE.map((m) => [m.title, m.tag])] })
   out.push({ name: 'ia.stack', rows: [['outil'], ...AI_STACK.map((s) => [s])] })
   return out
 }
@@ -280,6 +305,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
     uniforms: { ...shared, uAlpha: { value: 1 }, uFogNear: { value: fogNear }, uFogFar: { value: fogFar }, uRise: { value: rise } },
   })
 
+  const narrowAtBoot = innerWidth < 700
   // ---------- 1. l'objet HD ----------
   const charm = new THREE.Group()
   scene.add(charm)
@@ -328,6 +354,53 @@ export function initWorld(host: HTMLElement): WorldAPI {
     charm.add(grp)
     layerGroups.push(grp)
   })
+  // étiquettes : une par couche de compétence (la face porte déjà « HD »). Une sur deux en haut, une sur deux en bas :
+  // les coins voisins sont proches à l'écran, l'alternance laisse à chaque étiquette la place de son détail.
+  const SHORT: Record<string, string> = { data: 'Écho · AUC 0,84', ux: 'Concepteur Designer UI', tech: 'Next.js · Supabase', marketing: 'M2 Data Marketing', sport: 'padelsnipe.com', gaming: 'Padel Snipe Smash' }
+  const lum = (c: THREE.Color) => 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
+  const labelMats: THREE.ShaderMaterial[] = []
+  const labelRes = { value: new THREE.Vector2(1, 1) }, labelEm = { value: 11 }
+  LAYERS.forEach((L, li) => {
+    if (li === 0) return
+    const buf = { pos: [] as number[], glyph: [] as number[], col: [] as number[], off: [] as number[], size: [] as number[] }
+    // téléphone : pas de place au-dessus (le titre) ni à droite ; toutes en bas, sur deux rangs, le texte à gauche du coin
+    const top = !narrowAtBoot && li % 2 === 1
+    const deep = narrowAtBoot && li % 2 === 0
+    // le coin droit de la plaque, en haut ou en bas
+    const ax = OW / 2 - 0.04, ay = top ? OH / 2 - 0.04 : -OH / 2 + 0.04
+    // la couleur du motif de la plaque, éclaircie jusqu'à être lisible sur la nuit
+    const c = new THREE.Color(L.accent)
+    while (lum(c) < 0.5) c.lerp(cWhite, 0.12)
+    const dim = new THREE.Color('#9b97ab')
+    const add = (ch: string, x: number, y: number, col: THREE.Color, k: number, size: number) => {
+      if (ch === ' ') return
+      buf.pos.push(ax, ay, 0); buf.glyph.push(gi(ch)); buf.col.push(col.r * k, col.g * k, col.b * k); buf.off.push(x / size, y / size); buf.size.push(size)
+    }
+    const dir = top ? 1 : -1
+    // repère de coin, puis un trait fin qui monte (ou descend) jusqu'au texte
+    add('+', 0, 0, c, 0.9, 1)
+    for (let k = 1; k <= (deep ? 6 : 3); k++) add('|', 0, dir * k * 0.62, c, 0.42, 1)
+    const name = L.label.replace(' / ', '/')
+    // le nom d'abord, le détail dessous, en haut comme en bas
+    const yName = top ? 3.95 : deep ? -4.6 : -2.7, yStat = top ? 2.85 : -3.85
+    const x0 = narrowAtBoot ? -0.6 - name.length * 0.636 : 0.9
+    ;[...name].forEach((ch, i) => add(ch, x0 + i * 0.636, yName, c, 0.95, 1))
+    const st = SHORT[L.id]
+    if (st && !narrowAtBoot) [...st].forEach((ch, i) => add(ch, 0.9 + i * 0.636 * 0.82, yStat, dim, 0.85, 0.82))
+    const g2 = new THREE.BufferGeometry()
+    g2.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3))
+    g2.setAttribute('aGlyph', new THREE.Float32BufferAttribute(buf.glyph, 1))
+    g2.setAttribute('aCol', new THREE.Float32BufferAttribute(buf.col, 3))
+    g2.setAttribute('aOff', new THREE.Float32BufferAttribute(buf.off, 2))
+    g2.setAttribute('aSize', new THREE.Float32BufferAttribute(buf.size, 1))
+    const m = new THREE.ShaderMaterial({ vertexShader: LABEL_V, fragmentShader: LABEL_F, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+      uniforms: { uAtlas: atlas, uEm: labelEm, uRes: labelRes, uAlpha: { value: 0 } } })
+    labelMats[li] = m
+    const pts = new THREE.Points(g2, m)
+    pts.frustumCulled = false
+    pts.renderOrder = 5
+    layerGroups[li].add(pts)
+  })
   // particules qui montent autour de l'objet
   const partHero = (() => {
     const buf = new GlyphBuf()
@@ -357,7 +430,6 @@ export function initWorld(host: HTMLElement): WorldAPI {
   const cDim = new THREE.Color('#5d5878'), cHead = new THREE.Color('#efe6d2'), cName = new THREE.Color('#ff2bd6'), cVal = new THREE.Color('#6edaff'), cLime = new THREE.Color('#d9ef3a')
   const anchors: THREE.Vector3[] = []
   let rowId = 1000
-  const narrowAtBoot = innerWidth < 700
   const NT = narrowAtBoot ? 110 : 190
   for (let n = 0; n < NT; n++) {
     let x = 0, y = 0, z = 0, ok = false
@@ -520,6 +592,9 @@ export function initWorld(host: HTMLElement): WorldAPI {
     composer.setSize(w, h)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
+    const pr = renderer.getPixelRatio()
+    labelRes.value.set(w * pr, h * pr)
+    labelEm.value = (w < 700 ? 10 : 12) * pr
   }
   new ResizeObserver(resize).observe(host)
   resize()
@@ -539,7 +614,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
   let paused = false, visible = true
   new IntersectionObserver(([en]) => (visible = en.isIntersecting)).observe(host)
   const clock = new THREE.Clock()
-  const look = new THREE.Vector3(), up = new THREE.Vector3(), v = new THREE.Vector3()
+  const look = new THREE.Vector3(), up = new THREE.Vector3()
   const t0 = performance.now()
 
   function frame() {
@@ -560,25 +635,33 @@ export function initWorld(host: HTMLElement): WorldAPI {
     // --- objet : monte à l'ouverture (couche par couche), se démonte au scroll, sort par le haut ---
     const since = (performance.now() - t0) / 1000
     const open = sss(S.open), leave = sss(S.leave)
-    const lay = narrow ? 0 : 1.35
-    charm.position.set(lay, (narrow ? 0.35 : 0) + leave * 5.5 + (reduced ? 0 : Math.sin(t * 0.8) * 0.05), 0)
-    charm.rotation.y = -0.32 - open * 0.62 + mouse.x * 0.28 + (reduced ? 0 : Math.sin(t * 0.35) * 0.08)
-    charm.rotation.x = 0.06 + open * 0.2 + mouse.y * 0.12
-    const scale = (narrow ? 0.78 : 1) * (1 - open * 0.08)
+    // À la sortie, l'objet ne s'en va plus par le haut : il pivote face à nous, se centre et ses couches s'écartent
+    // en profondeur. La caméra plonge à travers, plaque après plaque : on passe entre les caractères.
+    const lay = (narrow ? 0 : 1.35) * (1 - leave)
+    charm.position.set(lay, (narrow ? 0.35 : 0) * (1 - leave) + (reduced ? 0 : Math.sin(t * 0.8) * 0.05 * (1 - leave)), 0)
+    const rest = 1 - leave
+    charm.rotation.y = (-0.32 - open * 0.62 + mouse.x * 0.28 + (reduced ? 0 : Math.sin(t * 0.35) * 0.08)) * rest
+    charm.rotation.x = (0.06 + open * 0.2 + mouse.y * 0.12) * rest
+    const scale = (narrow ? 0.78 : 1) * (1 - open * 0.08) * (1 + leave * 0.25)
     charm.scale.setScalar(scale)
-    const gap = narrow ? 0.26 : 0.34
+    const gap = (narrow ? 0.26 : 0.34) + leave * 0.9
     layerGroups.forEach((g, i) => {
       const c = i - (layerGroups.length - 1) / 2
       // montée d'intro : chaque couche arrive du bas, décalée de 120 ms (l'objet « s'assemble »)
       const k = reduced ? 1 : sss((since - 1.0 - (layerGroups.length - 1 - i) * 0.12) / 1.1)
-      g.position.set(c * open * 0.12, -c * open * 0.13 - (1 - k) * 4.5, g.userData.z0 - c * open * gap * 2)
+      g.position.set(c * open * 0.12 * rest, -c * open * 0.13 * rest - (1 - k) * 4.5, g.userData.z0 - c * open * gap * 2)
     })
     // Fermé, on ne voit que la face : les couches du dessous restent voilées (sinon sept plaques empilées
-    // s'additionnent en une tache blanche). Elles s'allument une à une quand l'objet se démonte.
-    const show = (1 - leave) * (reduced ? 1 : sss((since - 0.9) / 0.8))
+    // s'additionnent en une tache blanche). Elles s'allument une à une quand l'objet se démonte. Une fois la caméra
+    // passée au travers, on les éteint (elles sont derrière nous).
+    const passed = 1 - sss((S.dive - 0.3) / 0.2)
+    const show = passed * (reduced ? 1 : sss((since - 0.9) / 0.8))
     objMats.forEach((m, i) => { m.uniforms.uAlpha.value = show * (i === 0 ? 1 : 0.12 + 0.88 * sss(open * 1.4 - i * 0.05)) })
+    // étiquettes : elles arrivent une à une quand l'objet est démonté, et partent dès qu'on plonge
+    const lk = clamp(1 - leave * 3)
+    labelMats.forEach((m, i) => { if (m) m.uniforms.uAlpha.value = (reduced ? 1 : sss((since - 1.6) / 0.6)) * sss((open - 0.45 - i * 0.05) / 0.3) * lk })
     partHero.p.position.copy(charm.position)
-    partHero.m.uniforms.uAlpha.value = (1 - leave) * (0.35 + open * 0.65)
+    partHero.m.uniforms.uAlpha.value = passed * (1 - leave * 0.6) * (0.35 + open * 0.65)
     halo.position.set(charm.position.x, charm.position.y, -1.4)
     haloMat.uniforms.uK.value = 0.07 * (1 - leave) * (0.6 + 0.4 * open)
 
@@ -626,12 +709,5 @@ export function initWorld(host: HTMLElement): WorldAPI {
     layout: (sp, fl, rw) => { spacingPx = sp; floorPx = fl; rowPx = rw },
     pause: (b) => { paused = b },
     pulse: (x, y) => { if (!reduced) shared.uClick.value.set((x / w) * 2 - 1, 1 - (y / h) * 2, shared.uTime.value) },
-    layerScreen: (i) => {
-      const g = layerGroups[i]
-      v.set(OW * 0.46, OH * 0.4, 0)
-      g.localToWorld(v)
-      v.project(camera)
-      return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h }
-    },
   }
 }
