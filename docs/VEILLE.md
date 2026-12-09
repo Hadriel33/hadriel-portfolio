@@ -25,3 +25,16 @@ Ce qu'on a cherché, ce qu'on en a retenu, et où c'est appliqué sur le site.
 - [Utsubo : meilleurs sites three.js 2026](https://www.utsubo.com/blog/best-threejs-websites-2026), [Awwwards three.js](https://www.awwwards.com/websites/three-js/), [Awwwards : typo au scroll](https://www.awwwards.com/inspiration/scroll-typography-effect).
 - Constat : le curseur personnalisé est devenu la norme ; les meilleurs sites ont une seule idée de mouvement, tenue partout ; les transitions entre sections comptent plus que les sections elles-mêmes.
 - Appliqué : curseur en glyphes (`src/cursor.ts`), voyage unique monter, droite, plonger, transitions en 4 temps.
+
+## Références envoyées par Hadriel le 9 déc. 2026
+Vidéos téléchargées et lues image par image (pas seulement la vignette).
+
+| Référence | Ce qu'on y voit | Ce qu'on garde |
+|---|---|---|
+| Athrix (X, « race gonna not stop »), celle qu'Hadriel veut reprendre | Une grille de tuiles d'outils IA, une couleur franche par tuile, chacune rendue avec une technique de glyphes différente (texte ASCII, points, trames, contour, aplat pixelisé). Un guépard en pixels court à travers toutes les tuiles en même temps. | La section « Boîte à outils » : un outil réel par tuile, une technique par tuile, **Zéro** qui court en synchronie (le guépard est la création d'un autre). Pas de logos de marque (le nom en typographie), pas de compteur « 02 / 18 ». |
+| Athrix (X, « This december no ai ») | Des affiches de marques fictives, chaque visuel en points, caractères ou lignes, sur une couleur de marque. | Les affiches en glyphes (`src/posters.ts`) pour les projets sans capture : Rhinov, MaCoque. |
+| sucodee, Minnow (metalforge.xyz) | Un aquarium en points sous le titre, des poissons qu'on nourrit au clic, un petit compteur en bas. | Les glyphes de l'accueil qui réagissent au curseur, avec retenue. |
+| Kites Motion, carte holographique de sucodee | Une carte qui s'incline au pointeur, avec une feuille irisée et des matières au choix (argent, soie, aurore, diamant, paillettes). | Une matière par projet sur les cartes de la matrice, jamais sur le texte. Le prompt de Kites Motion est réservé aux membres : non lu, on construit le nôtre. |
+| Bruno (X, 6 sites pour designer avec l'IA) | recordmee.com, motionsites.ai, studio.motionsites.ai, godly.website, land-book.com, fontinlogo.com. Vidéo : statues en nuages de points, typo géante, maquettes produits en 3D. | Sources de veille à consulter. Confirme la tendance « objet en nuage de points » déjà présente avec l'objet HD. |
+
+Génération d'images : la clé API Gemini d'Hadriel est enregistrée sur l'environnement, mais l'offre gratuite de l'API n'autorise aucune image (quota 0, testé le 9 déc.). Les affiches sont donc dessinées en code ; une image déposée dans `public/sources/` les remplacera.
