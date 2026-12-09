@@ -11,6 +11,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@fontsource-variable/anybody": "^5.3.1",
     "@fontsource-variable/mona-sans": "^5.3.1",
     "@fontsource/departure-mono": "^5.2.2",
     "gsap": "^3.12.7",

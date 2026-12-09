@@ -251,7 +251,7 @@ function layerCanvas(i: number): ImageData {
   const ring = (r: number, col: string, lw: number, x = 60, y = 88) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke() }
   if (L.id === 'face') {
     g.fillStyle = '#efe6d2'; g.textAlign = 'center'; g.textBaseline = 'middle'
-    g.font = `900 66px ${FONT_D}`
+    g.font = `italic 900 66px ${FONT_D}`
     g.fillText('H', 60, 56); g.fillText('D', 60, 122)
     g.fillRect(28, 88, 64, 4)
     g.font = `400 11px ${FONT_M}`; g.fillText('HD-26 · 0/1', 60, 160)

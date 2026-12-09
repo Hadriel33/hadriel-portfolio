@@ -47,7 +47,7 @@ export function playerStats(): Stats {
 }
 
 const MONO = '"Departure Mono", ui-monospace, monospace'
-const DISPLAY = '"Mona Sans Variable", "Arial Narrow", sans-serif'
+const DISPLAY = '"Anybody Variable", "Arial Narrow", sans-serif'
 export const CARD_W = 320, CARD_H = 448
 
 /** Dessine le visage de la carte, en unités CSS (le contexte est déjà mis à l'échelle). */
@@ -72,7 +72,7 @@ function drawCard(g: CanvasRenderingContext2D, st: Stats) {
   g.strokeStyle = 'rgba(242,239,232,.55)'; g.beginPath(); g.moveTo(9, P + 20.5); g.lineTo(W - 9, P + 20.5); g.stroke()
   // nom et rôle
   g.fillStyle = '#f2efe8'
-  g.font = `850 expanded 28px ${DISPLAY}`
+  g.font = `italic 900 28px ${DISPLAY}`
   g.fillText(PERSON.name, P + 4, P + 34)
   g.font = `11px ${MONO}`; g.fillStyle = '#c9c5d3'
   g.fillText('Produit · Data · UX/UI · Tech · IA', P + 4, P + 68)
@@ -151,7 +151,7 @@ export function initPlayerCard(root: HTMLElement, button: HTMLButtonElement) {
     g.setTransform(k, 0, 0, k, 0, 0)
     drawCard(g, st)
   }
-  Promise.all([document.fonts.load(`850 expanded 28px ${DISPLAY}`), document.fonts.load(`11px ${MONO}`)]).catch(() => null).then(() => { ready = true; paint() })
+  Promise.all([document.fonts.load(`italic 900 28px ${DISPLAY}`), document.fonts.load(`11px ${MONO}`)]).catch(() => null).then(() => { ready = true; paint() })
   new ResizeObserver(paint).observe(card)
 
   // inclinaison et reflet au pointeur (souris seulement, hors mouvement réduit)

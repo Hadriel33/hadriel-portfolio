@@ -47,7 +47,7 @@ const RAMP = ' .:-=+*#%@'
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
 const BAYER2 = [0.125, 0.625, 0.875, 0.375]
 const MONO = '"Departure Mono", ui-monospace, monospace'
-const DISPLAY = '"Mona Sans Variable", "Arial Narrow", sans-serif'
+const DISPLAY = '"Anybody Variable", "Arial Narrow", sans-serif'
 
 const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c }
 const ctx2 = (c: HTMLCanvasElement, read = false) => c.getContext('2d', read ? { willReadFrequently: true } : undefined)!
@@ -165,7 +165,7 @@ function wordLayer(L: Look, name: string, w: number, h: number, top: number, bot
   const stretch = longest <= 6 ? 'expanded' : 'normal'
   const band = bottom - top
   let fs = band / (lines.length > 1 ? 1.85 : 1.05)
-  const setF = () => { mg.font = `850 ${stretch} ${fs.toFixed(1)}px ${DISPLAY}` }
+  const setF = () => { mg.font = `italic 900 ${stretch} ${fs.toFixed(1)}px ${DISPLAY}` }
   setF()
   const widest = () => Math.max(...lines.map((l) => mg.measureText(l).width))
   const fit = w * 0.88
@@ -366,7 +366,7 @@ export function initToolbox(root: HTMLElement) {
   let rt = 0
   new ResizeObserver(() => { clearTimeout(rt); rt = window.setTimeout(build, ready ? 120 : 0) }).observe(grid)
   Promise.all([
-    document.fonts.load(`850 expanded 100px ${DISPLAY}`),
+    document.fonts.load(`italic 900 expanded 100px ${DISPLAY}`),
     document.fonts.load(`22px ${MONO}`),
   ]).catch(() => null).then(build)
 }

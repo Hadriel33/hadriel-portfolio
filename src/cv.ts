@@ -4,7 +4,8 @@
 import { CV, PERSON, PROJECTS } from './content'
 import { domain } from './player'
 import { drawRacketStill } from './racket'
-import '@fontsource-variable/mona-sans/wdth.css'
+import '@fontsource-variable/anybody/wdth.css'
+import '@fontsource-variable/anybody/wdth-italic.css'
 import '@fontsource/departure-mono/400.css'
 
 // échappement HTML, et une espace insécable dans les nombres (« 4 000+ » ne se coupe pas)

@@ -11,7 +11,7 @@ const fautes = []
 const faute = (regle, detail) => fautes.push(`[${regle}] ${detail}`)
 
 // 1. Contrôles statiques sur index.html, cv.html et src/
-const fichiers = ['index.html', 'cv.html', ...readdirSync('src').map(f => join('src', f))]
+const fichiers = ['index.html', 'cv.html', ...readdirSync('src').filter(f => /\.(ts|css|html)$/.test(f)).map(f => join('src', f))]
 for (const f of fichiers) {
   const lignes = readFileSync(f, 'utf8').split('\n')
   lignes.forEach((l, i) => {

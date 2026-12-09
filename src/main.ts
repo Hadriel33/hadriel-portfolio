@@ -5,7 +5,8 @@
 // Au clic sur la carte du centre : on entre dans la carte, entre les glyphes de son affiche, et la page projet
 // apparaît à sa couleur (src/matrix.ts).
 import Lenis from 'lenis'
-import '@fontsource-variable/mona-sans/wdth.css'
+import '@fontsource-variable/anybody/wdth.css'
+import '@fontsource-variable/anybody/wdth-italic.css'
 import '@fontsource/departure-mono/400.css'
 import { initIA } from './ia'
 import { DOSSIERS } from './dossiers'

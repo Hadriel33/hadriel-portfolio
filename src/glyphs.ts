@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 
 export const FONT_M = '"Departure Mono", ui-monospace, monospace'
-export const FONT_D = '"Mona Sans Variable", "Arial Narrow", sans-serif'
+export const FONT_D = '"Anybody Variable", "Arial Narrow", sans-serif'
 
 // Les 12 premiers forment la rampe de densité (du vide au bloc), le reste sert à écrire de vrais enregistrements.
 export const RAMP = ' .·:-=+*#%@'

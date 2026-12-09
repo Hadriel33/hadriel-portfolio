@@ -76,7 +76,6 @@ export function projectHTML(id: string) {
   return `<div class="pj-in" style="--bg:${p.bg};--ink:${p.ink};--acc:${p.accent}">
     <div class="pj-bar">
       <button class="pj-close" type="button" aria-label="Retour aux projets (Échap)"><span aria-hidden="true">←</span> <span>Retour<span class="lg"> aux projets</span></span> <kbd>Échap</kbd></button>
-      <p class="pj-path" aria-hidden="true">base <i>/</i> projets <i>/</i> <b>${esc(p.id)}</b></p>
       ${p.link ? `<a class="pj-link" href="${p.link.href}" target="_blank" rel="noopener"><span class="lg">${esc(p.link.label)}</span><span class="sm">Voir le site</span> <span aria-hidden="true">↗</span></a>` : '<span></span>'}
     </div>
     ${hero(p, d)}
