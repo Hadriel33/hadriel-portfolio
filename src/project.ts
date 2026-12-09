@@ -81,8 +81,8 @@ export function projectHTML(id: string) {
     ${hero(p, d)}
     <section class="pj-sec pj-did" aria-labelledby="h-did">
       <header class="pj-sec-h"><h2 id="h-did">Ce que j’ai fait</h2></header>
-      <ul class="did">${p.did.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      <ul class="stack" aria-label="Outils">${p.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+      <ul class="did">${(d.did ?? p.did).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <ul class="stack" aria-label="Outils">${(d.stack ?? p.stack).map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
     </section>
     <section class="pj-sec pj-kpis" aria-label="Chiffres clés">
       <div class="kpis">${d.kpis.map(kpiHTML).join('')}</div>
