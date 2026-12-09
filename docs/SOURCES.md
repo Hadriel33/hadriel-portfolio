@@ -110,8 +110,24 @@ Limites assumées : c'est un comptage d'étiquettes, pas une mesure de niveau. P
 
 ## Fiche CV (`CV` dans `src/content.ts`)
 
-Le statut, les expériences, la formation, les certifications et les intérêts viennent du CV A4 fourni par Hadriel. Deux lignes de compétences ont été ajoutées en v5 pour couvrir les domaines de la fiche, sans rien inventer : « IA » reprend `AI_STEPS` et `AI_STACK` (Claude Code, API Claude, Vercel AI SDK, MCP, n8n, bancs d'évaluation) ; « Sport et gaming » reprend les projets (Padel Snipe, Padel Snipe Smash en WebGL, Village Vivant en Java). Les outils de la ligne « Outils » sont tous déjà cités dans ces lignes. Les légendes de la raquette reprennent les chiffres de `PROJECTS` (Padel Snipe : ~190 comptes ; Smash : 55 000 lignes).
+Le statut, les expériences, la formation, les certifications et les intérêts viennent du CV A4 fourni par Hadriel. Deux lignes de compétences ont été ajoutées en v5 pour couvrir les domaines de la fiche, sans rien inventer : « IA » reprend `AI_SYSTEMS` et `AI_STACK` (Claude Code, API Claude, Vercel AI SDK, MCP, n8n, bancs d'évaluation) ; « Sport et gaming » reprend les projets (Padel Snipe, Padel Snipe Smash en WebGL, Village Vivant en Java). Les outils de la ligne « Outils » sont tous déjà cités dans ces lignes. Les légendes de la raquette reprennent les chiffres de `PROJECTS` (Padel Snipe : ~190 comptes ; Smash : 55 000 lignes) ; la raquette ne reste que dans `cv.html`.
+
+Fiche de personnage de la section `#cv` (`src/cvsheet.ts`, 9 déc. 2026) : les frises de l'onglet Expérience et de l'onglet Formation sont tracées depuis les dates du CV, sans rien ajouter. « auj. » est placé à décembre 2026 ; « · N mois » donne la durée ; une année seule (L1 2021, bac 2019) est un point, pas une durée. Aucun niveau ni jauge : les cases de domaines renvoient au comptage de `src/player.ts` ci-dessus.
+
+## Section IA (`AI_SYSTEMS` dans `src/content.ts`, 9 déc. 2026)
+
+Cinq systèmes, chacun avec ses chiffres et sa source affichée sous la fiche. Rien n'est nouveau : tout est repris de `src/dossiers.ts` ou de l'ancienne section IA.
+
+| Système | Chiffre affiché | Source |
+|---|---|---|
+| Valider (Écho, Biped) | 9 outils de l'agent ; 31 outils du connecteur Claude ; aucun envoi sans validation ; données pseudonymisées | `dossiers.ts` (Écho, onglet IA), `ia-week-biped/docs/CHIFFRES.md` (03/12/2026) |
+| Mesurer (Écho, Post-it campus) | Écho 93 % (28 cas sur 30) sur le jeu de test séparé, v12 à 77 %, onze versions passées ; tri « Pour moi » 97 % contre 73 % par mots-clés ; modération 94 % | `dossiers.ts` (Écho et Post-it campus, onglets IA) ; deck Post-it campus. Le 98 % du jeu de mise au point n'est jamais affiché |
+| Automatiser (Nexta) | 12 Skills (data 6, SEO 3, B2B 3) ; 3 routines ; 20 € par mois sans clé d'API payante ; « le DG » lit le fichier le lundi | `dossiers.ts` (Nexta, chiffres et onglet IA) ; dépôt Nexta (`data/skills.json`, `CLAUDE.md`, README). Aucun chiffre d'affaires |
+| Plafonner (Village Vivant) | Claude Haiku pour les lettres, Claude Sonnet pour la conversation ; plafond 0,50 $ par heure et 3 $ par jour ; aucun appel quand personne n'est connecté ; répliques écrites sans clé | `dossiers.ts` (Village Vivant, onglet IA) ; dépôt simscraft, `LISEZMOI.txt` |
+| Construire (Padel Snipe, ce site) | 2 992 commits ; 1 417 pull requests fermées ; ≈ 10 100 cas de test dans 904 fichiers ; règles écrites et vérificateur pour ce site | `dossiers.ts` (Padel Snipe, « Le code en chiffres », API GitHub du 08/12/2026) ; `docs/QUALITE.md` |
+
+Les schémas en glyphes sont des illustrations du fonctionnement : la jauge de dépense qui se remplit (Village Vivant) et le graphe de commits qui défile (Padel Snipe) ne sont pas des données en direct. Les barres de l'examen d'Écho reprennent les scores par version de `dossiers.ts` ; seules v3.1, v12 et v19 sont étiquetées.
 
 ## Boîte à outils (`TOOLS` dans `src/content.ts`)
 
-Chaque outil et son usage reprennent une mention déjà présente dans `src/content.ts` ou `src/dossiers.ts` (piles des projets, `AI_STEPS`, `AI_STACK`, CV). Aucun chiffre n'y figure.
+Chaque outil et son usage reprennent une mention déjà présente dans `src/content.ts` ou `src/dossiers.ts` (piles des projets, `AI_SYSTEMS`, `AI_STACK`, CV). Aucun chiffre n'y figure.

@@ -1,457 +1,566 @@
-// Section #ia : le cerveau d'Écho, en glyphes.
-// Un nuage de glyphes en forme de cerveau (écorce plissée, poussière intérieure, brouillard de profondeur), six
-// grappes plus denses pour les six étapes de la boucle (AI_STEPS), reliées par des fibres. Pendant que la console
-// rejoue un run d'Écho (AGENT_RUN), chaque ligne envoie une impulsion vers la grappe de son étape.
-// Sobriété : le contexte WebGL n'est créé qu'à l'approche de la section, la boucle de rendu s'arrête hors écran,
-// rien n'est alloué par image (tableaux et uniformes réservés une fois), pas de post-traitement (la lueur vient de
-// halos additifs). Mouvement réduit : une seule image fixe, la console affichée en entier.
-import * as THREE from 'three'
-import { AI_STEPS, AI_STACK, AGENT_RUN } from './content'
-import { glyphAtlas, gi, FONT_M } from './glyphs'
+// Section #ia : comment Hadriel construit et encadre l'IA, en cinq systèmes réels (AI_SYSTEMS, content.ts).
+// À gauche, une fenêtre de jeu collée à l'écran : chaque système y est dessiné en glyphes sur une grille de 44 × 24
+// cases (boîtes en traits, liens, l'humain en double trait citron, l'IA en violet, les outils en cyan). À droite, les
+// fiches défilent ; la plus proche du centre choisit le système affiché.
+// Le défilement pilote l'assemblage : en arrivant sur une fiche, les caractères brouillés se fixent un à un, en
+// partant de l'endroit où lit l'œil ; entre deux fiches, le système se défait avant que le suivant se forme. Le temps
+// ne sert qu'à la vie du système : des impulsions parcourent les liens, l'humain valide, le compteur monte.
+// Sobriété : un seul canvas 2D, une boucle suspendue hors écran, rien n'est alloué par image (grilles construites une
+// fois, glyphes et couleurs pris dans des tables). Lueur : la scène réduite puis agrandie en mode « lighter ».
+// Mouvement réduit : pas de brouillage ni d'impulsions qui courent ; chaque système s'affiche entier, dessiné au
+// défilement seulement.
+import { AI_SYSTEMS, AI_STACK } from './content'
 import { esc } from './charts'
 import './ia.css'
 
 type Opts = { reduced: boolean; typo: (n: Node) => void }
 
-export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
-  const loop = sec.querySelector<HTMLOListElement>('#loop')!
-  const host = sec.querySelector<HTMLElement>('.brain')!
-  const cons = sec.querySelector<HTMLElement>('#console')!
-  loop.innerHTML = AI_STEPS.map((s, i) => `<li style="--k:${i}"><b>${esc(s.k)}</b><p>${esc(s.v)}</p></li>`).join('')
-  sec.querySelector('#ai-stack')!.innerHTML = AI_STACK.map((s) => `<span>${esc(s)}</span>`).join('')
-  const items = [...loop.children] as HTMLElement[]
+const GW = 44, GH = 24, N = GW * GH
+// couleurs : cadre, encre, gris, lien, outil, humain, signal, attente, IA
+const BOX = 0, INK = 1, DIM = 2, LINK = 3, TOOL = 4, HUMAN = 5, HOT = 6, WAIT = 7, AI = 8
+const PAL = ['#b9b5c3', '#f2efe8', '#8d8a99', '#625c78', '#6edaff', '#d9ef3a', '#ff2bd6', '#ffb800', '#a99cf0']
+const NOISE = [...'·:-=+*%#░▒<>/\\|_~^01xo']
+const SINGLE: Record<number, string> = { 1: '│', 2: '│', 3: '│', 4: '─', 8: '─', 12: '─', 10: '┌', 6: '┐', 9: '└', 5: '┘', 11: '├', 7: '┤', 14: '┬', 13: '┴', 15: '┼' }
+const DOUBLE: Record<number, string> = { 3: '║', 12: '═', 10: '╔', 6: '╗', 9: '╚', 5: '╝' }
+const U = 1, D = 2, L = 4, R = 8
 
-  // la console : toutes les lignes existent dès le départ (hauteur stable, texte complet pour les lecteurs d'écran) ;
-  // le rejeu les allume une à une, la réponse de l'agent se tape par-dessus son double invisible
-  // un code client ou un score ne se coupe jamais en fin de ligne
-  const nw = (t: string) => esc(t).replace(/E-\d+|\d+ \/ \d+/g, (m) => `<span class="nw">${m}</span>`)
-  cons.innerHTML = AGENT_RUN.map((L) => L.t === 'ai'
-    ? `<div class="l ai"><span class="ghost">${nw(L.s)}</span><span class="typed" aria-hidden="true"></span></div>`
-    : `<div class="l ${L.t}">${nw(L.s)}</div>`).join('') + '<span class="cur" aria-hidden="true"></span>'
-  typo(cons)
-  const lines = [...cons.querySelectorAll<HTMLElement>('.l')]
+// ------------------------------------------------------------------------------------------------------------
+// Une planche : la grille d'un système, construite une fois
+// ------------------------------------------------------------------------------------------------------------
+type Ev = { k: 'go' | 'lit' | 'txt'; ref: number; t0: number; t1: number; rev?: boolean; c?: number; s?: string; x?: number; y?: number; blink?: boolean }
+class Sheet {
+  ch: string[] = new Array<string>(N).fill('')
+  col = new Uint8Array(N)
+  m = new Uint8Array(N)
+  dm = new Uint8Array(N)
+  lc = new Uint8Array(N)
+  links: Int16Array[] = []
+  boxes: { x: number; y: number; w: number; h: number; c: number; cells: Int16Array }[] = []
+  ev: Ev[] = []
+  T = 8
+  // cellules non vides, rangées par couleur (un seul fillStyle par couleur et par image)
+  byCol: Int16Array[] = []
+  thr = new Float32Array(N)
+  minX = GW; minY = GH; maxX = 0; maxY = 0
+  tick?: (t: number, a: number, pen: Pen) => void
 
-  let brain: Brain | null = null
-  const light = (k: number) => items.forEach((li, i) => li.classList.toggle('on', i === k))
-
-  if (reduced) {
-    lines.forEach((l) => l.classList.add('on'))
-    cons.classList.add('done')
-    items.forEach((li) => li.classList.add('in'))
+  i(x: number, y: number) { return y * GW + x }
+  text(x: number, y: number, s: string, c = INK) {
+    for (let k = 0; k < s.length; k++) if (s[k] !== ' ' && x + k < GW) { const i = this.i(x + k, y); this.ch[i] = s[k]; this.col[i] = c }
   }
-
-  // ---------- le cerveau : créé à l'approche, rendu seulement à l'écran ----------
-  let visible = false
-  new IntersectionObserver(([en]) => {
-    if (en.isIntersecting && !brain) {
-      brain = makeBrain(host, reduced)
-      if (!brain) host.classList.add('off')
-      else brain.run(visible)
+  box(x: number, y: number, w: number, h: number, c = BOX, dbl = false) {
+    const mm = dbl ? this.dm : this.m
+    const cells: number[] = []
+    const put = (cx: number, cy: number, bits: number) => { const i = this.i(cx, cy); mm[i] |= bits; this.lc[i] = c; cells.push(i) }
+    for (let cx = x; cx < x + w; cx++) {
+      const hb = (cx > x ? L : 0) | (cx < x + w - 1 ? R : 0)
+      put(cx, y, hb | (cx === x || cx === x + w - 1 ? D : 0))
+      put(cx, y + h - 1, hb | (cx === x || cx === x + w - 1 ? U : 0))
     }
-  }, { rootMargin: '800px 0px' }).observe(host)
-  new IntersectionObserver(([en]) => {
-    visible = en.isIntersecting
-    brain?.run(visible)
-    if (visible && !reduced && !playing) play()
-  }, { rootMargin: '0px 0px -10% 0px' }).observe(sec.querySelector('.ia-stage')!)
-  new IntersectionObserver(([en], io) => {
-    if (!en.isIntersecting) return
-    loop.classList.add('in'); io.disconnect()
-  }, { threshold: 0.3 }).observe(loop)
-
-  // ---------- le rejeu : il se met en pause hors écran et recommence après un temps ----------
-  let playing = false
-  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
-  const whenVisible = async () => { while (!visible) await wait(250) }
-  async function play() {
-    playing = true
-    for (;;) {
-      lines.forEach((l) => l.classList.remove('on'))
-      cons.classList.remove('done')
-      for (let i = 0; i < AGENT_RUN.length; i++) {
-        await whenVisible()
-        const L = AGENT_RUN[i], el = lines[i]
-        el.classList.add('on')
-        light(L.k)
-        brain?.go(L.k)
-        if (L.t === 'ai') {
-          const ty = el.querySelector<HTMLElement>('.typed')!, txt = el.querySelector<HTMLElement>('.ghost')!.textContent!
-          el.classList.add('typing')
-          for (let j = 1; j <= txt.length; j += 2) { ty.textContent = txt.slice(0, j); await wait(16) }
-          ty.textContent = txt
-          el.classList.remove('typing')
-        }
-        await wait(L.t === 'tool' ? 1000 : L.t === 'wait' ? 1600 : 1300)
+    for (let cy = y + 1; cy < y + h - 1; cy++) { put(x, cy, U | D); put(x + w - 1, cy, U | D) }
+    this.boxes.push({ x, y, w, h, c, cells: Int16Array.from(cells) })
+    return this.boxes.length - 1
+  }
+  /** Lien orthogonal entre des points [x0, y0, x1, y1, ...] ; ses cases, dans l'ordre, servent aux impulsions. */
+  path(pts: number[], c = LINK) {
+    const seq: number[] = []
+    for (let p = 0; p + 3 < pts.length; p += 2) {
+      let x = pts[p], y = pts[p + 1]
+      const x1 = pts[p + 2], y1 = pts[p + 3]
+      const dx = Math.sign(x1 - x), dy = Math.sign(y1 - y)
+      if (!seq.length) seq.push(this.i(x, y))
+      while (x !== x1 || y !== y1) {
+        const a = this.i(x, y)
+        x += dx; y += dy
+        const b = this.i(x, y)
+        this.m[a] |= dx > 0 ? R : dx < 0 ? L : dy > 0 ? D : U
+        this.m[b] |= dx > 0 ? L : dx < 0 ? R : dy > 0 ? U : D
+        if (!this.lc[a]) this.lc[a] = c
+        if (!this.lc[b]) this.lc[b] = c
+        seq.push(b)
       }
-      cons.classList.add('done')
-      // la boucle se referme : de « Livrer » on repart vers « Cadrer »
-      await wait(1400)
-      light(0)
-      brain?.close()
-      await wait(7000)
-      await whenVisible()
     }
+    this.links.push(Int16Array.from(seq))
+    return this.links.length - 1
+  }
+  go(ref: number, t0: number, t1: number, rev = false) { this.ev.push({ k: 'go', ref, t0, t1, rev }) }
+  lit(ref: number, t0: number, t1: number, c: number) { this.ev.push({ k: 'lit', ref, t0, t1, c }) }
+  say(x: number, y: number, s: string, t0: number, t1: number, c: number, blink = false) { this.ev.push({ k: 'txt', ref: 0, x, y, s, t0, t1, c, blink }) }
+
+  /** Fige la planche : glyphes des traits, cases rangées par couleur, seuils d'assemblage, cadre utile. */
+  done(seed: number) {
+    let s = seed
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
+    for (let i = 0; i < N; i++) {
+      if (!this.ch[i] && (this.m[i] || this.dm[i])) {
+        const m = this.m[i], dm = this.dm[i]
+        let g = ''
+        if (!dm) g = SINGLE[m] ?? '┼'
+        else if (!m) g = DOUBLE[dm] ?? '═'
+        else if (dm === 12) g = m & U && m & D ? '╪' : m & D ? '╤' : '╧'
+        else if (dm === 3) g = m & L && m & R ? '╫' : m & L ? '╢' : '╟'
+        else g = DOUBLE[dm] ?? '═'
+        this.ch[i] = g; this.col[i] = this.lc[i] || LINK
+      }
+    }
+    const lists: number[][] = PAL.map(() => [])
+    for (let i = 0; i < N; i++) {
+      if (!this.ch[i]) continue
+      lists[this.col[i]].push(i)
+      const x = i % GW, y = (i / GW) | 0
+      this.minX = Math.min(this.minX, x); this.maxX = Math.max(this.maxX, x)
+      this.minY = Math.min(this.minY, y); this.maxY = Math.max(this.maxY, y)
+      // l'assemblage part du haut à gauche, comme on lit, avec du désordre
+      this.thr[i] = 0.62 * rnd() + 0.38 * ((x / GW) * 0.45 + (y / GH) * 0.55)
+    }
+    this.byCol = lists.map((l) => Int16Array.from(l))
+    return this
   }
 }
 
-// ============================================================================================================
-// Le cerveau
-// ============================================================================================================
-type Brain = { run: (on: boolean) => void; go: (k: number) => void; close: () => void }
+type Pen = {
+  put: (x: number, y: number, s: string, c: number, al?: number) => void
+  w: (a: number) => number
+  pulse: (ref: number, f: number) => void
+  lit: (ref: number, c: number, al: number) => void
+}
 
-const N_STEP = 6
-const RX = 3.3, RY = 2.15, RZ = 2.45 // demi-axes de l'écorce (x : avant-arrière, y : haut, z : gauche-droite)
-const N_IMP = 6 // impulsions simultanées au plus
+// ------------------------------------------------------------------------------------------------------------
+// Les cinq systèmes (coordonnées dans la grille de 44 × 24)
+// ------------------------------------------------------------------------------------------------------------
+function valider() {
+  const S = new Sheet()
+  S.T = 9
+  S.box(1, 0, 15, 4); S.text(3, 1, 'Comptes'); S.text(3, 2, 'clients', DIM)
+  const B = S.box(1, 6, 15, 5, AI); S.text(3, 7, 'Agent Écho'); S.text(3, 8, '9 outils', DIM)
+  const t1 = S.box(25, 1, 19, 3, TOOL); S.text(27, 2, 'score de risque')
+  const t2 = S.box(25, 5, 19, 3, TOOL); S.text(27, 6, 'temps forts')
+  const t3 = S.box(25, 9, 19, 3, TOOL); S.text(27, 10, 'HubSpot')
+  const C = S.box(1, 15, 15, 4); S.text(3, 16, 'Brouillon'); S.text(3, 17, 'de relance', DIM)
+  const G = S.box(19, 14, 14, 6, HUMAN, true); S.text(21, 15, 'Commercial')
+  const E = S.box(36, 15, 8, 4); S.text(38, 16, 'Envoi')
+  const l0 = S.path([8, 3, 8, 6])
+  const l1 = S.path([15, 8, 20, 8, 20, 2, 25, 2])
+  const l2 = S.path([15, 8, 20, 8, 20, 6, 25, 6])
+  const l3 = S.path([15, 8, 20, 8, 20, 10, 25, 10])
+  const l4 = S.path([8, 10, 8, 15])
+  const l5 = S.path([15, 16, 19, 16])
+  const l6 = S.path([32, 16, 36, 16])
+  S.go(l0, 0, 0.8)
+  S.lit(B, 0.8, 4.2, AI)
+  S.go(l1, 0.9, 1.5); S.lit(t1, 1.5, 1.9, TOOL); S.go(l1, 1.9, 2.4, true)
+  S.go(l2, 1.7, 2.3); S.lit(t2, 2.3, 2.7, TOOL); S.go(l2, 2.7, 3.2, true)
+  S.go(l3, 2.5, 3.1); S.lit(t3, 3.1, 3.5, TOOL); S.go(l3, 3.5, 4.0, true)
+  S.go(l4, 4.1, 4.8); S.lit(C, 4.8, 5.4, INK)
+  S.go(l5, 5.0, 5.6)
+  S.say(21, 17, 'à valider', 5.6, 7.3, WAIT, true)
+  S.lit(G, 7.3, 8.2, HUMAN)
+  S.say(21, 17, 'validé', 7.3, 9, HUMAN)
+  S.say(21, 17, 'en attente', 0, 5.6, DIM)
+  S.go(l6, 7.5, 8.2); S.lit(E, 8.2, 8.9, HUMAN)
+  return S.done(11)
+}
 
-const PTS_V = /* glsl */ `
-attribute float aGlyph, aSize, aClu, aEdge, aT, aSeed;
-attribute vec3 aCol;
-uniform float uTime, uPx, uFogN, uFogF, uAct[${N_STEP}];
-uniform vec4 uImp[${N_IMP}];
-uniform vec3 uLime, uHot;
-varying vec3 vCol; varying float vGlyph;
-void main(){
-  vec4 mv = modelViewMatrix * vec4(position, 1.);
-  float depth = -mv.z;
-  vec3 col = aCol;
-  float size = aSize;
-  // grappe : elle s'allume (et vire au citron) quand son étape est active
-  if (aClu > -.5) {
-    float a = 0.;
-    for (int i = 0; i < ${N_STEP}; i++) if (abs(float(i) - aClu) < .5) a = uAct[i];
-    float tw = .75 + .25 * sin(uTime * 2.3 + aSeed * 40.);
-    col = mix(col * tw, uLime * (1.1 + .5 * tw), a * .85);
-    size *= 1. + a * .35;
+const PASSES = [93, 93, 90, 77, 90, 97, 93, 93, 93, 93, 93]
+const VERS = ['3.1', '4', '11', '12', '13', '14', '15', '16', '17', '18', '19']
+function mesurer() {
+  const S = new Sheet()
+  S.T = 6.6
+  S.text(0, 0, 'Écho, jeu de test séparé', DIM)
+  const row = (v: number) => 2 + ((100 - v) / 40) * 12
+  S.text(0, 2, '100 %', DIM); S.text(1, 5, '90 %', DIM); S.text(1, 8, '80 %', DIM); S.text(1, 11, '70 %', DIM)
+  S.path([6, 2, 6, 14, 43, 14])
+  for (let x = 8; x < 40; x += 2) S.text(x, Math.round(row(93)), '┄', LINK)
+  S.text(40, Math.round(row(93)), '93 %', HUMAN)
+  // trois repères seulement : la première version, la régression, la dernière
+  ;[0, 3, 10].forEach((i) => S.text(8 + i * 3 - 1, 15, 'v' + VERS[i], i === 3 ? HOT : DIM))
+  S.text(0, 17, 'Post-it campus', DIM)
+  const bars = [['tri, mots-clés', 73, DIM], ['tri, IA', 97, HUMAN], ['modération', 94, HUMAN]] as const
+  bars.forEach(([k], j) => S.text(0, 19 + j * 2, k, INK))
+  S.done(23)
+  // barres : elles poussent avec l'assemblage ; l'examen passe d'une version à l'autre
+  const BW = 20
+  S.tick = (t, a, pen) => {
+    const cur = Math.floor((t / S.T) * 11) % 11
+    PASSES.forEach((v, i) => {
+      const x = 8 + i * 3
+      const h = ((v - 60) / 40) * 12 * pen.w(a)
+      const full = Math.floor(h), half = h - full >= 0.5
+      const c = v < 85 ? HOT : i === cur ? INK : HUMAN
+      for (let r = 0; r < full; r++) pen.put(x, 13 - r, r === full - 1 && !half ? '██' : '▓▓', c, i === cur ? 1 : 0.78)
+      if (half) pen.put(x, 13 - full, '▄▄', c, i === cur ? 1 : 0.78)
+      if (i === cur && a > 0.9) pen.put(v < 85 ? x - 1 : x, 12 - full, v < 85 ? '77 %' : String(v), c)
+    })
+    bars.forEach(([, v, c], j) => {
+      const n = (v / 100) * BW * pen.w(a)
+      for (let k = 0; k < BW; k++) pen.put(16 + k, 19 + j * 2, k < n ? '▓' : '░', k < n ? c : LINK, k < n ? 0.85 : 0.5)
+      if (a > 0.6) pen.put(38, 19 + j * 2, `${v} %`, c === DIM ? INK : c)
+    })
   }
-  // fibre : chaque impulsion est une tête brillante suivie d'une traîne
-  if (aEdge > -.5) {
-    float g = 0.;
-    for (int i = 0; i < ${N_IMP}; i++) {
-      vec4 im = uImp[i];
-      if (im.z > 0. && abs(im.x - aEdge) < .5) {
-        float d = (aT - im.y) * im.w;
-        g += im.z * (exp(-d * d * 600.) + (d < 0. ? .6 * exp(d * 7.) : 0.));
+  return S
+}
+
+function automatiser() {
+  const S = new Sheet()
+  S.T = 7.5
+  S.box(0, 0, 14, 4); S.text(2, 1, 'Cockpit'); S.text(2, 2, 'un clic', DIM)
+  const F = S.box(15, 0, 14, 4, TOOL); S.text(17, 1, 'Fonction'); S.text(17, 2, 'Vercel', DIM)
+  const Rt = S.box(30, 0, 14, 4, AI); S.text(32, 1, 'Routine'); S.text(32, 2, 'Claude', DIM)
+  const Sk = S.box(30, 7, 14, 4, AI); S.text(32, 8, 'Skill'); S.text(32, 9, 'versionné', DIM)
+  const Fi = S.box(15, 7, 14, 4); S.text(17, 8, 'Fichier'); S.text(17, 9, 'enregistré', DIM)
+  const DG = S.box(0, 7, 14, 4, HUMAN, true); S.text(2, 8, 'Le DG'); S.text(2, 9, 'lundi', DIM)
+  const l0 = S.path([13, 2, 15, 2]), l1 = S.path([28, 2, 30, 2]), l2 = S.path([37, 3, 37, 7])
+  const l3 = S.path([30, 9, 28, 9]), l4 = S.path([15, 9, 13, 9])
+  S.text(0, 14, '12 Skills, rangés par métier', INK)
+  S.text(0, 16, 'data', DIM); S.text(0, 18, 'SEO', DIM); S.text(0, 20, 'B2B', DIM)
+  S.go(l0, 0, 0.6); S.lit(F, 0.6, 1.2, TOOL)
+  S.go(l1, 1.1, 1.7); S.lit(Rt, 1.7, 3.0, AI)
+  S.go(l2, 2.0, 2.7); S.lit(Sk, 2.7, 3.9, AI)
+  S.go(l3, 3.8, 4.5); S.lit(Fi, 4.5, 5.2, INK)
+  S.go(l4, 5.1, 5.8); S.lit(DG, 5.8, 7.2, HUMAN)
+  S.say(2, 9, 'le lit', 5.8, 7.4, HUMAN)
+  S.done(37)
+  const SHELF: [number, number][] = []
+  for (let j = 0; j < 6; j++) SHELF.push([10 + j * 3, 16])
+  for (let j = 0; j < 3; j++) SHELF.push([10 + j * 3, 18])
+  for (let j = 0; j < 3; j++) SHELF.push([10 + j * 3, 20])
+  S.tick = (t, a, pen) => {
+    const cyc = Math.floor(t / S.T), ph = t % S.T
+    const on = (cyc * 5 + 3) % 12
+    const shown = Math.floor(pen.w(a) * 12.99)
+    SHELF.forEach(([x, y], k) => {
+      if (k >= shown) return
+      const lit = k === on && ph > 2.4 && ph < 4.2
+      pen.put(x, y, lit ? '[■]' : '[ ]', lit ? HOT : AI, lit ? 1 : 0.75)
+    })
+  }
+  return S
+}
+
+function plafonner() {
+  const S = new Sheet()
+  S.T = 3.4
+  S.box(0, 0, 16, 3); S.text(2, 1, 'Villageois')
+  S.box(0, 6, 18, 3, WAIT); S.text(2, 7, '◊ IA activée ?', INK)
+  const Ha = S.box(24, 0, 20, 4, AI); S.text(26, 1, 'Claude Haiku'); S.text(26, 2, 'lettres du jour', DIM)
+  const So = S.box(24, 5, 20, 4, AI); S.text(26, 6, 'Claude Sonnet'); S.text(26, 7, 'parle au joueur', DIM)
+  const Re = S.box(0, 13, 20, 3); S.text(2, 14, 'Répliques écrites')
+  const l0 = S.path([8, 2, 8, 6])
+  const l1 = S.path([17, 7, 21, 7, 21, 2, 24, 2])
+  const l2 = S.path([17, 7, 24, 7])
+  const l3 = S.path([8, 8, 8, 13])
+  S.text(18, 6, 'oui', DIM); S.text(9, 10, 'non', DIM)
+  S.text(24, 11, 'dépense de l’heure', DIM)
+  S.text(24, 15, 'plafond 0,50 $', INK); S.text(24, 16, 'et 3 $ par jour', DIM)
+  S.text(0, 19, 'personne en ligne : aucun appel', DIM)
+  S.done(53)
+  // un appel par cycle : Haiku, Sonnet, ou les répliques écrites ; la dépense monte jusqu'au plafond puis repart
+  const PLAN = [1, 2, 1, 0, 2, 1, 2, 0, 1, 2]
+  const COST = [0, 0.09, 0.2]
+  const links = [l3, l1, l2], boxes = [Re, Ha, So], cols = [INK, AI, AI]
+  S.tick = (t, a, pen) => {
+    const cyc = Math.floor(t / S.T), ph = (t % S.T) / S.T
+    const k = cyc % PLAN.length, who = PLAN[k]
+    let spent = 0
+    for (let j = 0; j <= k; j++) spent += COST[PLAN[j]] * (j < k || ph > 0.75 ? 1 : 0)
+    spent = Math.min(1, spent)
+    if (a > 0.95) {
+      if (ph < 0.3) pen.pulse(0, ph / 0.3)
+      else if (ph < 0.7) pen.pulse(links[who], (ph - 0.3) / 0.4)
+      else pen.lit(boxes[who], cols[who], 1 - (ph - 0.7) / 0.3)
+    }
+    const n = spent * 20 * pen.w(a)
+    for (let j = 0; j < 20; j++) pen.put(24 + j, 13, j < n ? '█' : '░', j < n ? (spent >= 0.99 ? WAIT : HUMAN) : LINK, j < n ? 0.9 : 0.5)
+    if (spent >= 0.99 && a > 0.9) pen.put(24, 12, 'plafond atteint', WAIT, 0.5 + 0.5 * Math.round((t * 3) % 1))
+  }
+  return S
+}
+
+// le graphe de commits : un motif qui se répète et descend, le plus récent en haut
+const GRAPH = [
+  '■        ', '│        ', '├──╮     ', '│  ■     ', '■  │     ', '│  ■     ', '├──╯     ', '■        ',
+  '│        ', '├──╮     ', '│  ├──╮  ', '│  │  ■  ', '■  ■  │  ', '│  ├──╯  ', '│  ■     ', '├──╯     ',
+]
+const DIG: Record<string, string[]> = {
+  '2': ['███', '  █', '███', '█  ', '███'],
+  '9': ['███', '█ █', '███', '  █', '███'],
+}
+function construire() {
+  const S = new Sheet()
+  S.T = 10
+  S.text(16, 6, 'commits sur Padel Snipe', DIM)
+  S.text(16, 9, '≈ 10 100', INK); S.text(16, 10, 'cas de test', DIM)
+  S.text(16, 12, '1 417', INK); S.text(16, 13, 'pull requests fermées', DIM)
+  S.box(16, 17, 28, 4); S.text(18, 18, 'Ce site'); S.text(18, 19, 'règles et vérificateur', DIM)
+  // cadre utile : le graphe occupe la colonne de gauche sur toute la hauteur
+  S.text(1, 0, ' ', DIM); S.text(1, 23, ' ', DIM)
+  S.done(71)
+  S.minX = 1; S.minY = 0; S.maxY = 22
+  S.tick = (t, a, pen) => {
+    const shift = Math.floor(t * 2.2)
+    const rows = Math.round(23 * pen.w(a))
+    for (let r = 0; r < rows; r++) {
+      const line = GRAPH[(((r - shift) % GRAPH.length) + GRAPH.length) % GRAPH.length]
+      for (let k = 0; k < line.length; k++) {
+        const g = line[k]
+        if (g === ' ') continue
+        pen.put(2 + k, r, g, g === '■' ? (r === 0 ? HUMAN : AI) : LINK, r === 0 ? 1 : 0.95 - r * 0.025)
       }
     }
-    col = col + uHot * g * 1.6 + vec3(g * g * .5);
-    size *= 1. + min(g, 1.) * .9;
+    const digits = ['2', '9', '9', '2'], xs = [15, 24, 31, 38]
+    const lit = pen.w(a)
+    digits.forEach((d, j) => DIG[d].forEach((line, y) => { for (let k = 0; k < 3; k++) if (line[k] !== ' ' && (y + j * 2) / 13 < lit) pen.put(xs[j] + k * 2, 0 + y, '██', INK, 0.92) }))
   }
-  float fog = smoothstep(uFogN, uFogF, depth);
-  col *= 1. - fog * .86;
-  gl_Position = projectionMatrix * mv;
-  gl_PointSize = max(1.5, size * uPx / depth);
-  vCol = col; vGlyph = aGlyph;
-}`
-const PTS_F = /* glsl */ `
-uniform sampler2D uAtlas;
-varying vec3 vCol; varying float vGlyph;
-void main(){
-  vec2 cell = vec2(mod(vGlyph, 16.), floor(vGlyph / 16.));
-  float g = texture2D(uAtlas, (cell + gl_PointCoord) / vec2(16., 8.)).r;
-  if (g < .05) discard;
-  gl_FragColor = vec4(vCol * g, 1.);
-}`
-// halos : un disque doux par grappe et par tête d'impulsion (la lueur, sans bloom)
-const HALO_V = /* glsl */ `
-attribute vec3 aCol; attribute float aSize;
-uniform float uPx;
-varying vec3 vCol;
-void main(){
-  vec4 mv = modelViewMatrix * vec4(position, 1.);
-  gl_Position = projectionMatrix * mv;
-  gl_PointSize = aSize * uPx / -mv.z;
-  vCol = aCol;
-}`
-const HALO_F = /* glsl */ `
-varying vec3 vCol;
-void main(){
-  float r = length(gl_PointCoord - .5) * 2.;
-  if (r > 1.) discard;
-  gl_FragColor = vec4(vCol * exp(-r * r * 4.5) * (1. - r), 1.);
-}`
-function makeBrain(host: HTMLElement, reduced: boolean): Brain | null {
-  const canvas = host.querySelector('canvas')!
-  let renderer: THREE.WebGLRenderer
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' })
-  } catch { return null }
-  // fond opaque (la nuit de la section) : les halos additifs s'y ajoutent sans trouer le canvas
-  renderer.setClearColor(0x07060b, 1)
-  const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60)
-  const D = 13
-  camera.position.set(0, 0, D)
-  const brain = new THREE.Group()
-  scene.add(brain)
+  return S
+}
 
-  let seed = 7
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
-  const gauss = () => { let s = 0; for (let i = 0; i < 4; i++) s += rnd(); return (s - 2) / 0.58 }
+// ------------------------------------------------------------------------------------------------------------
+// Le rendu
+// ------------------------------------------------------------------------------------------------------------
+function makeView(canvas: HTMLCanvasElement, sheets: Sheet[], reduced: boolean) {
+  const g = canvas.getContext('2d')!
+  const glow = document.createElement('canvas'), gg = glow.getContext('2d')!
+  const bg = document.createElement('canvas'), bgg = bg.getContext('2d')!
+  let W = 0, H = 0, dpr = 1, fs = 11, cw = 7, chh = 14, cols = 0, rows = 0, ox = 0, oy = 0
+  let font = ''
 
-  // ---------- les grappes : sur une boucle inclinée, dans le sens de lecture ----------
-  const CL: THREE.Vector3[] = []
-  for (let i = 0; i < N_STEP; i++) {
-    const a = Math.PI * (5 / 6) - i * (Math.PI / 3) // haut gauche, haut, haut droite, bas droite, bas, bas gauche
-    CL.push(new THREE.Vector3(Math.cos(a) * 2.05, Math.sin(a) * 1.05 + 0.2, Math.sin(a * 2 + 0.6) * 0.75))
-  }
-  // fibres : une par paire de grappes (15), courbées vers le centre ; la boucle (voisines) est plus marquée
-  const EDGES: [number, number][] = []
-  for (let i = 0; i < N_STEP; i++) for (let j = i + 1; j < N_STEP; j++) EDGES.push([i, j])
-  const edgeOf = (a: number, b: number) => EDGES.findIndex(([i, j]) => (i === a && j === b) || (i === b && j === a))
-  const CTRL = EDGES.map(([i, j]) => {
-    const near = (j - i === 1) || (i === 0 && j === N_STEP - 1)
-    const m = CL[i].clone().add(CL[j]).multiplyScalar(near ? 0.42 : 0.18)
-    return m.add(new THREE.Vector3(gauss() * 0.25, gauss() * 0.25 + (near ? 0 : 0.15), gauss() * 0.5))
-  })
-  const bez = (e: number, t: number, out: THREE.Vector3) => {
-    const [i, j] = EDGES[e], a = CL[i], b = CL[j], c = CTRL[e], u = 1 - t
-    return out.set(u * u * a.x + 2 * u * t * c.x + t * t * b.x, u * u * a.y + 2 * u * t * c.y + t * t * b.y, u * u * a.z + 2 * u * t * c.z + t * t * b.z)
-  }
-
-  // ---------- les points ----------
-  const P: number[] = [], G: number[] = [], C: number[] = [], S: number[] = [], K: number[] = [], E: number[] = [], T: number[] = [], R: number[] = []
-  const add = (x: number, y: number, z: number, ch: string, c: THREE.Color, k: number, size: number, clu = -1, edge = -1, t = 0) => {
-    P.push(x, y, z); G.push(gi(ch)); C.push(c.r * k, c.g * k, c.b * k); S.push(size); K.push(clu); E.push(edge); T.push(t); R.push(rnd())
-  }
-  const cShell = new THREE.Color('#9a8fd0'), cDust = new THREE.Color('#5f7fbf'), cNode = new THREE.Color('#f3e9d6'), cFib = new THREE.Color('#8f86c8')
-  const lamp = new THREE.Vector3(-0.5, 0.75, 0.45).normalize()
-  const v = new THREE.Vector3(), n = new THREE.Vector3()
-  // écorce, vue de profil : lobe frontal à droite, lobe temporal qui descend, scissure latérale, fente entre les
-  // deux hémisphères sur le dessus ; les sillons sont des lignes laissées vides dans un motif de plis
-  const fold = (x: number, y: number, z: number) => Math.sin(3.3 * x + 1.7 * y) * Math.sin(2.6 * y - 2.9 * z + 0.7) * Math.sin(2.9 * z + 1.3 * x)
-  const SH = '·:-=+*#'
-  for (let i = 0; i < 5200; i++) {
-    v.set(gauss(), gauss(), gauss()).normalize()
-    if (Math.abs(v.z) < 0.06 && v.y > -0.05) continue // la fente entre les hémisphères
-    const f = fold(v.x * 1.5, v.y * 1.5, v.z * 1.5)
-    if (Math.abs(f) < 0.07) continue // les sillons
-    // scissure latérale : une ligne en biais sur les flancs, du bas de l'avant vers le milieu
-    if (Math.abs(v.z) > 0.35 && v.x > -0.25 && Math.abs(v.y - (-0.32 + 0.42 * v.x)) < 0.045) continue
-    const r = 1 + f * 0.05 - (rnd() < 0.3 ? rnd() * 0.05 : 0)
-    let y = v.y * RY * r
-    // dessous : le lobe temporal descend à l'avant, l'arrière remonte pour laisser la place au cervelet
-    const temporal = v.x > -0.35 && v.x < 0.75 ? Math.max(0, 1 - Math.abs(v.x - 0.2) / 0.55) : 0
-    if (y < 0) y *= 0.62 + temporal * 0.3 - Math.max(0, -v.x - 0.3) * 0.25
-    const x = v.x * RX * r * (v.x > 0 ? 0.96 : 1.04), z = v.z * RZ * r
-    n.set(v.x / RX, v.y / RY, v.z / RZ).normalize()
-    const lum = Math.max(0, Math.min(1, 0.35 + 0.35 * n.dot(lamp) + 0.35 * f))
-    add(x, y, z, SH[Math.min(SH.length - 1, Math.floor(lum * SH.length))], cShell, 0.3 + lum * 0.62, 0.1 + lum * 0.045)
-  }
-  // cervelet : sous l'arrière, strié à l'horizontale
-  for (let i = 0; i < 900; i++) {
-    v.set(gauss(), gauss(), gauss()).normalize()
-    const y = -1.32 + v.y * 0.62
-    if (Math.abs(Math.sin(y * 26)) < 0.35) continue
-    add(-1.95 + v.x * 1.05, y, v.z * 1.45, v.y > 0 ? '-' : '=', cShell, 0.5 + Math.max(0, -v.x) * 0.3 + Math.max(0, v.y) * 0.2, 0.095)
-  }
-  // tronc cérébral
-  for (let i = 0; i < 260; i++) {
-    const t = rnd(), a = rnd() * Math.PI * 2, rr = 0.3 + (1 - t) * 0.12
-    add(-0.55 - t * 0.5 + Math.cos(a) * rr, -1.15 - t * 1.45, Math.sin(a) * rr, rnd() < 0.5 ? '|' : ':', cShell, 0.4 + 0.22 * Math.cos(a), 0.09)
-  }
-  // poussière intérieure
-  for (let i = 0; i < 1100; i++) {
-    v.set(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1)
-    if (v.lengthSq() > 1) { i--; continue }
-    add(v.x * RX * 0.86, v.y * RY * 0.8, v.z * RZ * 0.86, rnd() < 0.7 ? '·' : '.', cDust, 0.2 + rnd() * 0.25, 0.07)
-  }
-  // grappes : denses au centre, des 0 et des 1 autour
-  const NG = '@#%*+=10'
-  CL.forEach((c, k) => {
-    for (let i = 0; i < 260; i++) {
-      const d = Math.abs(gauss()) * 0.36
-      v.set(gauss(), gauss(), gauss()).normalize().multiplyScalar(d)
-      const core = 1 - Math.min(1, d / 0.75)
-      add(c.x + v.x, c.y + v.y, c.z + v.z, NG[Math.min(NG.length - 1, Math.floor((1 - core) * NG.length + rnd() * 1.5))], cNode, 0.3 + core * 0.55, 0.09 + core * 0.05, k)
-    }
-  })
-  // fibres
-  EDGES.forEach(([i, j], e) => {
-    const near = (j - i === 1) || (i === 0 && j === N_STEP - 1)
-    const N = near ? 120 : 90
-    for (let s = 1; s < N; s++) {
-      const t = s / N
-      bez(e, t, v)
-      add(v.x + gauss() * 0.02, v.y + gauss() * 0.02, v.z + gauss() * 0.02, s % 4 === 0 ? ':' : '·', cFib, near ? 0.95 : 0.45, near ? 0.095 : 0.08, -1, e, t)
-    }
-  })
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3))
-  geo.setAttribute('aGlyph', new THREE.Float32BufferAttribute(G, 1))
-  geo.setAttribute('aCol', new THREE.Float32BufferAttribute(C, 3))
-  geo.setAttribute('aSize', new THREE.Float32BufferAttribute(S, 1))
-  geo.setAttribute('aClu', new THREE.Float32BufferAttribute(K, 1))
-  geo.setAttribute('aEdge', new THREE.Float32BufferAttribute(E, 1))
-  geo.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1))
-  geo.setAttribute('aSeed', new THREE.Float32BufferAttribute(R, 1))
-
-  const atlas = { value: glyphAtlas() }
-  document.fonts.load(`400 44px ${FONT_M}`, 'Aa@#é').then(() => { const old = atlas.value; atlas.value = glyphAtlas(); old.dispose(); if (!running) draw(0) }).catch(() => {})
-  const act = new Array<number>(N_STEP).fill(0)
-  const imp = Array.from({ length: N_IMP }, () => new THREE.Vector4(0, 0, 0, 1))
-  const px = { value: 1 }
-  const lime = new THREE.Color('#d9ef3a'), hot = new THREE.Color('#ff2bd6')
-  const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
-    vertexShader: PTS_V, fragmentShader: PTS_F, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
-    uniforms: { uAtlas: atlas, uTime: { value: 0 }, uPx: px, uFogN: { value: D - 2.2 }, uFogF: { value: D + 3.4 }, uAct: { value: act }, uImp: { value: imp }, uLime: { value: lime }, uHot: { value: hot } },
-  }))
-  pts.frustumCulled = false
-  brain.add(pts)
-
-  // halos : 6 grappes + 6 têtes d'impulsion ; positions et couleurs mises à jour en place
-  const hPos = new Float32Array((N_STEP + N_IMP) * 3), hCol = new Float32Array((N_STEP + N_IMP) * 3), hSize = new Float32Array(N_STEP + N_IMP)
-  CL.forEach((c, k) => { hPos.set([c.x, c.y, c.z], k * 3) })
-  const hGeo = new THREE.BufferGeometry()
-  const hPosA = new THREE.BufferAttribute(hPos, 3), hColA = new THREE.BufferAttribute(hCol, 3), hSizeA = new THREE.BufferAttribute(hSize, 1)
-  hGeo.setAttribute('position', hPosA); hGeo.setAttribute('aCol', hColA); hGeo.setAttribute('aSize', hSizeA)
-  const halos = new THREE.Points(hGeo, new THREE.ShaderMaterial({ vertexShader: HALO_V, fragmentShader: HALO_F, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uPx: px } }))
-  halos.frustumCulled = false
-  brain.add(halos)
-
-  // étiquettes : du vrai texte (net et lisible), posé chaque image sur la projection de sa grappe
-  const tags = document.createElement('div')
-  tags.className = 'b-tags'
-  tags.innerHTML = AI_STEPS.map((st, k) => `<span class="b-tag${CL[k].x < -0.4 ? ' l' : ''}${CL[k].y > 0.2 ? ' u' : ' d'}">${esc(st.k)}</span>`).join('')
-  host.appendChild(tags)
-  const tagEls = [...tags.children] as HTMLElement[]
-  const tagOn = new Array<boolean>(N_STEP).fill(false)
-  const pv = new THREE.Vector3()
-
-  // ---------- impulsions ----------
-  const speed = new Float32Array(N_IMP)
-  let cur = -1, target = -1 // grappe active (la dernière atteinte), grappe visée
-  const fire = (from: number, to: number, strength: number, dur: number) => {
-    const e = edgeOf(from, to)
-    if (e < 0) return
-    let slot = 0
-    for (let i = 1; i < N_IMP; i++) if (imp[i].z < imp[slot].z) slot = i
-    const fwd = EDGES[e][0] === from
-    imp[slot].set(e, fwd ? 0 : 1, strength, fwd ? 1 : -1)
-    speed[slot] = 1 / dur
-  }
-  let idleIn = 1.2
-  const tmp = new THREE.Vector3()
-
-  // ---------- cadrage ----------
-  let W = 1, H = 1, side = true
   const resize = () => {
-    W = Math.max(1, host.clientWidth); H = Math.max(1, host.clientHeight)
-    const dpr = Math.min(devicePixelRatio || 1, 1.75)
-    renderer.setPixelRatio(dpr)
-    renderer.setSize(W, H, false)
-    camera.aspect = W / H
-    camera.updateProjectionMatrix()
-    // bureau : la console occupe la droite du cadre, le cerveau se centre dans la partie gauche
-    side = W > 860
-    const halfH = D * Math.tan((camera.fov * Math.PI) / 360), halfW = halfH * camera.aspect
-    const zone = side ? 0.6 : 1
-    const s = Math.min((halfW * zone * 0.76) / RX, (halfH * 0.84) / 2.45)
-    brain.scale.setScalar(s)
-    // tailles des points en unités du cerveau : elles suivent son échelle
-    px.value = ((H * dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360))) * s
-    brain.position.x = side ? -halfW + halfW * zone : 0
-    brain.position.y = (side ? 0.3 : 0.02) * s
-    if (!running) draw(0)
-  }
-  new ResizeObserver(resize).observe(host)
-
-  // ---------- parallaxe ----------
-  let mx = 0, my = 0, smx = 0, smy = 0
-  host.parentElement!.addEventListener('pointermove', (e) => {
-    const r = host.getBoundingClientRect()
-    mx = ((e.clientX - r.left) / r.width) * 2 - 1; my = ((e.clientY - r.top) / r.height) * 2 - 1
-  }, { passive: true })
-
-  // ---------- boucle ----------
-  let running = false, raf = 0, last = 0, time = 0, inK = 0
-  function draw(dt: number) {
-    time += dt
-    inK = Math.min(1, inK + dt * 0.6)
-    smx += (mx - smx) * Math.min(1, dt * 2.5); smy += (my - smy) * Math.min(1, dt * 2.5)
-    brain.rotation.y = 0.32 + Math.sin(time * 0.11) * 0.16 + smx * 0.16
-    brain.rotation.x = 0.16 + Math.sin(time * 0.07) * 0.05 + smy * 0.08
-    // activité : la grappe active reste allumée, les autres s'éteignent doucement
-    for (let k = 0; k < N_STEP; k++) {
-      const goal = k === cur ? 1 : 0
-      act[k] += (goal - act[k]) * Math.min(1, dt * (goal ? 3 : 1.2))
+    W = canvas.clientWidth; H = canvas.clientHeight
+    if (!W || !H) return
+    dpr = Math.min(2, devicePixelRatio || 1)
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr)
+    // Departure Mono est dessinée sur une grille : un corps multiple de 5,5 px garde des cases entières
+    const k = Math.max(2, Math.min(4, Math.floor(Math.min((W - 16) / (GW * 3.5), (H - 16) / (GH * 7)))))
+    fs = 5.5 * k; cw = 3.5 * k; chh = 7 * k
+    font = `400 ${fs}px "Departure Mono", ui-monospace, monospace`
+    cols = Math.floor(W / cw); rows = Math.floor(H / chh)
+    ox = Math.round((W - cols * cw) / 2); oy = Math.round((H - rows * chh) / 2)
+    glow.width = Math.max(1, Math.round(W / 4)); glow.height = Math.max(1, Math.round(H / 4))
+    // le sol : une trame de points, plus dense au centre
+    bg.width = canvas.width; bg.height = canvas.height
+    bgg.setTransform(dpr, 0, 0, dpr, 0, 0)
+    bgg.fillStyle = '#07060b'; bgg.fillRect(0, 0, W, H)
+    bgg.font = font; bgg.textBaseline = 'alphabetic'
+    let s = 5
+    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const dx = (x - cols / 2) / (cols / 2), dy = (y - rows / 2) / (rows / 2)
+      const f = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) * 0.8)
+      const r = rnd()
+      if (r > 0.55 + f * 0.25) continue
+      bgg.globalAlpha = 0.07 + f * 0.13
+      bgg.fillStyle = r < 0.04 ? '#a99cf0' : '#8d8a99'
+      bgg.fillText(r < 0.1 ? ':' : '·', ox + x * cw, oy + y * chh + fs)
     }
-    // impulsions
-    for (let i = 0; i < N_IMP; i++) {
-      const m = imp[i]
-      if (m.z <= 0) { hSize[N_STEP + i] = 0; continue }
-      m.y += m.w * speed[i] * dt
-      const done = m.w > 0 ? m.y >= 1 : m.y <= 0
-      if (done) {
-        const [a, b] = EDGES[m.x]
-        const to = m.w > 0 ? b : a
-        if (to === target && m.z >= 0.9) { cur = to; target = -1; act[to] = Math.max(act[to], 0.6) }
-        m.z = 0; hSize[N_STEP + i] = 0
-        continue
+    bgg.globalAlpha = 1
+  }
+
+  // décalage de la planche dans la grille de l'écran : son cadre utile au centre
+  let sx = 0, sy = 0
+  const place = (S: Sheet) => {
+    sx = Math.floor((cols - (S.maxX - S.minX + 1)) / 2) - S.minX
+    sy = Math.floor((rows - (S.maxY - S.minY + 1)) / 2) - S.minY
+  }
+  const X = (x: number) => ox + (x + sx) * cw
+  const Y = (y: number) => oy + (y + sy) * chh
+
+  let cur = 0, aCur = 0, time = 0, frameN = 0
+  const pen: Pen = {
+    put(x, y, s, c, al = 1) {
+      g.globalAlpha = al * Math.min(1, aCur * 1.2)
+      g.fillStyle = PAL[c]
+      g.fillText(s, X(x), Y(y) + fs)
+    },
+    w: (a) => (reduced ? 1 : a * a * (3 - 2 * a)),
+    pulse(ref, f) { pulse(sheets[cur], ref, f, false) },
+    lit(ref, c, al) { lit(sheets[cur], ref, c, al) },
+  }
+  function pulse(S: Sheet, ref: number, f: number, rev: boolean) {
+    const seq = S.links[ref]
+    if (!seq) return
+    const n = seq.length
+    const head = Math.floor((rev ? 1 - f : f) * (n - 1) + 0.5)
+    g.fillStyle = PAL[HOT]
+    for (let k = 0; k < 5; k++) {
+      const j = rev ? head + k : head - k
+      if (j < 0 || j >= n) continue
+      const i = seq[j]
+      g.globalAlpha = (1 - k / 5) * Math.min(1, aCur)
+      g.fillText(k === 0 ? '■' : S.ch[i], X(i % GW), Y((i / GW) | 0) + fs)
+    }
+  }
+  function lit(S: Sheet, ref: number, c: number, al: number) {
+    const b = S.boxes[ref]
+    g.globalAlpha = Math.max(0, Math.min(1, al)) * Math.min(1, aCur)
+    g.fillStyle = c === INK ? '#ffffff' : PAL[c]
+    for (let k = 0; k < b.cells.length; k++) { const i = b.cells[k]; g.fillText(S.ch[i], X(i % GW), Y((i / GW) | 0) + fs) }
+  }
+
+  function draw() {
+    if (!W) return
+    const S = sheets[cur]
+    place(S)
+    g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    g.globalCompositeOperation = 'source-over'
+    g.globalAlpha = 1
+    g.drawImage(bg, 0, 0, W, H)
+    g.font = font
+    g.textBaseline = 'alphabetic'
+    const a = aCur
+    // le fond des boîtes : on ne voit pas la trame à travers une boîte assemblée
+    g.fillStyle = '#0d0b14'
+    for (const b of S.boxes) { g.globalAlpha = Math.min(1, a * 1.4); g.fillRect(X(b.x) + cw / 2, Y(b.y) + chh / 2, (b.w - 1) * cw, (b.h - 1) * chh) }
+    const tick = (frameN >> 2) // le brouillage change de glyphe toutes les 4 images
+    for (let c = 0; c < PAL.length; c++) {
+      const list = S.byCol[c]
+      if (!list.length) continue
+      g.fillStyle = PAL[c]
+      for (let k = 0; k < list.length; k++) {
+        const i = list[k]
+        const u = Math.min(1, Math.max(0, (a * 1.35 - S.thr[i]) / 0.35))
+        if (u <= 0) continue
+        const x = X(i % GW), y = Y((i / GW) | 0) + fs
+        if (u < 1) {
+          g.globalAlpha = u * 0.7
+          g.fillText(NOISE[(i * 7 + tick * 13 + (i >> 3)) % NOISE.length], x, y)
+        } else {
+          g.globalAlpha = 1
+          g.fillText(S.ch[i], x, y)
+        }
       }
-      bez(m.x, Math.max(0, Math.min(1, m.y)), tmp)
-      hPos[(N_STEP + i) * 3] = tmp.x; hPos[(N_STEP + i) * 3 + 1] = tmp.y; hPos[(N_STEP + i) * 3 + 2] = tmp.z
-      hCol[(N_STEP + i) * 3] = hot.r * 0.8 * m.z; hCol[(N_STEP + i) * 3 + 1] = hot.g * 0.8 * m.z; hCol[(N_STEP + i) * 3 + 2] = hot.b * 0.8 * m.z
-      hSize[N_STEP + i] = 0.8 * m.z
     }
-    // impulsions de fond : le cerveau ne s'arrête jamais tout à fait
-    if (!reduced && (idleIn -= dt) < 0) {
-      idleIn = 0.9 + rnd() * 1.4
-      const a = Math.floor(rnd() * N_STEP), b = (a + 1 + Math.floor(rnd() * (N_STEP - 1))) % N_STEP
-      fire(a, b, 0.32, 1.3 + rnd())
+    // la vie du système : impulsions, boîtes qui s'allument, états qui changent
+    if (a > 0.98) {
+      const tt = reduced ? S.T * 0.62 : time % S.T
+      for (const e of S.ev) {
+        if (tt < e.t0 || tt >= e.t1) continue
+        const f = (tt - e.t0) / (e.t1 - e.t0)
+        if (e.k === 'go') { if (!reduced) pulse(S, e.ref, f, !!e.rev) }
+        else if (e.k === 'lit') lit(S, e.ref, e.c!, reduced ? 0.6 : 1 - f * 0.7)
+        else {
+          // un texte d'état remplace le précédent : on efface sa place
+          g.globalAlpha = 1; g.fillStyle = '#0d0b14'
+          g.fillRect(X(e.x!), Y(e.y!), 11 * cw, chh)
+          g.fillStyle = PAL[e.c!]
+          g.globalAlpha = e.blink && !reduced ? 0.55 + 0.45 * Math.round((tt * 2.5) % 1) : 1
+          g.fillText(e.s!, X(e.x!), Y(e.y!) + fs)
+        }
+      }
     }
-    for (let k = 0; k < N_STEP; k++) {
-      const a = act[k]
-      hCol[k * 3] = 0.1 + (lime.r * 0.32 - 0.1) * a; hCol[k * 3 + 1] = 0.08 + (lime.g * 0.32 - 0.08) * a; hCol[k * 3 + 2] = 0.14 + (lime.b * 0.32 - 0.14) * a
-      hSize[k] = 1.1 + a * 0.8
-    }
-    hPosA.needsUpdate = true; hColA.needsUpdate = true; hSizeA.needsUpdate = true
-    ;(pts.material as THREE.ShaderMaterial).uniforms.uTime.value = time
-    renderer.render(scene, camera)
-    // étiquettes
-    brain.updateMatrixWorld()
-    for (let k = 0; k < N_STEP; k++) {
-      pv.copy(CL[k]).applyMatrix4(brain.matrixWorld).project(camera)
-      tagEls[k].style.transform = `translate3d(${((pv.x + 1) / 2) * W}px, ${((1 - pv.y) / 2) * H}px, 0)`
-      const on = act[k] > 0.5
-      if (on !== tagOn[k]) { tagOn[k] = on; tagEls[k].classList.toggle('on', on) }
-    }
-    if (inK > 0.3 && !tags.classList.contains('in')) tags.classList.add('in')
-  }
-  const loopFn = (t: number) => {
-    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0
-    last = t
-    draw(dt)
-    raf = requestAnimationFrame(loopFn)
-  }
-
-  resize()
-  if (reduced) {
-    // image fixe : l'étape « Évaluer » allumée, deux impulsions en chemin
-    inK = 1; cur = 3; act[3] = 1; act[1] = 0.3
-    fire(1, 3, 1, 1); imp[0].y = 0.55
-    fire(3, 4, 0.7, 1); imp[1].y = 0.35
-    draw(0)
+    if (S.tick) S.tick(reduced ? S.T * 0.62 : time, a, pen)
+    // lueur : la scène réduite au quart puis rajoutée par-dessus, en lumière
+    g.globalAlpha = 1
+    gg.globalCompositeOperation = 'copy'
+    gg.drawImage(canvas, 0, 0, glow.width, glow.height)
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.globalCompositeOperation = 'lighter'
+    g.globalAlpha = 0.55
+    g.drawImage(glow, 0, 0, canvas.width, canvas.height)
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'source-over'
   }
 
   return {
-    run(on) {
-      if (reduced) { if (on) draw(0); return }
-      if (on === running) return
-      running = on
-      if (on) { last = 0; raf = requestAnimationFrame(loopFn) } else cancelAnimationFrame(raf)
-    },
-    go(k) {
-      if (cur < 0 || cur === k) {
-        // même étape (ou premier pas) : la grappe réfléchit, une impulsion part vers une voisine et revient
-        cur = k; act[k] = Math.max(act[k], 0.7)
-        fire(k, (k + 1 + Math.floor(rnd() * (N_STEP - 1))) % N_STEP, 0.6, 0.9)
-        return
-      }
-      target = k
-      fire(cur, k, 1, 0.85)
-    },
-    close() {
-      if (cur >= 0) { target = 0; fire(cur, 0, 1, 1.1) }
+    resize,
+    frame(k: number, a: number, dt: number) {
+      if (k !== cur) { cur = k; time = 0 }
+      aCur = reduced ? 1 : a
+      time += dt
+      frameN++
+      draw()
     },
   }
+}
+
+// ------------------------------------------------------------------------------------------------------------
+export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
+  const run = sec.querySelector<HTMLElement>('#ia-run')!
+  const steps = sec.querySelector<HTMLOListElement>('#ia-steps')!
+  const tabs = sec.querySelector<HTMLElement>('#ia-tabs')!
+  const now = sec.querySelector<HTMLElement>('#ia-now')!
+  const canvas = sec.querySelector<HTMLCanvasElement>('.ia-cv')!
+  const view = sec.querySelector<HTMLElement>('.ia-view')!
+
+  steps.innerHTML = AI_SYSTEMS.map((s, i) => `<li class="ia-step" style="--k:${i}">
+    <span class="ia-anchor" id="ia-${s.id}" aria-hidden="true"></span>
+    <article class="ia-card" aria-labelledby="ia-h-${s.id}">
+      <p class="ia-proj"><span>${esc(s.proj)}</span><i aria-hidden="true">${esc(s.k)}</i></p>
+      <h3 id="ia-h-${s.id}">${esc(s.h)}</h3>
+      <p class="ia-txt">${esc(s.p)}</p>
+      <dl class="ia-facts">${s.facts.map((f) => `<div><dt>${esc(f.k)}</dt><dd>${esc(f.v)}</dd></div>`).join('')}</dl>
+      <p class="ia-src">Source : ${esc(s.src)}</p>
+    </article>
+  </li>`).join('')
+  tabs.innerHTML = AI_SYSTEMS.map((s, i) => `<a href="#ia-${s.id}"${i === 0 ? ' aria-current="step"' : ''}>${esc(s.k)}</a>`).join('')
+  sec.querySelector('#ai-stack')!.innerHTML = AI_STACK.map((s) => `<li>${esc(s)}</li>`).join('')
+  typo(steps)
+  const cards = [...steps.querySelectorAll<HTMLElement>('.ia-card')]
+  const tabEls = [...tabs.querySelectorAll<HTMLAnchorElement>('a')]
+
+  const sheets = [valider(), mesurer(), automatiser(), plafonner(), construire()]
+  const vw = makeView(canvas, sheets, reduced)
+  document.fonts.load('22px "Departure Mono"').catch(() => null).then(() => { vw.resize(); kick() })
+  new ResizeObserver(() => { vw.resize(); kick() }).observe(canvas)
+
+  // ---------- défilement : quelle fiche, à quel point assemblée ----------
+  let active = -1, visible = false, raf = 0, last = 0, openK = -1
+  const M = { k: 0, a: 0 } // réutilisé à chaque image
+  // le point de lecture d'une fiche : son centre (bureau) ; mobile : un peu sous son haut, là où on lit le titre
+  const point = (r: DOMRect, stacked: boolean) => r.top + (stacked ? Math.min(r.height / 2, 140) : r.height / 2)
+  const measure = () => {
+    const vr = view.getBoundingClientRect()
+    // bureau : le centre de l'écran ; mobile (fenêtre en haut) : le haut de ce qui reste sous la fenêtre
+    const stacked = vr.width > innerWidth * 0.8
+    const focus = stacked ? vr.bottom + (innerHeight - vr.bottom) * 0.4 : innerHeight / 2
+    let best = 0, bd = 1e9, bp = 0
+    const gap = Math.max(200, point(cards[1].getBoundingClientRect(), stacked) - point(cards[0].getBoundingClientRect(), stacked))
+    for (let i = 0; i < cards.length; i++) {
+      const p = point(cards[i].getBoundingClientRect(), stacked)
+      const d = Math.abs(p - focus)
+      if (d < bd) { bd = d; best = i; bp = p }
+    }
+    // la dernière fiche passée, le système reste entier jusqu'à la sortie
+    // la première, elle, s'assemble déjà pendant qu'elle monte vers le centre : la fenêtre n'arrive pas vide
+    const dn = best === cards.length - 1 && bp < focus ? 0 : best === 0 && bp > focus ? bd / (gap * 2.2) : bd / gap
+    M.k = best
+    M.a = Math.max(0, Math.min(1, (0.5 - dn) / 0.24))
+    // la fenêtre s'ouvre en entrant dans l'écran : du cadre de la page jusqu'aux bords
+    const rr = run.getBoundingClientRect()
+    const o = Math.max(0, Math.min(1, (innerHeight - rr.top) / (innerHeight * 0.85)))
+    if (Math.abs(o - openK) > 0.002) { openK = o; run.style.setProperty('--o', o.toFixed(3)) }
+    return M
+  }
+  const setActive = (k: number) => {
+    if (k === active) return
+    active = k
+    now.textContent = AI_SYSTEMS[k].proj
+    tabEls.forEach((t, i) => { if (i === k) t.setAttribute('aria-current', 'step'); else t.removeAttribute('aria-current') })
+    cards.forEach((c, i) => c.classList.toggle('on', i === k))
+    const t = tabEls[k]
+    const tr = tabs.getBoundingClientRect(), r = t.getBoundingClientRect()
+    if (r.left < tr.left || r.right > tr.right) tabs.scrollTo({ left: t.offsetLeft - 16, behavior: reduced ? 'auto' : 'smooth' })
+  }
+  const loop = (t: number) => {
+    raf = 0
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0
+    last = t
+    const m = measure()
+    setActive(m.k)
+    vw.frame(m.k, m.a, dt)
+    if (visible && !reduced) raf = requestAnimationFrame(loop)
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(loop) }
+  new IntersectionObserver(([en]) => {
+    visible = en.isIntersecting
+    if (visible) { last = 0; kick() } else if (raf) { cancelAnimationFrame(raf); raf = 0 }
+  }, { rootMargin: '100px 0px' }).observe(run)
+  if (reduced) addEventListener('scroll', () => { if (visible) kick() }, { passive: true })
+  document.addEventListener('visibilitychange', () => { if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0 } else if (visible) { last = 0; kick() } })
+  measure()
+  setActive(0)
+
+  // le titre entre en se resserrant (.tt, main.ts) : on le déclenche sur l'en-tête, car un observateur posé sur le
+  // titre lui-même ne le voit jamais (son clip-path le rend invisible pour IntersectionObserver)
+  const head = sec.querySelector<HTMLElement>('.sec-head')
+  if (head) new IntersectionObserver(([en], obs) => { if (en.isIntersecting) { head.querySelector('h2')?.classList.add('in'); obs.disconnect() } }, { threshold: 0.3 }).observe(head)
 }

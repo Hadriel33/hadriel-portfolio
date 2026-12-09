@@ -1,32 +1,61 @@
-// Le CV en fiche de personnage (section #cv), à la manière de la fenêtre « CRAFT » d'Ansenjeo (refs/ansenjeo.jpg).
-// Une fenêtre en traits de 1 px posée dans le monde en glyphes :
-//   - barre de titre « Profil · Hadriel Dié » et la commande PDF (le CV A4, cv.html) ;
-//   - une rangée d'emplacements, un glyphe coloré par domaine (comme les runes), puis les outils en puces (comme les
-//     matériaux de la lame) ;
-//   - à gauche, la raquette de padel en caractères 3D (src/racket.ts) ; à droite, le CV lisible, en onglets ;
-//   - une ligne d'état en bas, et l'export de la carte de joueur.
-// Choisir un domaine allume ses outils et sa ligne de compétences, et prête sa couleur au viseur de la raquette.
-// Derrière la fenêtre, un volume de tables en glyphes (canvas 2D) suit le défilement en profondeur et s'éclaire
-// un peu sous le curseur. Tout le texte vient de l'objet CV de content.ts.
+// Le CV en fenêtre d'inspection de personnage (section #cv), à la manière des fenêtres d'Ansenjeo : traits de 1 px,
+// étiquettes en Departure Mono, onglets, emplacements, info-bulles.
+//   - barre de titre : le nom, et le CV imprimable (cv.html) ;
+//   - à gauche, le personnage : l'emblème HD en glyphes, en relief, qui tourne doucement sous une lumière (on la
+//     déplace au pointeur), entouré des sept emplacements de domaines comme un équipement ; puis le statut, les
+//     certifications et les intérêts ;
+//   - à droite, le CV lisible en onglets ; l'expérience et la formation ont leur frise de dates, à l'échelle ;
+//   - en bas, l'inventaire des outils et une ligne d'état.
+// Les progressions sont des dates, jamais des niveaux : aucune jauge inventée. Les domaines comptent les projets du
+// site qui les citent (player.ts, méthode dans docs/SOURCES.md). Tout le texte vient de l'objet CV de content.ts.
+// Ouverture : un trait de 1 px s'étire, la fenêtre s'ouvre depuis lui, le contenu entre, l'emblème se forme.
 import './cvsheet.css'
-import { CV, PERSON, PROJECTS } from './content'
+import { CV, PERSON } from './content'
 import { esc } from './charts'
 import { DOMAINS, domain, playerStats, initPlayerCard } from './player'
-import { initRacket, type RacketLabel } from './racket'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const NB = ' '
+const FONT = '"Departure Mono", ui-monospace, monospace'
 
 const TABS = [
   { id: 'exp', k: 'Expérience' },
   { id: 'edu', k: 'Formation' },
   { id: 'skl', k: 'Compétences' },
-  { id: 'crt', k: 'Certifications' },
   { id: 'card', k: 'Carte de joueur' },
 ] as const
 
-function entries(list: { when: string; what: string; where: string; text?: string; now?: boolean }[]) {
-  return `<ol class="cvs-list">${list.map((w) => `<li>
+// ---------- les dates : « sept. 2024 – auj. », « mai 2024 · 4 mois », « 2025 – 2027 », « 2019 » ----------
+const NOW = 2026 + 11 / 12 // la fiche est à jour en décembre 2026
+const MOIS: Record<string, number> = { janv: 0, févr: 1, mars: 2, avr: 3, mai: 4, juin: 5, juil: 6, août: 7, sept: 8, oct: 9, nov: 10, déc: 11 }
+type Span = { a: number; b: number; point: boolean }
+function span(when: string): Span {
+  const m = when.match(/^(?:([a-zéû]+)\.? )?(\d{4})(?:\s*–\s*(auj\.|\d{4})|\s*·\s*(\d+) mois)?/)
+  if (!m) return { a: NOW, b: NOW, point: true }
+  const a = +m[2] + (m[1] ? (MOIS[m[1]] ?? 0) / 12 : 0)
+  if (m[3]) return { a, b: m[3] === 'auj.' ? NOW : +m[3], point: false }
+  if (m[4]) return { a, b: a + +m[4] / 12, point: false }
+  // une année seule (un diplôme, une année d'études) : un repère dans l'année, pas une durée inventée
+  return { a: a + 0.5, b: a + 0.5, point: true }
+}
+type Entry = { when: string; what: string; where: string; text?: string; now?: boolean }
+const place = (w: Entry) => {
+  const p = w.where.split(' · ')[0], k = w.what.split(', ')[1]
+  return k ? `${p}, ${k}` : p
+}
+function frise(list: Entry[], id: string) {
+  const sp = list.map((w) => span(w.when))
+  const y0 = Math.floor(Math.min(...sp.map((s) => s.a))), y1 = Math.ceil(Math.max(...sp.map((s) => s.b)) + 0.01)
+  const pc = (v: number) => (((v - y0) / (y1 - y0)) * 100).toFixed(2) + '%'
+  const years: number[] = []
+  for (let y = y0; y <= y1; y++) years.push(y)
+  return `<div class="g" aria-hidden="true" data-g="${id}">
+    <div class="g-row g-axis"><span class="g-lbl"></span><span class="g-years">${years.map((y, i) => `<span style="left:${pc(y)}" class="${i % 2 ? 'odd' : ''}${i === years.length - 1 ? ' end' : ''}">${y}</span>`).join('')}</span></div>
+    ${list.map((w, i) => `<div class="g-row" data-i="${i}"><span class="g-lbl">${esc(place(w))}</span><span class="g-track">${years.map((y) => `<b style="left:${pc(y)}"></b>`).join('')}<i class="${sp[i].point ? 'pt' : ''}${w.now ? ' now' : ''}" style="left:${pc(sp[i].a)};width:${sp[i].point ? '0' : pc(y0 + (sp[i].b - sp[i].a))}"></i></span></div>`).join('')}
+  </div>`
+}
+function entries(list: Entry[], id: string) {
+  return frise(list, id) + `<ol class="cvs-list" data-l="${id}">${list.map((w, i) => `<li data-i="${i}" tabindex="0">
     <p class="cvs-when">${esc(w.when)}${w.now ? '<span class="cvs-now">en cours</span>' : ''}</p>
     <div><h3>${esc(w.what)}</h3><p class="cvs-where">${esc(w.where)}</p>${w.text ? `<p class="cvs-txt">${esc(w.text)}</p>` : ''}</div>
   </li>`).join('')}</ol>`
@@ -34,14 +63,12 @@ function entries(list: { when: string; what: string; where: string; text?: strin
 
 function panel(id: string) {
   switch (id) {
-    case 'exp': return entries(CV.work)
-    case 'edu': return entries(CV.education)
+    case 'exp': return entries(CV.work, 'exp')
+    case 'edu': return entries(CV.education, 'edu')
     case 'skl': return `<ul class="cvs-skills">${CV.skills.map((s) => {
       const d = domain(s.d)
       return `<li data-d="${d.id}" style="--c:${d.col}"><p class="cvs-sk"><i aria-hidden="true">${esc(d.glyph)}</i>${esc(s.k)}</p><p class="cvs-txt">${esc(s.v)}</p></li>`
     }).join('')}</ul>`
-    case 'crt': return `<ul class="cvs-certs">${CV.certs.map((c) => `<li><b>${esc(c.v)}</b><span>${esc(c.l)}</span></li>`).join('')}</ul>
-      <p class="cvs-int"><span>Intérêts</span>${CV.interests.map(esc).join(', ')}</p>`
     default: return `<div class="pc" id="pcard"></div>`
   }
 }
@@ -53,36 +80,41 @@ export function initCvSheet(sec: HTMLElement) {
   if (lead) lead.innerHTML = esc(CV.about).replace(/(M2 Data Marketing à l’ESD Bordeaux|product owner chez Rhinov)/g, '<b>$1</b>')
   const st = playerStats()
   const statOf = (id: string) => st.stats.find((s) => s.id === id)!
-  const snipe = PROJECTS.find((p) => p.id === 'snipe'), smash = PROJECTS.find((p) => p.id === 'smash')
+  const skillOf = (id: string) => CV.skills.find((s) => s.d === id)
+  // l'équipement : quatre emplacements à gauche du portrait, trois à droite
+  const slot = (d: (typeof DOMAINS)[number]) => `<button type="button" class="cvs-slot" data-d="${d.id}" style="--c:${d.col}" aria-pressed="false" aria-describedby="cvs-tip"><span aria-hidden="true">${esc(d.glyph)}</span><em>${esc(d.k)}</em></button>`
+  const status = CV.status
 
   root.innerHTML = `
   <div class="cvs-win">
     <div class="cvs-bar">
-      <p class="cvs-title">Profil <span aria-hidden="true">·</span> ${esc(PERSON.name)}</p>
-      <a class="cvs-cmd" href="./cv.html" aria-keyshortcuts="P">PDF (P)</a>
+      <p class="cvs-title">${esc(PERSON.name)}<span aria-hidden="true">·</span><small>fiche de personnage</small></p>
+      <a class="cvs-cmd" href="./cv.html">CV imprimable</a>
     </div>
-    <div class="cvs-top">
-      <div class="cvs-grp">
-      <p class="cvs-lbl" id="cvs-dl">Domaines<span class="cvs-pick" aria-hidden="true"></span></p>
-      <div class="cvs-slots" role="group" aria-labelledby="cvs-dl">${DOMAINS.map((d) => `<button type="button" class="cvs-slot" data-d="${d.id}" style="--c:${d.col}" aria-pressed="false" aria-label="${esc(d.k)} : ${statOf(d.id).n} projets sur ${st.total}"><span aria-hidden="true">${esc(d.glyph)}</span></button>`).join('')}</div>
-      </div>
-      <div class="cvs-grp">
-      <p class="cvs-lbl">Outils</p>
-      <ul class="cvs-mats">${CV.tools.map((t) => { const d = domain(t.d); return `<li data-d="${d.id}" style="--c:${d.col}"><i aria-hidden="true">${esc(d.glyph)}.</i>${esc(t.n)}</li>` }).join('')}</ul>
-      </div>
-    </div>
-    <div class="cvs-panes">
-      <div class="cvs-obj">
-        <div class="cvs-objin">
-        <canvas class="cvs-ascii" aria-hidden="true"></canvas>
-        <button type="button" class="cvs-cmd cvs-open">Ouvrir Padel Snipe</button>
+    <div class="cvs-body">
+      <section class="cvs-char" aria-label="Le personnage">
+        <div class="cvs-doll">
+          <div class="cvs-slots l" role="group" aria-label="Domaines">${DOMAINS.slice(0, 4).map(slot).join('')}</div>
+          <div class="cvs-por">
+            <canvas class="cvs-emb" aria-hidden="true"></canvas>
+            <p class="cvs-name">${esc(PERSON.name)}</p>
+            <p class="cvs-cls">${esc(PERSON.role)} · IA</p>
+          </div>
+          <div class="cvs-slots r" role="group" aria-label="Domaines, suite">${DOMAINS.slice(4).map(slot).join('')}</div>
+          <div class="cvs-tip" id="cvs-tip" role="tooltip" hidden></div>
         </div>
-        <p class="sr">Une raquette de padel dessinée en caractères, en 3D, qui tourne lentement : le sport d’Hadriel et son projet phare, Padel Snipe${snipe ? ` (${esc(snipe.figures[0].v)} ${esc(snipe.figures[0].l)})` : ''}.</p>
-      </div>
+        <dl class="cvs-stat">${status.map((s) => `<div><dt>${esc(s.k)}</dt><dd>${esc(s.v)}</dd></div>`).join('')}</dl>
+        <div class="cvs-crt"><p class="cvs-lbl">Certifications</p><ul class="cvs-certs">${CV.certs.map((c) => `<li><b>${esc(c.v)}</b><span>${esc(c.l)}</span></li>`).join('')}</ul></div>
+        <div class="cvs-ints"><p class="cvs-lbl">Intérêts</p><ul>${CV.interests.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      </section>
       <div class="cvs-info">
         <div class="cvs-tabs" role="tablist" aria-label="Le CV">${TABS.map((t, i) => `<button type="button" role="tab" class="cvs-tab" id="cvs-t-${t.id}" aria-controls="cvs-p-${t.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(t.k)}</button>`).join('')}</div>
         ${TABS.map((t, i) => `<div class="cvs-panel cvs-p-${t.id}" role="tabpanel" id="cvs-p-${t.id}" aria-labelledby="cvs-t-${t.id}" tabindex="0"${i ? ' hidden' : ''}>${panel(t.id)}</div>`).join('')}
       </div>
+    </div>
+    <div class="cvs-inv">
+      <p class="cvs-lbl">Outils</p>
+      <ul class="cvs-mats">${CV.tools.map((t) => { const d = domain(t.d); return `<li data-d="${d.id}" style="--c:${d.col}"><i aria-hidden="true">${esc(d.glyph)}</i>${esc(t.n)}</li>` }).join('')}</ul>
     </div>
     <div class="cvs-status">
       <p class="cvs-st" aria-live="polite"></p>
@@ -91,50 +123,59 @@ export function initCvSheet(sec: HTMLElement) {
   </div>`
 
   const win = root.querySelector<HTMLElement>('.cvs-win')!
-  const status = root.querySelector<HTMLElement>('.cvs-st')!
-  const pick = root.querySelector<HTMLElement>('.cvs-pick')!
+  const stLine = root.querySelector<HTMLElement>('.cvs-st')!
+  const tip = root.querySelector<HTMLElement>('#cvs-tip')!
+  const doll = root.querySelector<HTMLElement>('.cvs-doll')!
   const slots = [...root.querySelectorAll<HTMLButtonElement>('.cvs-slot')]
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('.cvs-tab')]
   const panels = [...root.querySelectorAll<HTMLElement>('.cvs-panel')]
 
   // ---------- ligne d'état ----------
-  const IDLE = `Fiche à jour en décembre 2026 · glisse la raquette pour la tourner`
-  let grabbed = false, sel = '', hover = ''
+  const IDLE = 'Fiche à jour en décembre 2026'
+  let sel = '', hover = ''
   const statLine = (id: string) => {
     const s = statOf(id)
-    return `${s.k} · ${s.n} projet${s.n > 1 ? 's' : ''} sur ${st.total}${s.n ? `${NB}: ${s.hits.join(', ')}` : ''}`
+    return `${s.k}${NB}: cité dans ${s.n} projet${s.n > 1 ? 's' : ''} sur ${st.total}`
   }
-  const refresh = () => {
-    const id = hover || sel
-    status.textContent = id ? statLine(id) : grabbed ? `Molette ou pincement${NB}: zoom · double clic${NB}: recentrer` : IDLE
-    pick.textContent = id ? ` · ${domain(id).k}` : ''
-  }
+  const refresh = () => { const id = hover || sel; stLine.textContent = id ? statLine(id) : IDLE }
 
-  // ---------- la raquette ----------
-  const labels: RacketLabel[] = []
-  if (snipe) labels.push({ anchor: [-10.5, 14, 1.9], side: 'tl', lines: [`${snipe.title} · projet phare`, `${snipe.figures[0].v} ${snipe.figures[0].l}${snipe.link ? ` · ${snipe.link.label}` : ''}`] })
-  if (smash) labels.push({ anchor: [1.7, -27, 0], side: 'br', lines: [smash.title, `${smash.figures[0].v} ${smash.figures[0].l}`] })
-  const racket = initRacket(root.querySelector<HTMLCanvasElement>('.cvs-ascii')!, { labels, onGrab: () => { grabbed = true; refresh() } })
-  root.querySelector<HTMLButtonElement>('.cvs-open')!.addEventListener('click', () => { location.hash = '#projet/snipe' })
+  // ---------- info-bulle d'un emplacement ----------
+  const showTip = (b: HTMLButtonElement | null) => {
+    if (!b) { tip.hidden = true; return }
+    const d = domain(b.dataset.d!), s = statOf(d.id), sk = skillOf(d.id)
+    tip.style.setProperty('--c', d.col)
+    tip.innerHTML = `<p class="t-h"><i aria-hidden="true">${esc(d.glyph)}</i>${esc(d.k)}</p>
+      ${sk ? `<p class="t-v">${esc(sk.v)}</p>` : ''}
+      <p class="t-n">Cité dans ${s.n} projet${s.n > 1 ? 's' : ''} sur ${st.total}${s.n ? `${NB}: ${esc(s.hits.join(', '))}` : ''}</p>`
+    tip.hidden = false
+    // à côté de l'emplacement sur bureau ; sous le portrait quand la place manque
+    const dr = doll.getBoundingClientRect(), br = b.getBoundingClientRect()
+    const wide = dr.width > 520
+    tip.classList.toggle('below', !wide)
+    if (wide) {
+      const left = b.closest('.l') != null
+      const x = left ? br.right - dr.left + 12 : br.left - dr.left - 12
+      tip.style.left = x + 'px'
+      tip.style.top = Math.max(0, br.top - dr.top) + 'px'
+      tip.classList.toggle('to-l', !left)
+    } else { tip.style.left = ''; tip.style.top = ''; tip.classList.remove('to-l') }
+  }
 
   // ---------- domaines ----------
   const apply = () => {
     const id = hover || sel
     win.dataset.d = id
-    root.querySelectorAll<HTMLElement>('[data-d]').forEach((el) => {
-      if (el === win) return
-      el.classList.toggle('on', !!id && el.dataset.d === id)
-    })
-    slots.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.d === sel)))
-    racket.setAccent(id ? domain(id).col : '#d9ef3a')
+    root.querySelectorAll<HTMLElement>('.cvs-mats li, .cvs-skills li').forEach((el) => el.classList.toggle('on', !!id && el.dataset.d === id))
+    slots.forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.d === sel)); b.classList.toggle('on', b.dataset.d === id) })
+    emblem.tint(id ? domain(id).col : '')
     refresh()
   }
   slots.forEach((b) => {
     b.addEventListener('click', () => { sel = sel === b.dataset.d ? '' : b.dataset.d!; apply() })
-    b.addEventListener('pointerenter', () => { hover = b.dataset.d!; apply() })
-    b.addEventListener('pointerleave', () => { hover = ''; apply() })
-    b.addEventListener('focus', () => { hover = b.dataset.d!; apply() })
-    b.addEventListener('blur', () => { hover = ''; apply() })
+    b.addEventListener('pointerenter', () => { hover = b.dataset.d!; apply(); showTip(b) })
+    b.addEventListener('pointerleave', () => { hover = ''; apply(); showTip(null) })
+    b.addEventListener('focus', () => { hover = b.dataset.d!; apply(); showTip(b) })
+    b.addEventListener('blur', () => { hover = ''; apply(); showTip(null) })
   })
 
   // ---------- onglets ----------
@@ -153,164 +194,316 @@ export function initCvSheet(sec: HTMLElement) {
   })
   initPlayerCard(root.querySelector<HTMLElement>('#pcard')!, root.querySelector<HTMLButtonElement>('#dl-card')!)
 
-  // ---------- la commande PDF au clavier (P), quand la fiche est à l'écran ----------
-  let inView = false
-  new IntersectionObserver(([en]) => { inView = en.isIntersecting }, { threshold: 0.25 }).observe(win)
-  addEventListener('keydown', (e) => {
-    if (!inView || e.metaKey || e.ctrlKey || e.altKey || (e.key !== 'p' && e.key !== 'P')) return
-    if ((e.target as HTMLElement).closest('input, textarea, [contenteditable]') || document.documentElement.classList.contains('pj-open')) return
-    location.href = './cv.html'
+  // ---------- frises : une ligne du CV et sa barre s'allument ensemble ----------
+  root.querySelectorAll<HTMLElement>('.cvs-list').forEach((ol) => {
+    const g = root.querySelector<HTMLElement>(`.g[data-g="${ol.dataset.l}"]`)
+    if (!g) return
+    const rows = [...g.querySelectorAll<HTMLElement>('.g-row')]
+    const lit = (i: number) => { rows.forEach((r, k) => r.classList.toggle('on', k === i)); g.classList.toggle('hl', i >= 0) }
+    ol.querySelectorAll<HTMLElement>('li').forEach((li) => {
+      const i = +li.dataset.i!
+      li.addEventListener('pointerenter', () => lit(i)); li.addEventListener('focus', () => lit(i))
+      li.addEventListener('pointerleave', () => lit(-1)); li.addEventListener('blur', () => lit(-1))
+    })
   })
 
-  // ---------- entrée et inclinaison ----------
-  const stage = root
-  new IntersectionObserver(([en], io) => { if (en.isIntersecting) { stage.classList.add('in'); io.disconnect() } }, { threshold: 0.12 }).observe(stage)
-  if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    win.addEventListener('pointermove', (e) => {
-      const r = win.getBoundingClientRect()
-      const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5
-      win.style.setProperty('--tx', (x * 2.4).toFixed(2) + 'deg')
-      win.style.setProperty('--ty', (-y * 1.6).toFixed(2) + 'deg')
-    })
-    win.addEventListener('pointerleave', () => { win.style.setProperty('--tx', '0deg'); win.style.setProperty('--ty', '0deg') })
-  }
+  // ---------- l'emblème ----------
+  const emblem = initEmblem(root.querySelector<HTMLCanvasElement>('.cvs-emb')!, root.querySelector<HTMLElement>('.cvs-por')!)
+
+  // ---------- ouverture de la fenêtre ----------
+  new IntersectionObserver(([en], obs) => {
+    if (!en.isIntersecting) return
+    root.classList.add('in'); obs.disconnect()
+    setTimeout(() => emblem.open(), reduced ? 0 : 650)
+  }, { threshold: 0.12 }).observe(root)
+  // le titre de section entre en se resserrant (.tt, main.ts) : déclenché sur l'en-tête, voir ia.ts
+  const head = sec.querySelector<HTMLElement>('.cv-head')
+  if (head) new IntersectionObserver(([en], obs) => { if (en.isIntersecting) { head.querySelector('h2')?.classList.add('in'); obs.disconnect() } }, { threshold: 0.3 }).observe(head)
 
   refresh()
   initEnv(sec, sec.querySelector<HTMLCanvasElement>('.cv-world')!)
 }
 
-// ---------- l'environnement : des tables en glyphes, en profondeur ----------
-// Cinq plans de tables (de vrais enregistrements du CV, en ASCII comme un vieux terminal), projetés en perspective.
-// Le défilement fait avancer la caméra dans le volume : les plans proches glissent plus vite que les lointains.
-// Le curseur déplace un peu la caméra et éclaire les glyphes autour de lui (lumière neutre, sans couleur).
-// Quelques impulsions parcourent les lignes, comme dans le monde de l'accueil.
-const ascii = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, '').toLowerCase()
-const slug = (s: string) => ascii(s).replace(/[^a-z0-9.+]+/g, '_').replace(/^_|_$/g, '')
+// ============================================================================================================
+// L'emblème : le logo HD (le même que dans le menu) en glyphes, en relief. Un vrai petit rendu 3D vers une grille :
+// le logo est un disque plat épais, tourné autour de l'axe vertical et projeté en perspective ; chaque case retrouve
+// le point du logo qu'elle voit (face avant, sinon tranche), la face est éclairée par sa pente (relief) et choisit
+// son glyphe sur une rampe ; les bords prennent un trait orienté. Une lumière tourne, ou suit le pointeur.
+// ============================================================================================================
+const COLS = 46, LROWS = 11, PAD_T = 1, PED = 4
+const ROWS = PAD_T + LROWS + PED
+const SS = 4 // sur-échantillonnage du masque
+const RAMP = ' .·:-=+*%#@'
+function initEmblem(cv: HTMLCanvasElement, host: HTMLElement) {
+  const g = cv.getContext('2d')!
+  const glow = document.createElement('canvas'), gg = glow.getContext('2d')!
+  // masque haute résolution (SW × SH) et relief (masque flouté)
+  const SW = COLS * SS, SH = LROWS * SS * 2 // une case est deux fois plus haute que large
+  const mask = new Float32Array(SW * SH), hgt = new Float32Array(SW * SH), fat = new Float32Array(SW * SH)
+  let ready = false, opened = reduced ? 1 : 0, openT = -1, tint = '', visible = false, raf = 0, last = 0, time = 0
+  let W = 0, H = 0, dpr = 1, fs = 11, cw = 7, ch = 14, ox = 0, oy = 0, font = ''
+  let lx = -0.5, ly = -0.55, tlx = -0.5, tly = -0.55, pointer = false
+  const thr = new Float32Array(COLS * ROWS)
+  let s = 9
+  for (let i = 0; i < thr.length; i++) { s = (s * 16807) % 2147483647; thr[i] = ((s - 1) / 2147483646) * 0.7 + ((i % COLS) / COLS) * 0.3 }
 
-function tables() {
-  const T: string[][] = []
-  const pad = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s + ' '.repeat(n - s.length))
-  T.push(['cv.experience', ...CV.work.map((w) => `| ${pad(slug(w.where), 22)} | ${pad(slug(w.what), 26)} | ${ascii(w.when)}`)])
-  T.push(['cv.formation', ...CV.education.map((w) => `| ${pad(slug(w.where), 26)} | ${pad(slug(w.what), 30)} | ${ascii(w.when)}`)])
-  for (const s of CV.skills) T.push([`cv.competences.${slug(s.k)}`, ...ascii(s.v).split(/[,·()]/).map((x) => x.trim()).filter(Boolean).map((x) => `| ${pad(slug(x), 22)} | ok`)])
-  T.push(['cv.outils', ...CV.tools.map((t) => `| ${pad(slug(t.n), 14)} | ${t.d}`)])
-  T.push(['cv.certifications', ...CV.certs.map((c) => `| ${pad(slug(c.l), 20)} | ${ascii(c.v)}`)])
-  return T
+  // le logo vient du menu : même dessin, rendu en blanc dans un canvas, lu une fois
+  const svg = document.querySelector('.mark svg')
+  if (svg) {
+    const src = new XMLSerializer().serializeToString(svg).replace(/currentColor/g, '#fff')
+      .replace(/width="[^"]*"/, `width="${SW}"`).replace(/height="[^"]*"/, `height="${SH}"`)
+    const img = new Image()
+    img.onload = () => {
+      const c = document.createElement('canvas')
+      c.width = SW; c.height = SH
+      const cg = c.getContext('2d')!
+      // le logo est plus large que haut : on le cadre au centre en gardant ses proportions (viewBox 1740 × 720)
+      const k = Math.min(SW / 1740, (SH * 2) / 720 / 2)
+      const w = 1740 * k, h = 720 * k * 2 / 2
+      cg.drawImage(img, (SW - w) / 2, (SH - h) / 2, w, h)
+      const px = cg.getImageData(0, 0, SW, SH).data
+      for (let i = 0; i < SW * SH; i++) mask[i] = px[i * 4 + 3] / 255
+      // relief : deux flous en boîte, le bord descend en pente douce
+      const tmp = new Float32Array(SW * SH)
+      blur(mask, tmp, SW, SH, 6); blur(tmp, hgt, SW, SH, 6)
+      // un masque un peu épaissi : les traits fins du H restent visibles à la taille d'une case
+      blur(mask, fat, SW, SH, 3)
+      for (let i = 0; i < SW * SH; i++) fat[i] = Math.max(mask[i], Math.min(1, fat[i] * 2.6))
+      ready = true
+      draw()
+    }
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src)
+  }
+
+  const resize = () => {
+    W = cv.clientWidth; H = cv.clientHeight
+    if (!W || !H) return
+    dpr = Math.min(2, devicePixelRatio || 1)
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr)
+    fs = Math.min(W / (COLS * 0.636), H / (ROWS * 1.2727))
+    cw = fs * 0.636; ch = fs * 1.2727
+    font = `400 ${fs.toFixed(2)}px ${FONT}`
+    ox = (W - COLS * cw) / 2; oy = (H - ROWS * ch) / 2
+    glow.width = Math.max(1, Math.round(W / 4)); glow.height = Math.max(1, Math.round(H / 4))
+    draw()
+  }
+
+  // échantillonnage du masque (coordonnées normalisées -1..1)
+  const at = (arr: Float32Array, u: number, v: number) => {
+    const x = Math.round((u * 0.5 + 0.5) * (SW - 1)), y = Math.round((v * 0.5 + 0.5) * (SH - 1))
+    if (x < 0 || y < 0 || x >= SW || y >= SH) return 0
+    return arr[y * SW + x]
+  }
+  const COL_FACE = ['#5d5872', '#a8a2b8', '#efe6d2', '#fff8ea']
+  const SIDE = '#3d3850'
+  const dist = 3.2, depth = 0.11
+
+  function draw() {
+    if (!W) return
+    g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    g.globalCompositeOperation = 'source-over'
+    g.globalAlpha = 1
+    g.clearRect(0, 0, W, H)
+    g.font = font
+    g.textBaseline = 'alphabetic'
+    const th = reduced ? -0.32 : Math.sin(time * 0.35) * 0.3 + (pointer ? (lx + 0.5) * 0.2 : 0)
+    const c = Math.cos(th), sn = Math.sin(th)
+    // lumière : elle tourne lentement, ou elle suit le pointeur
+    lx += (tlx - lx) * 0.08; ly += (tly - ly) * 0.08
+    const ln = Math.hypot(lx, ly, 0.9), Lx = lx / ln, Ly = ly / ln, Lz = 0.9 / ln
+    const acc = tint || '#d9ef3a'
+    for (let r = 0; r < LROWS; r++) {
+      for (let q = 0; q < COLS; q++) {
+        const cell = (r + PAD_T) * COLS + q
+        const u = thr[cell]
+        if (opened * 1.3 - u < 0.05) continue
+        const X = ((q + 0.5) / COLS) * 2 - 1, Y = ((r + 0.5) / LROWS) * 2 - 1
+        // face avant : x = X d / (c d - X s)
+        const den = c * dist - X * sn
+        const sx = (X * dist) / den
+        const sy = (Y * (dist + sx * sn)) / dist
+        const m = ready ? at(fat, sx, sy) : 0
+        const x = ox + q * cw, y = oy + (r + PAD_T) * ch + fs
+        if (m > 0.35) {
+          // pente du relief → normale, tournée avec le disque
+          const hx = at(hgt, sx + 2 / SW, sy) - at(hgt, sx - 2 / SW, sy)
+          const hy = at(hgt, sx, sy + 2 / SH) - at(hgt, sx, sy - 2 / SH)
+          let nx = -hx * 3.2, ny = -hy * 3.2, nz = 1
+          const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl
+          const wx = nx * c + nz * sn, wz = -nx * sn + nz * c
+          const dif = Math.max(0, wx * Lx + ny * Ly + wz * Lz)
+          const b = Math.min(1, 0.18 + 0.82 * dif)
+          const edge = m < 0.8
+          let gl = RAMP[Math.min(RAMP.length - 1, 1 + Math.floor(b * (RAMP.length - 1.01)))]
+          if (edge) {
+            const a = Math.atan2(hy, hx) // pente du bord → trait orienté
+            const o = ((a + Math.PI) / Math.PI) * 4
+            gl = '|/-\\|/-\\'[Math.floor(o + 0.5) % 8]
+          }
+          const spec = dif > 0.93 && !edge
+          if (opened * 1.3 - u < 0.3 && !reduced) { g.globalAlpha = 0.6; g.fillStyle = COL_FACE[1]; g.fillText(RAMP[(cell * 7 + (time * 12 | 0)) % RAMP.length] || '·', x, y); continue }
+          g.globalAlpha = 1
+          g.fillStyle = spec ? acc : edge ? COL_FACE[1] : COL_FACE[Math.min(3, Math.floor(b * 3.99))]
+          g.fillText(gl, x, y)
+          continue
+        }
+        // sinon, la tranche : on cherche le logo sur deux plans derrière la face
+        for (let k = 1; k <= 2; k++) {
+          const t = (depth * k) / 2
+          const sx2 = (X * (dist + t * c) + t * sn * dist) / den
+          const sy2 = (Y * (dist + sx2 * sn + t * c)) / dist
+          if (ready && at(fat, sx2, sy2) > 0.5) {
+            g.globalAlpha = 1; g.fillStyle = SIDE
+            g.fillText(sn * X > 0 ? '▒' : '░', x, y)
+            break
+          }
+        }
+      }
+    }
+    // le socle : une ellipse de traits sous l'emblème, une lueur en fait le tour
+    if (opened > 0.6) {
+      const cy = PAD_T + LROWS + 1.7, rx = 0.82, ry = 1.5
+      const fade = Math.min(1, (opened - 0.6) * 2.5)
+      const gx = Math.sin(time * 0.5) * rx
+      for (let q = 0; q < COLS; q++) {
+        const X = ((q + 0.5) / COLS) * 2 - 1
+        if (Math.abs(X) > rx) continue
+        const e = Math.sqrt(1 - (X / rx) ** 2)
+        for (let side = -1; side <= 1; side += 2) {
+          const yy = cy + side * e * ry
+          const row = Math.floor(yy), fr = yy - row
+          const glint = Math.max(0, 1 - Math.abs(X - gx * -side) * 4)
+          g.fillStyle = glint > 0.25 ? acc : side > 0 ? '#5d5872' : '#3d3850'
+          g.globalAlpha = fade * (0.55 + glint * 0.45)
+          g.fillText(fr < 0.34 ? '\u00b7' : fr < 0.67 ? '-' : '_', ox + q * cw, oy + row * ch + fs)
+        }
+      }
+    }
+    // lucioles : quelques glyphes qui montent autour de l'emblème
+    if (opened > 0.8) {
+      for (let k = 0; k < 9; k++) {
+        const ph = (time * 0.12 + k * 0.137) % 1
+        const q = (k * 7.3 + 5) % COLS, r = ROWS - 2 - ph * (ROWS - 1)
+        g.globalAlpha = Math.sin(ph * Math.PI) * 0.75
+        g.fillStyle = k % 3 ? '#8d8a99' : acc
+        g.fillText(k % 3 ? '·' : '+', ox + Math.round(q) * cw, oy + r * ch + fs)
+      }
+    }
+    // lueur
+    g.globalAlpha = 1
+    gg.globalCompositeOperation = 'copy'
+    gg.drawImage(cv, 0, 0, glow.width, glow.height)
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.globalCompositeOperation = 'lighter'
+    g.globalAlpha = 0.6
+    g.drawImage(glow, 0, 0, cv.width, cv.height)
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'source-over'
+  }
+
+  const loop = (t: number) => {
+    raf = 0
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0
+    last = t
+    time += dt
+    if (openT >= 0 && opened < 1) opened = Math.min(1, (t - openT) / 1400)
+    draw()
+    if (visible && !reduced) raf = requestAnimationFrame(loop)
+  }
+  const kick = () => { if (!raf && visible) raf = requestAnimationFrame(loop) }
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) { last = 0; kick() } else if (raf) { cancelAnimationFrame(raf); raf = 0 } }).observe(cv)
+  new ResizeObserver(resize).observe(cv)
+  document.fonts.load(`11px ${FONT}`).catch(() => null).then(resize)
+  if (!reduced) {
+    host.addEventListener('pointermove', (e) => {
+      const r = cv.getBoundingClientRect()
+      tlx = ((e.clientX - r.left) / r.width) * 2 - 1; tly = ((e.clientY - r.top) / r.height) * 2 - 1
+      pointer = true
+    })
+    host.addEventListener('pointerleave', () => { tlx = -0.5; tly = -0.55; pointer = false })
+  }
+  return {
+    open() { if (reduced) { opened = 1; draw() } else { openT = performance.now(); kick() } },
+    tint(col: string) { tint = col; if (reduced) draw() },
+  }
 }
 
-type Row = { x: number; y: number; s: string; head: boolean }
-type Plane = { z: number; rows: Row[]; cw: number; drift: number }
+function blur(src: Float32Array, dst: Float32Array, w: number, h: number, r: number) {
+  const tmp = new Float32Array(w * h)
+  for (let y = 0; y < h; y++) {
+    let acc = 0
+    for (let x = -r; x <= r; x++) acc += src[y * w + Math.min(w - 1, Math.max(0, x))]
+    for (let x = 0; x < w; x++) {
+      tmp[y * w + x] = acc / (2 * r + 1)
+      acc += src[y * w + Math.min(w - 1, x + r + 1)] - src[y * w + Math.max(0, x - r)]
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let acc = 0
+    for (let y = -r; y <= r; y++) acc += tmp[Math.min(h - 1, Math.max(0, y)) * w + x]
+    for (let y = 0; y < h; y++) {
+      dst[y * w + x] = acc / (2 * r + 1)
+      acc += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x]
+    }
+  }
+}
 
+// ============================================================================================================
+// L'environnement : des glyphes en suspension, sur trois profondeurs, qui montent lentement. Le défilement fait
+// glisser les plans à des vitesses différentes, le curseur éclaire les glyphes proches (lumière neutre).
+// ============================================================================================================
 function initEnv(sec: HTMLElement, cv: HTMLCanvasElement) {
   const g = cv.getContext('2d')!
-  let seed = 23
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
-  const T = tables()
-  const ZS = [1.7, 2.35, 3.2, 4.4, 6]
-  const FW = 0.031 // taille du glyphe dans le monde
-  const planes: Plane[] = ZS.map((z, pi) => {
-    const rows: Row[] = []
-    const nT = 5 + pi * 2
-    for (let t = 0; t < nT; t++) {
-      const tb = T[Math.floor(rnd() * T.length)]
-      const x0 = (rnd() * 2 - 1) * z * 1.15, y0 = (rnd() * 2 - 1) * z * 1.2
-      tb.forEach((s, r) => rows.push({ x: x0, y: y0 + r * FW * 1.5, s, head: r === 0 }))
-      // une ligne de bits sous chaque table : la matière de la base
-      let b = ''
-      for (let i = 0; i < 26; i++) b += rnd() < 0.5 ? '0' : '1'
-      rows.push({ x: x0, y: y0 + tb.length * FW * 1.5, s: b, head: false })
-    }
-    return { z, rows, cw: 0.62, drift: (pi % 2 ? -1 : 1) * (0.004 + pi * 0.0015) }
-  })
-  // impulsions : un glyphe vif qui court le long d'une ligne des trois plans proches
-  const NP = 9
-  const pp = Array.from({ length: NP }, () => ({ pl: Math.floor(rnd() * 3), r: 0, t0: rnd() * 8, sp: 7 + rnd() * 10 }))
-  pp.forEach((q) => { q.r = Math.floor(rnd() * planes[q.pl].rows.length) })
-
-  let W = 0, H = 0, dpr = 1, visible = false, raf = 0
-  let mx = 0, my = 0, tmx = 0, tmy = 0, px = -1e4, py = -1e4
+  const NM = 220
+  const mx = new Float32Array(NM), my = new Float32Array(NM), mz = new Float32Array(NM), mg = new Uint8Array(NM), sp = new Float32Array(NM)
+  let s = 31
+  const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
+  const GL = ['·', '.', ':', '+', '*', "'", '`', '·']
+  for (let i = 0; i < NM; i++) { mx[i] = rnd(); my[i] = rnd(); mz[i] = 1 + Math.floor(rnd() * 3); mg[i] = Math.floor(rnd() * GL.length); sp[i] = 0.004 + rnd() * 0.01 }
+  let W = 0, H = 0, dpr = 1, visible = false, raf = 0, px = -1e4, py = -1e4, last = 0
+  const fonts = ['', '', '', '']
   const resize = () => {
     W = cv.clientWidth; H = cv.clientHeight
     if (!W || !H) return
     dpr = Math.min(1.5, devicePixelRatio || 1)
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr)
-    g.font = `100px "Departure Mono", monospace`
-    const k = g.measureText('M').width / 100
-    planes.forEach((p) => { p.cw = k })
+    for (let z = 1; z <= 3; z++) fonts[z] = `${(22 / z).toFixed(1)}px ${FONT}`
   }
   const prog = () => { const r = sec.getBoundingClientRect(); return (innerHeight - r.top) / (innerHeight + r.height) }
-
+  const COLS = ['', '#efe6d2', '#a99cf0', '#8d8a99']
   function draw(t: number) {
-    mx += (tmx - mx) * 0.06; my += (tmy - my) * 0.06
-    const U = Math.max(W, 1000) / 2
-    const camX = mx * 0.09, camY = (prog() - 0.5) * 1.5 + my * 0.06
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0
+    last = t
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
-    g.globalCompositeOperation = 'source-over'
     g.clearRect(0, 0, W, H)
-    g.textBaseline = 'top'
-    for (let pi = planes.length - 1; pi >= 0; pi--) {
-      const p = planes[pi]
-      const fpx = (FW / p.z) * U
-      if (fpx < 3.6) continue
-      const fog = 1 - (p.z - ZS[0]) / (ZS[ZS.length - 1] - ZS[0] + 1.2)
-      g.font = `${fpx.toFixed(1)}px "Departure Mono", monospace`
-      const dx = reduced ? 0 : t * 0.001 * p.drift
-      for (const r of p.rows) {
-        const sx = W / 2 + ((r.x + dx - camX) / p.z) * U
-        const sy = H / 2 + ((r.y - camY) / p.z) * U
-        if (sy < -20 || sy > H + 20 || sx > W + 10 || sx + r.s.length * fpx * p.cw < -10) continue
-        g.fillStyle = r.head ? `rgba(239,230,210,${(0.1 + 0.32 * fog).toFixed(3)})` : `rgba(141,138,153,${(0.06 + 0.26 * fog).toFixed(3)})`
-        g.fillText(r.s, sx, sy)
+    g.textBaseline = 'middle'
+    const p = prog()
+    for (let z = 3; z >= 1; z--) {
+      g.font = fonts[z]
+      g.fillStyle = COLS[z]
+      for (let i = 0; i < NM; i++) {
+        if (mz[i] !== z) continue
+        if (!reduced) { my[i] -= sp[i] * dt * (4 - z) * 0.6; if (my[i] < -0.05) { my[i] += 1.1; mx[i] = rnd() } }
+        const x = mx[i] * W
+        const y = ((my[i] - p * (0.9 / z) + 3) % 1.1 - 0.05) * H
+        const d = Math.hypot(x - px, y - py)
+        const lit = Math.max(0, 1 - d / 240)
+        const al = (0.07 + 0.2 / z) + lit * 0.6
+        g.globalAlpha = al
+        g.fillText(GL[mg[i]], x, y)
       }
     }
-    // impulsions
-    if (!reduced) {
-      for (const q of pp) {
-        const p = planes[q.pl], r = p.rows[q.r]
-        const fpx = (FW / p.z) * U
-        const n = r.s.length
-        const k = Math.floor(((t / 1000 + q.t0) * q.sp) % (n + 30))
-        if (k >= n) { if (k === n) q.r = Math.floor(rnd() * p.rows.length); continue }
-        const ch = r.s[k]
-        if (ch === ' ') continue
-        const sx = W / 2 + ((r.x + t * 0.001 * p.drift - camX) / p.z) * U + k * fpx * p.cw
-        const sy = H / 2 + ((r.y - camY) / p.z) * U
-        g.font = `${fpx.toFixed(1)}px "Departure Mono", monospace`
-        g.fillStyle = 'rgba(217,239,58,.9)'
-        g.fillText(ch, sx, sy)
-        g.fillStyle = 'rgba(217,239,58,.35)'
-        if (k > 0) g.fillText(r.s[k - 1], sx - fpx * p.cw, sy)
-      }
-    }
-    // la lumière du curseur : seuls les glyphes déjà dessinés s'éclairent
-    if (px > -1e3) {
-      g.globalCompositeOperation = 'source-atop'
-      g.translate(px, py)
-      g.fillStyle = light
-      g.fillRect(-280, -280, 560, 560)
-      g.setTransform(dpr, 0, 0, dpr, 0, 0)
-      g.globalCompositeOperation = 'source-over'
-    }
   }
-  const light = g.createRadialGradient(0, 0, 0, 0, 0, 280)
-  light.addColorStop(0, 'rgba(255,248,232,.9)'); light.addColorStop(0.45, 'rgba(255,248,232,.25)'); light.addColorStop(1, 'rgba(255,248,232,0)')
-
-  const loop = (t: number) => {
-    raf = 0
-    draw(t)
-    if (visible && !reduced) raf = requestAnimationFrame(loop)
-  }
+  const loop = (t: number) => { raf = 0; draw(t); if (visible && !reduced) raf = requestAnimationFrame(loop) }
   const kick = () => { if (!raf && visible) raf = requestAnimationFrame(loop) }
-  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) kick(); else { cancelAnimationFrame(raf); raf = 0 } }).observe(sec)
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) { last = 0; kick() } else if (raf) { cancelAnimationFrame(raf); raf = 0 } }).observe(sec)
   new ResizeObserver(() => { resize(); kick() }).observe(cv)
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0 } else kick() })
+  document.addEventListener('visibilitychange', () => { if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0 } else kick() })
   if (reduced) addEventListener('scroll', kick, { passive: true })
   sec.addEventListener('pointermove', (e) => {
     const r = cv.getBoundingClientRect()
     px = e.clientX - r.left; py = e.clientY - r.top
-    tmx = (e.clientX / innerWidth) * 2 - 1; tmy = (e.clientY / innerHeight) * 2 - 1
     if (reduced) kick()
   })
-  sec.addEventListener('pointerleave', () => { px = -1e4; tmx = 0; tmy = 0; if (reduced) kick() })
-  document.fonts.load('11px "Departure Mono"').catch(() => null).then(() => { resize(); kick() })
+  sec.addEventListener('pointerleave', () => { px = -1e4; if (reduced) kick() })
 }

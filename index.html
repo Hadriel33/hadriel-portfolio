@@ -67,19 +67,26 @@
     <section id="ia" class="ia sec" aria-labelledby="h-ia">
       <div class="wrap">
         <header class="sec-head">
-          <h2 id="h-ia">Comment je fais travailler une IA</h2>
-          <p class="lead">Écho, l’agent que j’ai construit pour Biped, repère les entreprises clientes qui risquent de ne pas revenir et prépare leurs relances. Il propose, un humain valide. Voici sa boucle, en six étapes.</p>
+          <h2 id="h-ia">Comment je construis avec l’IA</h2>
+          <p class="lead">Sur chaque projet, je décide ce que l’IA a le droit de faire et qui relit derrière elle. Voici cinq systèmes que j’ai montés, et leurs résultats mesurés.</p>
         </header>
-        <div class="ia-stage">
-          <div class="brain" aria-hidden="true"><canvas></canvas></div>
-          <p class="brain-cap" aria-hidden="true">Le cerveau d’Écho <b>·</b> une impulsion par action</p>
-          <figure class="run">
-            <figcaption><span>Écho au travail, un lundi à 7 h</span><small>rejeu illustratif · codes clients pseudonymisés</small></figcaption>
-            <div class="console" id="console" aria-live="off"></div>
-          </figure>
+      </div>
+      <div class="ia-run" id="ia-run">
+        <div class="ia-view">
+          <div class="ia-win">
+            <div class="ia-bar">
+              <p class="ia-now" id="ia-now" aria-live="polite"></p>
+              <nav class="ia-tabs" id="ia-tabs" aria-label="Les cinq systèmes"></nav>
+            </div>
+            <canvas class="ia-cv" aria-hidden="true"></canvas>
+            <p class="ia-key" aria-hidden="true"><span class="k-ai">IA</span><span class="k-tool">outil</span><span class="k-human">humain</span><span class="k-hot">signal</span></p>
+          </div>
         </div>
-        <ol class="loop" id="loop" aria-label="La boucle, en six étapes"></ol>
-        <div class="stackline" id="ai-stack" aria-label="Outils IA utilisés"></div>
+        <ol class="ia-steps" id="ia-steps" aria-label="Cinq systèmes"></ol>
+      </div>
+      <div class="wrap ia-inv">
+        <p class="ia-inv-l">Mes outils d’IA</p>
+        <ul id="ai-stack"></ul>
       </div>
     </section>
 
