@@ -7,6 +7,9 @@ import { DOSSIERS, type Dossier } from './dossiers'
 import { chartHTML, packSpans, kpiHTML, esc } from './charts'
 
 export const ORDER = ['snipe', 'echo', 'smash', 'campus', 'rhinov', 'audit']
+// Affiche en glyphes de chaque projet (src/posters.ts) : sa technique propre.
+export const POSTER_MODE: Record<string, 'dots' | 'chars' | 'lines'> = { snipe: 'chars', echo: 'dots', smash: 'lines', campus: 'chars', rhinov: 'dots', audit: 'lines' }
+export const posterCanvas = (id: string, area: 'top' | 'right' | 'full') => `<canvas class="pst" data-poster="${id}" data-mode="${POSTER_MODE[id]}" data-area="${area}" aria-hidden="true"></canvas>`
 export const proj = (id: string) => PROJECTS.find((p) => p.id === id)!
 
 // Couverture typographique pour les projets sans capture : un vrai chiffre, en très grand, avec sa source.
@@ -20,7 +23,7 @@ function hero(p: Project, d: Dossier) {
   const wide = img && !/echo|campus/.test(p.id) // captures de bureau ou de jeu : cadre de navigateur ; sinon téléphone
   const alt = esc(d.gallery.find((g) => g.src === img)?.alt ?? 'Capture de ' + p.title)
   const media = !img
-    ? `<div class="pj-media typo">${typoCover(p, d, true)}</div>`
+    ? `<div class="pj-media typo poster"><div class="pst-box">${posterCanvas(p.id, 'top')}${typoCover(p, d, true)}</div></div>`
     : wide
       ? `<div class="pj-media wide"><div class="frame"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><img src="${img}" alt="${alt}" decoding="async"></div></div>`
       : `<div class="pj-media phone"><img class="amb" src="${img}" alt="" aria-hidden="true"><div class="frame"><img src="${img}" alt="${alt}" decoding="async"></div></div>`

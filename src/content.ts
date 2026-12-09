@@ -13,19 +13,17 @@ export const PERSON = {
 
 // Les couches de l'omamori (hero). La première est la face avant.
 export const LAYERS = [
-  { id: 'face', kanji: '', label: 'Hadriel Dié', stat: 'un profil, six couches', color: '#efe6d2', accent: '#efe6d2' },
-  { id: 'data', kanji: 'データ', label: 'Data', stat: 'score de risque Écho · AUC 0,84', color: '#2a2f8f', accent: '#6edaff' },
-  { id: 'ux', kanji: '設計', label: 'UX / UI', stat: 'titre Concepteur Designer UI', color: '#f3d6dc', accent: '#d7141a' },
-  { id: 'tech', kanji: '技術', label: 'Tech', stat: 'Next.js · Supabase · Three.js', color: '#1f6b4a', accent: '#d9ef3a' },
-  { id: 'marketing', kanji: '広告', label: 'Marketing', stat: 'M2 Data Marketing · ESD Bordeaux', color: '#f0c24a', accent: '#471ec6' },
-  { id: 'sport', kanji: '運動', label: 'Sport', stat: 'padel · padelsnipe.com', color: '#013bda', accent: '#ffffff' },
-  { id: 'gaming', kanji: '遊戯', label: 'Gaming', stat: 'Padel Snipe Smash · WebGL', color: '#e43b44', accent: '#fff200' },
+  { id: 'face', label: 'Hadriel Dié', stat: 'un profil, six couches', color: '#efe6d2', accent: '#efe6d2' },
+  { id: 'data', label: 'Data', stat: 'score de risque Écho · AUC 0,84', color: '#2a2f8f', accent: '#6edaff' },
+  { id: 'ux', label: 'UX / UI', stat: 'titre Concepteur Designer UI', color: '#f3d6dc', accent: '#d7141a' },
+  { id: 'tech', label: 'Tech', stat: 'Next.js · Supabase · Three.js', color: '#1f6b4a', accent: '#d9ef3a' },
+  { id: 'marketing', label: 'Marketing', stat: 'M2 Data Marketing · ESD Bordeaux', color: '#f0c24a', accent: '#471ec6' },
+  { id: 'sport', label: 'Sport', stat: 'padel · padelsnipe.com', color: '#013bda', accent: '#ffffff' },
+  { id: 'gaming', label: 'Gaming', stat: 'Padel Snipe Smash · WebGL', color: '#e43b44', accent: '#fff200' },
 ]
 
 export type Project = {
   id: string
-  kanji: string
-  romaji: string
   title: string
   kind: string
   pitch: string
@@ -45,8 +43,7 @@ export type Project = {
 export const PROJECTS: Project[] = [
   {
     id: 'echo',
-    kanji: '反響',
-    romaji: 'hankyō · écho',
+   
     title: 'Écho pour Biped',
     kind: 'Agent IA de fidélisation · AI Week ESD',
     pitch: 'Le prochain challenge de chaque client, prêt avant que son budget parte ailleurs. L’agent prépare, le commercial valide.',
@@ -68,8 +65,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'campus',
-    kanji: '互助',
-    romaji: 'gojo · entraide',
+   
     title: 'Post-it campus',
     kind: 'Appel d’offres ESD & ESP Bordeaux · 4 000+ étudiants',
     pitch: 'Trouver de l’aide sur le campus, et avoir envie d’y revenir.',
@@ -91,8 +87,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'snipe',
-    kanji: '一番',
-    romaji: 'ichiban · le premier',
+   
     title: 'Padel Snipe',
     kind: 'SaaS perso · en production',
     pitch: 'Le premier sur le créneau, à la seconde où il s’ouvre. Un bot qui réserve les terrains de padel à ta place.',
@@ -114,8 +109,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'smash',
-    kanji: '必殺',
-    romaji: 'hissatsu · le coup fatal',
+   
     title: 'Padel Snipe Smash',
     kind: 'Jeu vidéo · pixel art 3D',
     pitch: 'Un jeu de padel en pixel art, filmé comme à la télé. Aucun jeu de padel en pixel art n’existait.',
@@ -137,8 +131,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'rhinov',
-    kanji: '室内',
-    romaji: 'shitsunai · intérieur',
+   
     title: 'Rhinov',
     kind: 'Alternance · produit, marketing & data',
     pitch: 'Déco d’intérieur en ligne, partenaire de Maisons du Monde. J’y travaille le produit, le CRM et la data, aux côtés du Product Owner.',
@@ -159,8 +152,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'audit',
-    kanji: '診断',
-    romaji: 'shindan · diagnostic',
+   
     title: 'Audit MaCoque',
     kind: 'Transformation digitale · ESD',
     pitch: 'Un e-commerçant de coques à 15 000 commandes par mois : 6 constats, 8 axes notés, une recommandation.',
@@ -279,4 +271,25 @@ export const AGENT_RUN: { t: 'user' | 'tool' | 'ai' | 'ok' | 'wait'; s: string }
   { t: 'tool', s: 'verifier(prix_internes_absents, nom_client_absent) → ok' },
   { t: 'wait', s: 'Brouillon envoyé au commercial : à valider.' },
   { t: 'ok', s: 'Validé par un humain. Rien ne part sans lui.' },
+]
+
+// Boîte à outils (section #outils) : seulement des outils cités ailleurs dans ce fichier ou dans dossiers.ts,
+// avec le projet où chacun a servi. `use` sur bureau, `short` (24 caractères au plus) quand la tuile est étroite.
+export const TOOLS: { name: string; use: string; short: string }[] = [
+  { name: 'Claude Code', use: 'pour construire, au quotidien', short: 'construire au quotidien' },
+  { name: 'Supabase', use: 'base de Padel Snipe et d’Écho', short: 'base de Snipe et d’Écho' },
+  { name: 'Next.js', use: 'Padel Snipe, Écho et Post-it campus', short: 'Snipe, Écho, Post-it' },
+  { name: 'Vercel', use: 'mise en ligne d’Écho et de Post-it campus', short: 'mise en ligne d’Écho' },
+  { name: 'three.js', use: 'le monde en glyphes de ce site', short: 'ce site, en glyphes' },
+  { name: 'Figma', use: 'maquettes et specs chez Rhinov', short: 'maquettes chez Rhinov' },
+  { name: 'HubSpot', use: 'suivi client et tâches pour Écho', short: 'suivi client d’Écho' },
+  { name: 'Stripe', use: 'offres Pro et Elite de Padel Snipe', short: 'offres Pro et Elite' },
+  { name: 'Railway', use: 'héberge le worker temps réel de Snipe', short: 'héberge le worker Snipe' },
+  { name: 'BullMQ', use: 'tâches de fond de Padel Snipe, avec Redis', short: 'tâches de fond de Snipe' },
+  { name: 'Search Console', use: 'pilotage SEO de Padel Snipe', short: 'SEO de Padel Snipe' },
+  { name: 'GA4', use: 'analytics de Rhinov et de Padel Snipe', short: 'mesure Rhinov et Snipe' },
+  { name: 'Meta', use: 'pubs de Padel Snipe : le dispositif', short: 'pubs Snipe : dispositif' },
+  { name: 'Playwright', use: 'tests, et le padel-bot avant Snipe', short: 'tests et padel-bot' },
+  { name: 'Python', use: 'le padel-bot et les données de M1', short: 'padel-bot, cours data' },
+  { name: 'MCP', use: 'connecteur Claude d’Écho : Gmail, HubSpot', short: 'connecteur Claude d’Écho' },
 ]

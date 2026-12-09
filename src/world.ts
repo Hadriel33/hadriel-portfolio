@@ -36,6 +36,7 @@ const VERT = /* glsl */ `
 attribute float aGlyph; attribute vec3 aCol; attribute float aSize; attribute float aRow; attribute float aT; attribute float aKind;
 uniform float uTime, uPx, uU, uCellW, uCellH, uFloorY, uPulseK, uTintK, uMotion, uAlpha, uFogNear, uFogFar, uRise;
 uniform vec3 uTint;
+uniform vec2 uMouse; uniform float uMouseK, uAspect; uniform vec3 uClick;
 varying vec3 vCol; varying float vGlyph; varying float vSize;
 float h(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
 const vec3 CYAN = vec3(.16, .72, 1.);
@@ -79,11 +80,38 @@ void main(){
   pc = mix(pc, uTint, uTintK);
   vec3 base = aCol;
   if (aKind > 2.5 && aKind < 3.5) base = mix(base, base * uTint * 2.2, uTintK);
-  vCol = (base + pc * pulse * 3.2) * fog * near * life * uAlpha;
-  vGlyph = aGlyph;
-  vSize = px;
-  gl_PointSize = clamp(px, 1., 64.);
   gl_Position = projectionMatrix * mv;
+  // Le curseur (réf. Minnow) : les glyphes du fond s'écartent doucement autour de lui et s'allument un peu.
+  // Un clic lance une impulsion de données : un front qui court le long des lignes, de part et d'autre du clic,
+  // et un anneau très léger. Tout se calcule ici, en espace écran, sans rien parcourir côté CPU.
+  float extra = 0., ck = 0.;
+  vec3 ec = LIME;
+  if (aKind < 3.5 || aKind > 4.5) {
+    vec2 ndc = gl_Position.xy / gl_Position.w;
+    vec2 dv = (ndc - uMouse) * vec2(uAspect, 1.);
+    float dm = length(dv);
+    float push = uMouseK * exp(-dm * dm * 26.) * .055;
+    ndc += (dv / max(dm, 1e-4)) * push / vec2(uAspect, 1.);
+    extra += uMouseK * exp(-dm * dm * 60.) * .26;
+    float age = uTime - uClick.z;
+    if (age > 0. && age < 2.6) {
+      vec2 dc = (ndc - uClick.xy) * vec2(uAspect, 1.);
+      float band = exp(-dc.y * dc.y * 36.);
+      float front = exp(-pow((abs(dc.x) - age * .8) * 9., 2.));
+      float ring = exp(-pow((length(dc) - age * .6) * 11., 2.)) * .8;
+      float fade = 1. - age / 2.6;
+      ck = (front * band * 2.4 + ring) * fade * fade;
+      extra += ck;
+      ec = h(aRow * 5.7) < .5 ? CYAN : LIME;
+    }
+    gl_Position.xy = ndc * gl_Position.w;
+  }
+  // l'impulsion et le curseur restent lisibles même sur les glyphes lointains, que le brouillard éteint
+  vCol = ((base + pc * pulse * 3.2) * fog + ec * extra * max(fog, .7)) * near * life * uAlpha;
+  vGlyph = aGlyph;
+  float grow = px * (1. + min(ck, 2.) * .25);
+  vSize = grow;
+  gl_PointSize = clamp(grow, 1., 64.);
 }`
 
 const FRAG = /* glsl */ `
@@ -119,6 +147,8 @@ export type WorldAPI = {
   layout: (spacingPx: number, floorPx: number, rowPx: number) => void
   layerScreen: (i: number) => { x: number; y: number }
   pause: (b: boolean) => void
+  /** impulsion de données depuis un point de l'écran (px) */
+  pulse: (x: number, y: number) => void
 }
 
 // ---------- les enregistrements : de vraies données du site, mises en tables ----------
@@ -243,6 +273,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
   const shared = {
     uAtlas: atlas, uTime: { value: 0 }, uPx: { value: 600 }, uU: { value: 0 }, uCellW: { value: 6 }, uCellH: { value: 6 }, uFloorY: { value: -3 },
     uPulseK: { value: reduced ? 0.6 : 1 }, uTintK: { value: 0 }, uTint: { value: new THREE.Color('#6edaff') }, uMotion: { value: reduced ? 0 : 1 },
+    uMouse: { value: new THREE.Vector2(0, 0) }, uMouseK: { value: 0 }, uAspect: { value: 1 }, uClick: { value: new THREE.Vector3(0, 0, -99) },
   }
   const mat = (fogNear: number, fogFar: number, rise = 5) => new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
@@ -497,7 +528,14 @@ export function initWorld(host: HTMLElement): WorldAPI {
   const tintTarget = new THREE.Color('#6edaff')
   let floorPx = 0, spacingPx = 1, rowPx = 1
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 }
-  addEventListener('pointermove', (e) => { mouse.tx = (e.clientX / innerWidth) * 2 - 1; mouse.ty = (e.clientY / innerHeight) * 2 - 1 }, { passive: true })
+  // pointeur pour les glyphes : seulement avec une souris, hors mouvement réduit
+  const fine = !reduced && matchMedia('(hover: hover) and (pointer: fine)').matches
+  const ptr = { x: 0, y: 0, k: 0, tk: 0 }
+  addEventListener('pointermove', (e) => {
+    mouse.tx = (e.clientX / innerWidth) * 2 - 1; mouse.ty = (e.clientY / innerHeight) * 2 - 1
+    if (fine && e.pointerType === 'mouse') { ptr.x = mouse.tx; ptr.y = -mouse.ty; ptr.tk = 1 }
+  }, { passive: true })
+  document.documentElement.addEventListener('pointerleave', () => { ptr.tk = 0 })
   let paused = false, visible = true
   new IntersectionObserver(([en]) => (visible = en.isIntersecting)).observe(host)
   const clock = new THREE.Clock()
@@ -511,6 +549,12 @@ export function initWorld(host: HTMLElement): WorldAPI {
     shared.uTime.value = reduced ? 3 : t
     mouse.x += (mouse.tx - mouse.x) * 0.05
     mouse.y += (mouse.ty - mouse.y) * 0.05
+    // un ressort léger : le creux suit le curseur avec un peu de retard
+    ptr.k += (ptr.tk - ptr.k) * 0.06
+    shared.uMouse.value.x += (ptr.x - shared.uMouse.value.x) * 0.18
+    shared.uMouse.value.y += (ptr.y - shared.uMouse.value.y) * 0.18
+    shared.uMouseK.value = ptr.k
+    shared.uAspect.value = w / h
     const narrow = w < 700
 
     // --- objet : monte à l'ouverture (couche par couche), se démonte au scroll, sort par le haut ---
@@ -581,6 +625,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
     set: (s) => Object.assign(S, s),
     layout: (sp, fl, rw) => { spacingPx = sp; floorPx = fl; rowPx = rw },
     pause: (b) => { paused = b },
+    pulse: (x, y) => { if (!reduced) shared.uClick.value.set((x / w) * 2 - 1, 1 - (y / h) * 2, shared.uTime.value) },
     layerScreen: (i) => {
       const g = layerGroups[i]
       v.set(OW * 0.46, OH * 0.4, 0)
