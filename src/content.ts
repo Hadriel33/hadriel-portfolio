@@ -288,47 +288,49 @@ export const CV = {
   interests: ['Padel', 'Jeu vidéo', 'Pixel art', 'Graphisme rétro'],
 }
 
-// Méthode IA : comment Hadriel travaille avec l'IA (faits vérifiables dans les repos)
+// Méthode IA : comment Hadriel fait travailler l'IA (faits vérifiables dans les repos, voir docs/SOURCES.md).
+// `k` : le nom de l'étape (une grappe du cerveau, section #ia), `v` : une phrase, avec la preuve.
 export const AI_STEPS = [
-  { k: 'Cadrer', v: 'Specs, cas limites, critères de réussite écrits avant la première ligne.' },
-  { k: 'Construire', v: 'Claude Code au quotidien : ~2 990 commits sur Padel Snipe, des dizaines de sessions en parallèle.' },
-  { k: 'Tester', v: 'Tests automatiques partout : 471 sur Écho, 112 sur Post-it campus, Vitest et Playwright.' },
-  { k: 'Évaluer', v: 'Bancs d’évaluation de l’IA : Écho à 93 % sur un jeu de test séparé (28 cas sur 30), modération 94 %, tri « Pour moi » 97 %.' },
-  { k: 'Encadrer', v: 'Humain dans la boucle, données pseudonymisées, plafond de coût, dossier RGPD / AI Act.' },
-  { k: 'Livrer', v: 'En production sur Vercel, Supabase et Railway, avec de vrais utilisateurs.' },
+  { k: 'Cadrer', v: 'Ce que l’outil doit faire, ses cas limites et ce qui compte comme réussi, écrits avant la première ligne.' },
+  { k: 'Construire', v: 'Avec Claude Code, tous les jours : 2 992 commits sur Padel Snipe.' },
+  { k: 'Tester', v: 'Des tests qui tournent seuls : 471 sur Écho, environ 10 100 sur Padel Snipe.' },
+  { k: 'Évaluer', v: 'Un jeu de test écrit à part : Écho répond juste à 93 % (28 cas sur 30).' },
+  { k: 'Encadrer', v: 'Rien ne part sans validation humaine. Données pseudonymisées, coût plafonné.' },
+  { k: 'Livrer', v: 'En ligne sur Vercel, Supabase et Railway, avec de vrais utilisateurs.' },
 ]
-export const AI_STACK = ['Claude Code', 'API Claude (Haiku)', 'Vercel AI SDK', 'AI Gateway', 'Gemini 2.5 Flash', 'Skills Claude', 'MCP (connecteur à 30 outils)', 'n8n']
+export const AI_STACK = ['Claude Code', 'API Claude (Haiku)', 'Vercel AI SDK', 'AI Gateway', 'Gemini 2.5 Flash', 'Skills Claude', 'MCP (connecteur à 31 outils)', 'n8n']
 
-// Rejeu d'un run d'Écho (illustratif, codes clients pseudonymisés)
-export const AGENT_RUN: { t: 'user' | 'tool' | 'ai' | 'ok' | 'wait'; s: string }[] = [
-  { t: 'user', s: 'Lundi 7 h : prépare les relances de la semaine.' },
-  { t: 'tool', s: 'lire_indicateurs(clients_actifs) → 5 signaux par client' },
-  { t: 'tool', s: 'score_risque() → E-018 : 72 / 100 · E-031 : 64 / 100' },
-  { t: 'tool', s: 'temps_forts(mois=octobre) → Octobre Rose' },
-  { t: 'ai', s: 'E-018 n’a pas relancé depuis son dernier challenge. Je propose un challenge Octobre Rose, avec l’offre adaptée.' },
-  { t: 'tool', s: 'rediger_email(E-018, ton=chaleureux) → brouillon prêt' },
-  { t: 'tool', s: 'verifier(prix_internes_absents, nom_client_absent) → ok' },
-  { t: 'wait', s: 'Brouillon envoyé au commercial : à valider.' },
-  { t: 'ok', s: 'Validé par un humain. Rien ne part sans lui.' },
+// Rejeu d'un run d'Écho (illustratif, codes clients pseudonymisés). `k` : l'étape de la boucle que la ligne
+// allume dans le cerveau (index dans AI_STEPS).
+export const AGENT_RUN: { t: 'user' | 'tool' | 'ai' | 'ok' | 'wait'; s: string; k: number }[] = [
+  { t: 'user', s: 'Lundi 7 h : prépare les relances de la semaine.', k: 0 },
+  { t: 'tool', s: 'lire_indicateurs(clients_actifs) → 5 signaux par client', k: 1 },
+  { t: 'tool', s: 'score_risque() → E-018 : 72 / 100 · E-031 : 64 / 100', k: 3 },
+  { t: 'tool', s: 'temps_forts(mois=octobre) → Octobre Rose', k: 1 },
+  { t: 'ai', s: 'E-018 n’a pas relancé depuis son dernier challenge. Je propose un challenge Octobre Rose, avec l’offre adaptée.', k: 1 },
+  { t: 'tool', s: 'rediger_email(E-018, ton=chaleureux) → brouillon prêt', k: 1 },
+  { t: 'tool', s: 'verifier(prix_internes_absents, nom_client_absent) → ok', k: 2 },
+  { t: 'wait', s: 'Brouillon envoyé au commercial : à valider.', k: 4 },
+  { t: 'ok', s: 'Validé par un humain. Rien ne part sans lui.', k: 5 },
 ]
 
 // Boîte à outils (section #outils) : seulement des outils cités ailleurs dans ce fichier ou dans dossiers.ts,
 // avec le projet où chacun a servi. `use` sur bureau, `short` (24 caractères au plus) quand la tuile est étroite.
 export const TOOLS: { name: string; use: string; short: string }[] = [
-  { name: 'Claude Code', use: 'pour construire, au quotidien', short: 'construire au quotidien' },
-  { name: 'Supabase', use: 'base de Padel Snipe et d’Écho', short: 'base de Snipe et d’Écho' },
+  { name: 'Claude Code', use: 'j’y code Padel Snipe, Écho et ce site', short: 'Snipe, Écho, ce site' },
+  { name: 'Supabase', use: 'la base de Padel Snipe et d’Écho', short: 'base de Snipe et d’Écho' },
   { name: 'Next.js', use: 'Padel Snipe, Écho et Post-it campus', short: 'Snipe, Écho, Post-it' },
-  { name: 'Vercel', use: 'mise en ligne d’Écho et de Post-it campus', short: 'mise en ligne d’Écho' },
+  { name: 'Vercel', use: 'Écho et Post-it campus, en ligne', short: 'Écho et Post-it en ligne' },
   { name: 'three.js', use: 'le monde en glyphes de ce site', short: 'ce site, en glyphes' },
   { name: 'Figma', use: 'maquettes et specs chez Rhinov', short: 'maquettes chez Rhinov' },
-  { name: 'HubSpot', use: 'suivi client et tâches pour Écho', short: 'suivi client d’Écho' },
-  { name: 'Stripe', use: 'offres Pro et Elite de Padel Snipe', short: 'offres Pro et Elite' },
-  { name: 'Railway', use: 'héberge le worker temps réel de Snipe', short: 'héberge le worker Snipe' },
-  { name: 'BullMQ', use: 'tâches de fond de Padel Snipe, avec Redis', short: 'tâches de fond de Snipe' },
-  { name: 'Search Console', use: 'pilotage SEO de Padel Snipe', short: 'SEO de Padel Snipe' },
-  { name: 'GA4', use: 'analytics de Rhinov et de Padel Snipe', short: 'mesure Rhinov et Snipe' },
-  { name: 'Meta', use: 'pubs de Padel Snipe : le dispositif', short: 'pubs Snipe : dispositif' },
-  { name: 'Playwright', use: 'tests, et le padel-bot avant Snipe', short: 'tests et padel-bot' },
-  { name: 'Python', use: 'le padel-bot et les données de M1', short: 'padel-bot, cours data' },
-  { name: 'MCP', use: 'connecteur Claude d’Écho : Gmail, HubSpot', short: 'connecteur Claude d’Écho' },
+  { name: 'HubSpot', use: 'les tâches que prépare Écho', short: 'les tâches d’Écho' },
+  { name: 'Stripe', use: 'les offres Pro et Elite de Padel Snipe', short: 'offres Pro et Elite' },
+  { name: 'Railway', use: 'le worker temps réel de Padel Snipe', short: 'le worker de Snipe' },
+  { name: 'BullMQ', use: 'les 41 tâches de fond de Padel Snipe', short: '41 workers de Snipe' },
+  { name: 'Search Console', use: 'le suivi SEO de Padel Snipe', short: 'SEO de Padel Snipe' },
+  { name: 'GA4', use: 'la mesure chez Rhinov et sur Padel Snipe', short: 'mesure Rhinov et Snipe' },
+  { name: 'Meta', use: 'le plan de pub de Padel Snipe, prêt', short: 'plan de pub de Snipe' },
+  { name: 'Playwright', use: 'les tests, et le padel-bot avant Snipe', short: 'tests et padel-bot' },
+  { name: 'Python', use: 'le padel-bot et les cours de data', short: 'padel-bot, cours data' },
+  { name: 'MCP', use: 'le connecteur Claude d’Écho, 31 outils', short: 'connecteur d’Écho' },
 ]

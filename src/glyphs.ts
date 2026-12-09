@@ -8,12 +8,12 @@ export const FONT_D = '"Mona Sans Variable", "Arial Narrow", sans-serif'
 
 // Les 12 premiers forment la rampe de densité (du vide au bloc), le reste sert à écrire de vrais enregistrements.
 export const RAMP = ' .·:-=+*#%@'
-export const CHARS = RAMP + '01xo|/\\_<>[](){}ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz23456789,;\'"!?&$€~^→×'
+export const CHARS = RAMP + '01xo|/\\_<>[](){}ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz23456789,;\'"!?&$€~^→×éèêàçùôîÉ'
 export const COLS = 16
 export const ROWS = 8
 const INDEX = new Map<string, number>([...CHARS].map((c, i) => [c, i]))
 
-/** Index d'un caractère dans l'atlas. Les accents sont retirés (les tables de la base sont en ASCII, comme un vieux terminal). */
+/** Index d'un caractère dans l'atlas. Les accents courants du français ont leur case ; les autres sont retirés. */
 export function gi(c: string): number {
   const hit = INDEX.get(c)
   if (hit != null) return hit

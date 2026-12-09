@@ -7,7 +7,7 @@
 import Lenis from 'lenis'
 import '@fontsource-variable/mona-sans/wdth.css'
 import '@fontsource/departure-mono/400.css'
-import { LAYERS, AI_STEPS, AI_STACK, AGENT_RUN } from './content'
+import { initIA } from './ia'
 import { DOSSIERS } from './dossiers'
 import { initWorld } from './world'
 import { initMascot, type Dock } from './mascot'
@@ -66,15 +66,10 @@ function frTypo(root: Node) {
   }
 }
 
-// ---------- hero : titre lettre par lettre, étiquettes des couches ----------
+// ---------- hero : titre lettre par lettre (les couches s'étiquettent dans le monde, voir world.ts) ----------
 const words = $$('.title .w')
 let ci = 0
 words.forEach((w) => { w.innerHTML = [...(w.textContent || '')].map((c) => `<span class="c" style="--i:${ci++}">${esc(c)}</span>`).join('') })
-const hud = $('#hud')
-hud.innerHTML = `<svg class="leads" aria-hidden="true">${LAYERS.map(() => '<path d=""/>').join('')}</svg>` + LAYERS.map((L, i) => `<div class="tag" data-i="${i}">
-  <div class="tag-box"><b style="background:${L.color};box-shadow:0 0 12px ${L.accent}"></b><span>${esc(L.label)}</span><small>${esc(L.stat)}</small></div></div>`).join('')
-const tags = $$('.tag', hud)
-const leads = [...hud.querySelectorAll('path')]
 
 // ---------- monde ----------
 const world = initWorld($('#gl'))
@@ -136,22 +131,7 @@ function frame() {
   aHero.style.setProperty('--leave', leave.toFixed(3))
   aHero.style.visibility = leave >= 1 ? 'hidden' : ''
   words.forEach((w, i) => (w.style.transform = `translateY(${(-sss(leave) * H * (0.5 + 0.3 * i)).toFixed(1)}px)`))
-  const tagK = ss((open - 0.25) / 0.5) * clamp(1 - leave * 3)
   const narrow = W < 760
-  const colX = narrow ? 16 : W - Math.max(16, W * 0.05) - 250
-  const y0 = narrow ? H * 0.6 : H * 0.22, y1 = narrow ? H * 0.9 : H * 0.78
-  tags.forEach((t, i) => {
-    const k = clamp(tagK * 1.6 - i * 0.08)
-    t.style.opacity = k.toFixed(3)
-    const ty = y0 + ((y1 - y0) * i) / (tags.length - 1)
-    t.style.transform = `translate(${(colX + (1 - k) * 24).toFixed(1)}px, ${ty.toFixed(1)}px)`
-    if (k > 0 && !narrow) {
-      const s = world.layerScreen(i)
-      const ex = colX - 6, mx = ex - 28
-      leads[i].setAttribute('d', `M${s.x.toFixed(1)} ${s.y.toFixed(1)} L${mx.toFixed(1)} ${ty.toFixed(1)} L${ex.toFixed(1)} ${ty.toFixed(1)}`)
-      leads[i].style.opacity = k.toFixed(3)
-    } else leads[i].style.opacity = '0'
-  })
 
   // plongée : la requête s'écrit au rythme du scroll
   const dq = ss(dive * 1.4) * (1 - ss((dive - 0.75) / 0.2))
@@ -198,9 +178,11 @@ function frame() {
 }
 // ---------- les perchoirs de Zéro ----------
 const nav = $('#nav')
-const SECS = ['ia', 'cv', 'contact'].map((id) => {
-  const sec = $('#' + id)
-  return { id, idTop: id + '-haut', idBot: id + '-bas', sec, wrap: $('.wrap', sec), head: sec.querySelector<HTMLElement>('h2') }
+// (une section absente est ignorée : la liste survit aux sections qu'on retire)
+const SECS = ['ia', 'cv', 'contact'].flatMap((id) => {
+  const sec = document.getElementById(id)
+  const wrap = sec?.querySelector<HTMLElement>('.wrap')
+  return sec && wrap ? [{ id, idTop: id + '-haut', idBot: id + '-bas', sec, wrap, head: sec.querySelector<HTMLElement>('h2') }] : []
 })
 const heroFoot = $('.foot', aHero), heroSpec = $('.spec', aHero), heroRole = $('.role', aHero), mxHead = $('.mx-head')
 let pjBar: { bar: HTMLElement; close: HTMLElement; path: HTMLElement | null; link: HTMLElement | null } | null = null
@@ -215,7 +197,7 @@ const set = (id: string, x1: number, x2: number, y: number, top: number, bubble:
 const shown = (e: HTMLElement | null) => !!e && e.getClientRects().length > 0
 function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: number, ci: number): Dock | null {
   const gut = Math.max(W * 0.05, 16)
-  const zh = W <= 600 ? 54 : 72
+  const zh = mascot.h()
   // page projet : dans la barre du haut, entre « Retour » et le chemin (ou le lien), bulle à côté de lui
   if (openId && pjBar) {
     const b = pjBar.bar.getBoundingClientRect(), c = pjBar.close.getBoundingClientRect()
@@ -238,16 +220,10 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
     if (leave > 0.3) {
       return set('dive', gut, W - gut, H - 10, shown(diveQ) && +aDive.style.opacity > 0 ? diveQ.getBoundingClientRect().bottom + 8 : 64, 'above')
     }
-    // accueil : à droite du texte d'accroche (bureau) ; au-dessus de lui, à droite des couches (mobile)
+    // accueil : à droite du texte d'accroche (bureau) ; au-dessus de lui, à droite (mobile)
     const f = heroFoot.getBoundingClientRect()
-    const tagOn = +(tags[0].style.opacity || 0) > 0.02
-    const lastTag = tags[tags.length - 1].getBoundingClientRect()
-    if (narrow) {
-      let tr = 8
-      if (tagOn) for (const t of tags) tr = Math.max(tr, t.getBoundingClientRect().right + 8)
-      return set('hero', Math.max(W * 0.48, tr), W - 12, f.top - 10, heroRole.getBoundingClientRect().bottom + 8, 'above', tr, W - 8)
-    }
-    const top = Math.max(heroSpec.getBoundingClientRect().bottom, tagOn ? lastTag.bottom : 0) + 8
+    if (narrow) return set('hero', W * 0.48, W - 12, f.top - 10, heroRole.getBoundingClientRect().bottom + 8, 'above', 8, W - 8)
+    const top = heroSpec.getBoundingClientRect().bottom + 8
     return set('hero', Math.max(f.right + 32, W * 0.45), W - gut, H - 10, top, 'above', Math.max(f.right + 16, W * 0.4), W - 8)
   }
   // sections : la marge haute (avant le surtitre) ou la marge basse (après le dernier bloc) de chaque section
@@ -453,29 +429,8 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'Enter' && !tgt.closest('button, a')) { e.preventDefault(); openProject(ORDER[Math.round(curU)], true) }
 })
 
-// ---------- section IA : la boucle et l'agent qui la suit ----------
-$('#loop').innerHTML = AI_STEPS.map((s, i) => `<li class="up" style="--k:${i}"><b><i aria-hidden="true">${['?', '+', '✓', '%', '#', '→'][i] ?? '·'}</i>${esc(s.k)}</b><p>${esc(s.v)}</p></li>`).join('')
-$('#ai-stack').innerHTML = AI_STACK.map((s) => `<span>${esc(s)}</span>`).join('')
-const cons = $('#console')
-// première ligne fixe : la console n'est jamais vide, même avant le rejeu
-cons.innerHTML = `<div class="l user on">${esc(AGENT_RUN[0].s)}</div>`
-async function playRun() {
-  cons.innerHTML = ''
-  const wait = (ms: number) => new Promise((r) => setTimeout(r, reduced ? 0 : ms))
-  for (const L of AGENT_RUN) {
-    const el = document.createElement('div')
-    el.className = `l ${L.t}`
-    cons.appendChild(el)
-    requestAnimationFrame(() => el.classList.add('on'))
-    if (L.t === 'ai' && !reduced) for (let j = 1; j <= L.s.length; j += 2) { el.textContent = L.s.slice(0, j); await wait(14) }
-    el.textContent = L.s
-    frTypo(el)
-    await wait(L.t === 'tool' ? 480 : L.t === 'wait' ? 1000 : 760)
-  }
-  const cur = document.createElement('span'); cur.className = 'cur'; cons.appendChild(cur)
-}
-let ran = false
-new IntersectionObserver(([en]) => { if (en.isIntersecting && !ran) { ran = true; playRun() } }, { threshold: 0.4 }).observe(cons)
+// ---------- section IA : le cerveau d'Écho (src/ia.ts) ----------
+initIA($('#ia'), { reduced, typo: frTypo })
 
 // ---------- boîte à outils ----------
 initToolbox($('#outils'))
@@ -485,7 +440,6 @@ initCvSheet($('#cv'))
 
 const upIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); upIO.unobserve(en.target) } }), { threshold: 0.15 })
 $$('.up').forEach((el) => upIO.observe(el))
-new IntersectionObserver(([en]) => { if (en.isIntersecting) $('#loop').classList.add('in') }, { threshold: 0.3 }).observe($('#loop'))
 
 // ---------- scroll fluide, liens vers une position de la scène ----------
 const lenis = reduced ? null : new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 })
