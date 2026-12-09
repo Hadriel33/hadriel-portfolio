@@ -1,17 +1,17 @@
 // Cartes de la matrice et entrée dans un projet.
 //
-// Une carte est un objet : une face (l'affiche en glyphes du projet, en retrait derrière le texte), une tranche
-// faite de fines couches empilées en profondeur (on la voit quand la carte tourne), une ombre au sol et un reflet.
-// La lumière reste neutre : aucun halo de couleur.
+// Une carte est un objet : une face (le panneau, avec la scène en glyphes du projet dans sa fenêtre, src/scenes.ts),
+// une tranche faite de fines couches empilées en profondeur (on la voit quand la carte tourne), une ombre au sol et
+// un reflet. La lumière reste neutre : aucun halo de couleur autour de la carte.
 //
-// Entrer : la carte vient vers la caméra et remplit l'écran, l'affiche grandit jusqu'à ce qu'on passe entre deux
+// Entrer : la carte vient vers la caméra et remplit l'écran, la scène grandit jusqu'à ce qu'on passe entre deux
 // caractères, puis la page du projet apparaît, à sa couleur (moins d'une seconde et demie). Sortir fait le
 // chemin inverse quand la carte est au centre de la matrice, un fondu sinon. Mouvement réduit : un fondu court.
 // Le tout est dessiné sur un seul canvas posé au-dessus de la page, le temps de la transition.
 // ?slow=N dans l'adresse ralentit les transitions N fois (pour les vérifier image par image).
 import { DOSSIERS } from './dossiers'
-import { proj, posterCanvas } from './project'
-import { mountPosters, zoomSource, drawZoom, type ZoomSrc } from './posters'
+import { proj } from './project'
+import { mountScenes, zoomSource, drawZoom, type ZoomSrc } from './scenes'
 import { esc } from './charts'
 import './matrix.css'
 
@@ -22,26 +22,36 @@ const ss = (t: number) => { t = clamp(t); return t * t * (3 - 2 * t) }
 const SLAB = 9 // couches de la tranche
 
 // ---------- les cartes ----------
+// Une carte est un panneau d'inspection, comme dans un jeu de rôle en ligne dessiné en caractères : un corps
+// sombre, des filets de 1 px aux coins marqués, une barre d'en-tête (ce que c'est), la scène en glyphes du projet,
+// le titre, trois chiffres vrais (libellé à gauche, valeur à droite), les compétences, et « Entrer ».
 export function buildCards(root: HTMLElement, order: string[]) {
   root.innerHTML = order.map((id, i) => {
     const p = proj(id), d = DOSSIERS[id]
-    return `<div class="slot" data-i="${i}" style="--bg:${p.bg};--ink:${p.ink};--acc:${p.accent}">
+    // « ce que c'est » : le début dans la barre, la suite (et un nom entre guillemets) sous le titre
+    const cut = p.kind.indexOf(' · ')
+    let kind = cut > 0 ? p.kind.slice(0, cut) : p.kind, sub = cut > 0 ? p.kind.slice(cut + 3) : ''
+    const q = kind.match(/^(.*?) (« .* »)$/)
+    if (q) { kind = q[1]; sub = sub ? `${q[2]} · ${sub}` : q[2] }
+    return `<div class="slot" data-i="${i}">
     <div class="c3d">
       <span class="slab" aria-hidden="true">${'<i></i>'.repeat(SLAB)}</span>
       <button class="card" type="button" data-id="${id}" aria-label="${esc(p.title)}, ${esc(p.kind)}">
-        <span class="win" aria-hidden="true"><span class="art">${posterCanvas(id, 'card')}</span></span>
-        ${i === 0 ? '<span class="flag">Projet phare</span>' : ''}
-        <span class="meta"><span class="cell" aria-hidden="true">projets.${id}</span><span class="ttl">${esc(p.title)}</span><span class="kind">${esc(p.kind)}</span>
-          <span class="tags">${d.skills.map((s) => `<i>${esc(s)}</i>`).join('')}</span></span>
-        <span class="go" aria-hidden="true">Entrer <i>→</i></span>
-        <span class="shine" aria-hidden="true"></span><span class="veil" aria-hidden="true"></span>
+        <span class="pc-bar"><span class="pc-kind">${esc(kind)}</span>${i === 0 ? '<span class="pc-flag">Projet phare</span>' : ''}</span>
+        <span class="pc-win" aria-hidden="true"><span class="pc-art" data-scene="${id}"></span></span>
+        <span class="pc-body">
+          <span class="pc-ttl">${esc(p.title)}</span>${sub ? `<span class="pc-sub">${esc(sub)}</span>` : ''}
+          <span class="pc-stats">${p.card.map((s) => `<span class="pc-st"><span class="pc-sl">${esc(s.l)}</span><span class="pc-sv">${esc(s.v)}</span></span>`).join('')}</span>
+        </span>
+        <span class="pc-foot"><span class="pc-tags">${d.skills.map((s) => `<i>${esc(s)}</i>`).join('')}</span><span class="pc-go" aria-hidden="true">Entrer<i>→</i></span></span>
+        <span class="pc-cm" aria-hidden="true"></span><span class="veil" aria-hidden="true"></span>
       </button>
     </div>
     <span class="shadow" aria-hidden="true"></span>
   </div>`
   }).join('')
   root.querySelectorAll<HTMLElement>('.slab i').forEach((el, j) => el.style.setProperty('--z', String((j % SLAB) + 1)))
-  mountPosters(root)
+  mountScenes(root)
   const slots = [...root.querySelectorAll<HTMLElement>('.slot')]
   const cards = [...root.querySelectorAll<HTMLButtonElement>('.card')]
   // au survol de la carte du centre (souris seulement) : elle s'incline, l'affiche glisse derrière la face
@@ -55,8 +65,6 @@ export function buildCards(root: HTMLElement, order: string[]) {
       box.style.setProperty('--ry', ((x - 0.5) * 13).toFixed(2) + 'deg')
       s.style.setProperty('--px', (x - 0.5).toFixed(3))
       s.style.setProperty('--py', (y - 0.5).toFixed(3))
-      c.style.setProperty('--mx', (x * 100).toFixed(1) + '%')
-      c.style.setProperty('--my', (y * 100).toFixed(1) + '%')
     })
     c.addEventListener('pointerleave', () => { box.style.setProperty('--rx', '0deg'); box.style.setProperty('--ry', '0deg'); s.style.setProperty('--px', '0'); s.style.setProperty('--py', '0') })
   })
@@ -80,18 +88,18 @@ function fit() {
 const show = () => { fit(); ov.classList.add('on'); ov.style.opacity = '1' }
 const hide = () => { ov.classList.remove('on'); g.clearRect(0, 0, W, H) }
 
-type Geo = { z: ZoomSrc; card: DOMRect; win: DOMRect; rad: number; wrad: number; K: number }
+type Geo = { z: ZoomSrc; card: DOMRect; win: DOMRect; rad: number; wrad: number; K: number; body: string; dark: string }
 function geoOf(slot: HTMLElement): Geo | null {
-  const cv = slot.querySelector<HTMLCanvasElement>('canvas.pst')
-  const z = zoomSource(cv)
+  const z = zoomSource(slot.querySelector<HTMLElement>('.pc-art'))
   if (!z) return null
-  const card = slot.querySelector('.card')!.getBoundingClientRect()
-  const winEl = slot.querySelector('.win')!, win = winEl.getBoundingClientRect()
-  const rad = parseFloat(getComputedStyle(slot.querySelector('.card')!).borderTopLeftRadius) || 20
-  const wrad = parseFloat(getComputedStyle(winEl).borderTopLeftRadius) || 12
+  const cardEl = slot.querySelector('.card')!, card = cardEl.getBoundingClientRect()
+  const winEl = slot.querySelector('.pc-win')!, win = winEl.getBoundingClientRect()
+  const cs = getComputedStyle(cardEl), ws = getComputedStyle(winEl)
+  const rad = parseFloat(cs.borderTopLeftRadius) || 0
+  const wrad = parseFloat(ws.borderTopLeftRadius) || 0
   // grossissement final : une cellule fait alors une fois et demie l'écran, on est passé entre les caractères
   const K = (1.5 * Math.max(innerWidth, innerHeight)) / z.c
-  return { z, card, win, rad, wrad, K }
+  return { z, card, win, rad, wrad, K, body: cs.backgroundColor, dark: ws.backgroundColor }
 }
 
 /** Une image du zoom : e de 0 (la carte telle qu'elle est) à 1 (on a traversé l'affiche). */
@@ -105,17 +113,18 @@ function paint(G: Geo, e: number) {
   g.clearRect(0, 0, W, H)
   const cx0 = X(G.card.left), cy0 = Y(G.card.top), cw = G.card.width * k, ch = G.card.height * k
   const covered = cx0 <= 0 && cy0 <= 0 && cx0 + cw >= W && cy0 + ch >= H
-  g.fillStyle = z.bg
+  g.fillStyle = G.body
   if (covered) g.fillRect(0, 0, W, H)
   else { g.beginPath(); g.roundRect(cx0, cy0, cw, ch, G.rad * k); g.fill() }
-  // la fenêtre de l'affiche : on ne dessine les glyphes que dedans
+  // la fenêtre de la scène : on ne dessine les glyphes que dedans
   const wx = X(G.win.left), wy = Y(G.win.top), ww = G.win.width * k, wh = G.win.height * k
   g.save()
   g.beginPath(); g.roundRect(wx, wy, ww, wh, G.wrad * k); g.clip()
+  g.fillStyle = G.dark; g.fillRect(wx, wy, ww, wh)
   drawZoom(g, z, k, tx, ty, W, H)
   g.restore()
-  // un filet de lumière sur le bord de la carte, qui s'efface en approchant
-  if (!covered && e < 0.5) { g.strokeStyle = `rgba(255,255,255,${(0.22 * (1 - e * 2)).toFixed(3)})`; g.lineWidth = 1; g.beginPath(); g.roundRect(cx0 + 0.5, cy0 + 0.5, cw - 1, ch - 1, G.rad * k); g.stroke() }
+  // le filet du panneau, qui s'efface en approchant
+  if (!covered && e < 0.5) { g.strokeStyle = `rgba(160,156,172,${(0.6 * (1 - e * 2)).toFixed(3)})`; g.lineWidth = 1; g.beginPath(); g.roundRect(cx0 + 0.5, cy0 + 0.5, cw - 1, ch - 1, G.rad * k); g.stroke() }
   return wx <= 0 && wy <= 0 && wx + ww >= W && wy + wh >= H
 }
 // courbe du zoom (en logarithme du grossissement) : un départ doux, puis on file

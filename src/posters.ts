@@ -20,8 +20,7 @@
 // Perf : une seule boucle pour toutes les affiches, 30 images par seconde au plus, coupée hors écran. Les points
 // sont tirés d'un atlas pré-rendu (drawImage), rien n'est alloué à chaque image.
 //
-// posterZoom() sert à la transition d'entrée dans un projet (src/matrix.ts) : il redessine l'affiche d'une carte
-// à n'importe quel grossissement, pour passer entre les caractères.
+// Ces affiches servent aux pages projet sans capture. Les cartes de la matrice ont leurs scènes (src/scenes.ts).
 import SOURCES from 'virtual:poster-sources'
 
 export type PosterMode = 'dots' | 'chars' | 'lines' | 'pixels'
@@ -423,7 +422,7 @@ const SHAPES: Record<string, Shape> = { snipe, smash, echo: orb, campus: postit,
 const LIVE: Record<string, Live> = { snipe: snipeLive, smash: smashLive, echo: orbLive, village: villageLive, nexta: nextaLive, oae: oaeLive }
 
 // ---------- le moteur ----------
-type AreaName = 'top' | 'right' | 'full' | 'card'
+type AreaName = 'top' | 'right' | 'full'
 type Poster = {
   cv: HTMLCanvasElement; g: CanvasRenderingContext2D; id: string; mode: PosterMode; area: AreaName
   ink: string; acc: string; bg: string
@@ -433,13 +432,11 @@ type Poster = {
   visible: boolean; last: number; src: CanvasImageSource | null; ready: boolean
 }
 const all = new Set<Poster>()
-const byCanvas = new WeakMap<HTMLCanvasElement, Poster>()
 let looping = false
 
 function sourceFile(id: string) { return (SOURCES as string[]).find((f) => f.replace(/\.[^.]+$/, '') === id) }
 
 function areaOf(area: AreaName, w: number, h: number): Area {
-  if (area === 'card') return { x: w * 0.06, y: h * 0.06, w: w * 0.88, h: h * 0.56 }
   if (area === 'full') return { x: w * 0.03, y: h * 0.04, w: w * 0.94, h: h * 0.92 }
   return area === 'right' ? { x: w * 0.38, y: h * 0.04, w: w * 0.6, h: h * 0.92 } : { x: w * 0.04, y: h * 0.03, w: w * 0.92, h: h * 0.5 }
 }
@@ -620,60 +617,5 @@ export function mountPosters(root: ParentNode) {
     } else document.fonts.load(`22px ${MONO}`).catch(() => null).then(start)
     new IntersectionObserver(([en]) => { p.visible = en.isIntersecting; if (p.visible) wake() }).observe(cv)
     all.add(p)
-    byCanvas.set(cv, p)
   })
-}
-
-// ---------- grossissement de l'affiche, pour entrer dans une carte ----------
-export type ZoomSrc = { p: Poster; rect: DOMRect; c: number; fx: number; fy: number; ink: string; acc: string; bg: string }
-
-/** Prépare le grossissement d'une affiche : son rectangle à l'écran et le point visé, un vide entre deux
- *  caractères près du centre de la forme (on passe entre eux, on ne fonce pas dans un point). */
-export function zoomSource(cv: HTMLCanvasElement | null): ZoomSrc | null {
-  const p = cv ? byCanvas.get(cv) : undefined
-  if (!cv || !p || !p.ready || !p.cols) return null
-  const rect = cv.getBoundingClientRect()
-  const c = rect.width / p.cols
-  const a = areaOf(p.area, p.cv.width, p.cv.height)
-  const ci = Math.floor((a.x + a.w * 0.5) / p.cell), cj = Math.floor((a.y + a.h * 0.5) / p.cell)
-  const L = p.cur
-  let bi = ci, bj = cj, best = 1e9
-  for (let j = Math.max(1, cj - 10); j < Math.min(p.rows - 2, cj + 10); j++) for (let i = Math.max(1, ci - 12); i < Math.min(p.cols - 2, ci + 12); i++) {
-    const dark = L[j * p.cols + i] + L[j * p.cols + i + 1] + L[(j + 1) * p.cols + i] + L[(j + 1) * p.cols + i + 1]
-    if (dark > 0.06) continue
-    const d = (i - ci) ** 2 + (j - cj) ** 2
-    if (d < best) { best = d; bi = i; bj = j }
-  }
-  return { p, rect, c, fx: rect.left + (bi + 1) * c, fy: rect.top + (bj + 1) * c, ink: p.ink, acc: p.acc, bg: p.bg }
-}
-
-/** Dessine l'affiche grossie k fois : le point visé (fx, fy) de l'affiche tombe en (tx, ty) à l'écran (CSS px). */
-export function drawZoom(g: CanvasRenderingContext2D, z: ZoomSrc, k: number, tx: number, ty: number, vw: number, vh: number) {
-  const { p, rect, c, fx, fy } = z
-  const L = p.cur
-  const s = c * k
-  const X = (x: number) => tx + (x - fx) * k, Y = (y: number) => ty + (y - fy) * k
-  // seules les cellules à l'écran (inverse de X et Y)
-  const i0 = Math.max(0, Math.floor(((-s * 2 - tx) / k + fx - rect.left) / c)), i1 = Math.min(p.cols - 1, Math.ceil(((vw + s - tx) / k + fx - rect.left) / c))
-  const j0 = Math.max(0, Math.floor(((-s * 2 - ty) / k + fy - rect.top) / c)), j1 = Math.min(p.rows - 1, Math.ceil(((vh + s - ty) / k + fy - rect.top) / c))
-  const glyph = p.mode === 'chars'
-  if (glyph) { g.font = `${Math.round(s * 1.4)}px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle' }
-  // deux passes, une par couleur : un seul tracé rempli par couleur, c'est ce qui rend le zoom fluide
-  for (const hot of [false, true]) {
-    g.fillStyle = hot ? z.acc : z.ink
-    if (p.mode === 'dots') g.beginPath()
-    for (let j = j0; j <= j1; j++) {
-      const y = Y(rect.top + j * c)
-      for (let i = i0; i <= i1; i++) {
-        const v = L[j * p.cols + i]
-        if (v < 0.03 || (v > 0.82) !== hot) continue
-        const x = X(rect.left + i * c)
-        if (p.mode === 'dots') { const r = s * 0.5 * 0.96 * Math.sqrt(v); g.moveTo(x + s / 2 + r, y + s / 2); g.arc(x + s / 2, y + s / 2, r, 0, TAU) }
-        else if (p.mode === 'lines') { const len = s * (0.25 + v * 1.1); g.fillRect(x + (s - len) / 2, y + s * 0.36, len, Math.max(1, s * 0.3)) }
-        else if (p.mode === 'pixels') { const q = s * (0.3 + 0.62 * v); g.fillRect(x + (s - q) / 2, y + (s - q) / 2, q, q) }
-        else g.fillText(RAMP[Math.min(RAMP.length - 1, 1 + Math.floor(v * (RAMP.length - 1)))], x + s / 2, y + s * 0.55)
-      }
-    }
-    if (p.mode === 'dots') g.fill()
-  }
 }

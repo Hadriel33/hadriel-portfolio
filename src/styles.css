@@ -52,7 +52,7 @@ html.lenis, html.lenis body { height: auto; }
 html.pj-open, html.pj-open body { overflow: hidden; }
 body { margin: 0; background: var(--night); color: var(--ink); font: 400 var(--t6)/1.55 var(--text); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 /* Departure Mono est une police pixel : pas de lissage qui la rendrait floue */
-.mono, kbd, code, .console, .hint, .tag-box small, .eyebrow, .ch-src, .ch-type, .cell, .flag, .spec, .db-tabs, .db-q, .rs, .pj-path, .bubble-z, .cur .lbl { -webkit-font-smoothing: none; }
+.mono, kbd, code, .console, .hint, .tag-box small, .eyebrow, .ch-src, .ch-type, .pc-flag, .spec, .db-tabs, .db-q, .rs, .pj-path, .bubble-z, .cur .lbl { -webkit-font-smoothing: none; }
 img, svg, canvas { display: block; max-width: 100%; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
@@ -383,7 +383,6 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
   .pj-next { padding: var(--s9) var(--gut); }
 }
 @media (max-width: 520px) {
-  .pj-close kbd { display: none; }
   .pj-bar .lg { display: none; }
   .pj-link .sm { display: inline; }
   .pj-meta { grid-template-columns: minmax(0, 1fr); }
