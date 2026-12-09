@@ -92,12 +92,16 @@ Personnage en pixels, ombre portée et lumière à la couleur du projet, accesso
 - Jamais de numéro de téléphone, jamais de nom de client réel.
 
 ## Qualité
+- **Le process complet est dans `docs/QUALITE.md`** (cadrer, lire les références image par image, proposer, veille technique, construire, contrôler, relire, livrer) avec le tableau des retours d'Hadriel devenus règles. Le lire avant tout chantier.
+- Contrôles automatiques : `node scripts/verifier.mjs http://localhost:4180/` après `npx vite build` et `npx vite preview --port 4180`. Zéro faute avant de livrer.
+- Skills d'appui : `ui-ux-pro-max` (revue d'interface), `dataviz` (dashboards).
 - Captures bureau 1440 × 900 et mobile 390 × 844 à chaque étape du parcours, transition comprise (à mi-parcours).
 - Critique notée sur 10 dans `docs/CRITIQUES.md` (grille `references/critique.md`). On ne publie pas sous 8.
 - Plusieurs pistes possibles : les mettre en compétition (agents séparés), noter, garder la meilleure, y greffer le meilleur des autres.
 
 ## Avant de publier
 - [ ] `npx tsc -p . --noEmit && npx vite build` passent.
+- [ ] `node scripts/verifier.mjs <url de preview>` : zéro faute.
 - [ ] Captures relues : aucun texte coupé, superposé ou couvert par Zéro.
 - [ ] Zéro tiret cadratin, zéro emoji dans `index.html` et `src/`.
 - [ ] Departure Mono en 11 ou 22 px seulement.

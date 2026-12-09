@@ -1,0 +1,133 @@
+// Contrôles automatiques du portfolio (docs/QUALITE.md).
+// Usage : npx vite build && npx vite preview --port 4180 &   puis   node scripts/verifier.mjs [url]
+// Sans url : contrôles statiques seulement. Code de sortie 1 si une règle casse.
+import { readFileSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+
+const require = createRequire(import.meta.url)
+const url = process.argv[2]
+const fautes = []
+const faute = (regle, detail) => fautes.push(`[${regle}] ${detail}`)
+
+// 1. Contrôles statiques sur index.html, cv.html et src/
+const fichiers = ['index.html', 'cv.html', ...readdirSync('src').map(f => join('src', f))]
+for (const f of fichiers) {
+  const lignes = readFileSync(f, 'utf8').split('\n')
+  lignes.forEach((l, i) => {
+    const ou = `${f}:${i + 1}`
+    if (l.includes('—')) faute('tiret cadratin', ou)
+    if (/[\u{1F300}-\u{1FAFF}\u{1F600}-\u{1F64F}]/u.test(l)) faute('emoji', ou)
+    if (/[぀-ヿ一-鿿]/.test(l)) faute('kanji', ou)
+    if (/(?:\+33\s?|\b0)[67](?:[\s.]?\d{2}){4}\b/.test(l)) faute('téléphone', ou)
+    if (/__(hd|gooT|w)\b/.test(l)) faute('outil de débogage', ou)
+    if (/\b(01|1)\s*\/\s*0?[1-9]\b/.test(l) && /class|<|`/.test(l) && !/\d{2}\/\d{2}\/\d{4}/.test(l)) faute('numéro « 01 / 06 » ?', ou)
+  })
+}
+
+// 2. Contrôles dans le navigateur, à chaque étape du parcours, bureau et mobile
+if (url) {
+  const { chromium } = require('playwright')
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+  const ecrans = [['bureau', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844, isMobile: true, hasTouch: true }]]
+  for (const [nom, vp] of ecrans) {
+    const ctx = await b.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch })
+    const p = await ctx.newPage()
+    const erreurs = []
+    p.on('pageerror', e => erreurs.push(String(e)))
+    p.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()) })
+    p.on('response', r => { if (r.status() >= 400) erreurs.push(`${r.status()} ${r.url()}`) })
+    await p.goto(url, { waitUntil: 'networkidle' })
+    await p.waitForTimeout(3500)
+
+    const etapes = []
+    for (const k of [0, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95]) etapes.push(['parcours ' + k, async () => {
+      await p.evaluate(k => { const s = document.getElementById('stage'); if (s) window.scrollTo(0, s.offsetTop + k * (s.offsetHeight - innerHeight)) }, k)
+    }])
+    const sections = await p.evaluate(() => [...document.querySelectorAll('body > main section[id], body section[id]')].map(s => s.id).filter(id => id !== 'projet'))
+    for (const id of sections) etapes.push(['section ' + id, async () => {
+      await p.evaluate(id => { const e = document.getElementById(id); window.scrollTo(0, e.getBoundingClientRect().top + scrollY) }, id)
+    }])
+    const projets = [...readFileSync('src/dossiers.ts', 'utf8').matchAll(/^  (\w+): \{\s*\n\s*id:/gm)].map(m => m[1])
+    for (const id of projets) etapes.push(['projet ' + id, async () => {
+      await p.evaluate(id => { location.hash = '#projet/' + id }, id)
+    }, true])
+
+    for (const [etape, aller, projet] of etapes) {
+      await aller()
+      await p.waitForTimeout(projet ? 2600 : 1500)
+      const scrolls = projet ? [0, 0.33, 0.66, 1] : [null]
+      for (const f of scrolls) {
+        if (f !== null) { await p.evaluate(f => { const pj = document.getElementById('projet'); if (pj) pj.scrollTo(0, f * (pj.scrollHeight - pj.clientHeight)) }, f); await p.waitForTimeout(900) }
+        const r = await p.evaluate(() => {
+          const out = { zero: [], mono: [], coupe: [] }
+          const vu = (el) => { const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && parseFloat(s.opacity) > 0.05 }
+          // Zéro et sa bulle ne passent jamais sur un texte
+          const zs = [...document.querySelectorAll('.zero, .bubble-z')].filter(z => vu(z) && z.getBoundingClientRect().width > 0)
+          if (zs.length) {
+            const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+            let n
+            while ((n = w.nextNode())) {
+              const t = n.textContent.trim()
+              const el = n.parentElement
+              if (!t || !el || el.closest('.zero, .bubble-z, #mascot-layer, [aria-hidden="true"], canvas, svg')) continue
+              if (!vu(el)) continue
+              const range = document.createRange(); range.selectNodeContents(n)
+              for (const rt of range.getClientRects()) {
+                if (rt.width < 2 || rt.bottom < 0 || rt.top > innerHeight) continue
+                for (const z of zs) {
+                  const zr = z.getBoundingClientRect()
+                  const ix = Math.min(rt.right, zr.right) - Math.max(rt.left, zr.left)
+                  const iy = Math.min(rt.bottom, zr.bottom) - Math.max(rt.top, zr.top)
+                  if (ix > 3 && iy > 3) {
+                    // le texte doit être réellement visible à cet endroit (pas caché sous une page projet)
+                    const cx = Math.max(rt.left, zr.left) + ix / 2, cy = Math.max(rt.top, zr.top) + iy / 2
+                    const pile = document.elementsFromPoint(cx, cy).filter(e => !e.closest('.zero, .bubble-z, #mascot-layer'))
+                    if (pile[0] && (pile[0] === el || el.contains(pile[0]) || pile[0].contains(el))) out.zero.push(`${z.className} sur « ${t.slice(0, 40)} »`)
+                  }
+                }
+              }
+            }
+          }
+          // Departure Mono à 11 ou 22 px seulement
+          for (const el of document.querySelectorAll('body *')) {
+            if (!el.firstChild || ![...el.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) continue
+            const s = getComputedStyle(el)
+            if (!/Departure/i.test(s.fontFamily) || !vu(el)) continue
+            const r = el.getBoundingClientRect()
+            if (r.bottom < 0 || r.top > innerHeight) continue
+            if (!['11px', '22px'].includes(s.fontSize)) out.mono.push(`${s.fontSize} « ${el.textContent.trim().slice(0, 30)} »`)
+          }
+          // Texte coupé à droite de l'écran
+          for (const el of document.querySelectorAll('h1, h2, h3, p, li, a, button')) {
+            const r = el.getBoundingClientRect()
+            if (!vu(el) || r.width === 0 || r.bottom < 0 || r.top > innerHeight) continue
+            if (el.closest('[data-hors-ecran], .slot, #mx-stage, canvas')) continue
+            let a = el.parentElement, defile = false
+            while (a) { const ox = getComputedStyle(a).overflowX; if (ox === 'auto' || ox === 'scroll' || ox === 'hidden' || ox === 'clip') { defile = true; break } a = a.parentElement }
+            if (defile) continue
+            if (r.right > innerWidth + 1 && getComputedStyle(el).position !== 'fixed') out.coupe.push(`« ${el.textContent.trim().slice(0, 30)} » dépasse de ${Math.round(r.right - innerWidth)} px`)
+          }
+          out.debord = document.documentElement.scrollWidth - innerWidth
+          return out
+        })
+        const ou = `${nom} · ${etape}${f !== null ? ' · ' + Math.round(f * 100) + ' %' : ''}`
+        for (const z of new Set(r.zero)) faute('Zéro sur un texte', `${ou} : ${z}`)
+        for (const m of new Set(r.mono)) faute('Departure Mono hors 11/22 px', `${ou} : ${m}`)
+        for (const c of new Set(r.coupe)) faute('texte coupé', `${ou} : ${c}`)
+        if (r.debord > 0) faute('débordement horizontal', `${ou} : ${r.debord} px`)
+      }
+      if (projet) { await p.keyboard.press('Escape'); await p.waitForTimeout(900) }
+    }
+    for (const e of new Set(erreurs)) faute('erreur console', `${nom} : ${e.slice(0, 160)}`)
+    await ctx.close()
+  }
+  await b.close()
+}
+
+if (fautes.length) {
+  console.log(`${fautes.length} faute(s) :`)
+  for (const f of fautes) console.log(' - ' + f)
+  process.exit(1)
+}
+console.log('Tous les contrôles passent' + (url ? ' (statiques et navigateur, bureau et mobile).' : ' (statiques ; donner une url pour le navigateur).'))

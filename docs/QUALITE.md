@@ -1,0 +1,65 @@
+# Process qualité du portfolio
+
+Demande d'Hadriel (9 déc. 2026) : « organise-toi, va chercher des skills, des GitHub, de la veille, des méthodologies dans ce qu'on a déjà fait, entraîne-toi au bon process ». Ce fichier est ce process. Il se lit avant tout chantier sur le site et s'enrichit à chaque retour.
+
+Il reprend ce qui a marché ailleurs :
+- le pipeline qualité du jeu Padel Snipe Smash (`padel-snipe/docs/padel-pixel/docs/QUALITE.md`) : chaque retour devient une règle et, si possible, un contrôle automatique ; on se valide soi-même avant de montrer ;
+- la méthode d'étape de l'IA Week Biped (`ia-week-biped/.claude/skills/nouvelle-etape`) : une phrase vérifiable, un plan court, une vérification par étape, tout documenter ;
+- la veille DA de Padel Snipe (`padel-snipe/docs/design/VEILLE_DA_V2.md`) : on décortique le vrai code et les vraies images, jamais de supposition.
+
+## 1. Le principe
+1. **Un retour d'Hadriel ne revient jamais.** Il devient une ligne du tableau de la section 4, et un contrôle de `scripts/verifier.mjs` quand c'est mesurable.
+2. **Hadriel tranche la direction, pas les détails.** Pour une idée nouvelle : 2 à 4 propositions avec une recommandation, puis on exécute jusqu'au bout. On ne lui demande jamais « est-ce que c'est bien fait ».
+3. **On se valide avant de montrer** : contrôles automatiques, captures relues, note de critique d'au moins 8 sur 10.
+4. **Rien inventer** : un chiffre vient de `src/dossiers.ts` ou `src/content.ts`, avec sa méthode dans `docs/SOURCES.md`.
+
+## 2. Les étapes d'un chantier
+1. **Cadrer.** Reformuler la demande en une phrase vérifiable. Relire `docs/BRIEF_V3.md`, le skill DA, ce fichier.
+2. **Lire les références pour de vrai.** Une vidéo se télécharge et se lit image par image (planche de 8 images, plus une image en grand), pas seulement sa vignette. Un site se lit dans son code. Noter dans `docs/VEILLE.md` ce qu'on y voit et ce qu'on garde.
+3. **Proposer** (si la direction est ouverte) : 2 à 4 pistes, chacune avec son idée, pourquoi, son piège. Une recommandation.
+4. **Veille technique.** Pour chaque effet, les meilleures sources (dépôts GitHub, articles, démos) : technique clé, pièges de performance, licence. Fichier de travail : `docs/VEILLE_TECHNIQUE.md`.
+5. **Construire.** Direction ouverte : plusieurs agents en compétition sur des copies séparées, même brief, même grille ; on garde la meilleure et on y greffe le meilleur des autres. Direction claire : un agent, ou soi-même. Jamais sur `main` en cours de route : sauvegarde sur une branche `wip/*`.
+6. **Contrôler.** `npx tsc -p . --noEmit && npx vite build`, puis `npx vite preview --port 4180` et `node scripts/verifier.mjs http://localhost:4180/`. Zéro faute.
+7. **Relire en images.** Captures bureau 1440 × 900 et mobile 390 × 844 de tout le parcours, transitions comprises (à mi-parcours, avec `?slow=25`), plus mouvement réduit. Grille de critique (`.claude/skills/da-monde-en-glyphes/references/critique.md`) et grille de la section 3. Skills d'appui : `ui-ux-pro-max` pour la revue d'interface, `dataviz` pour les dashboards.
+8. **Livrer.** Critique notée dans `docs/CRITIQUES.md`, README et `docs/SUITE.md` à jour, commit en français, push sur `main`, aperçu republié depuis `dist/`. Message à Hadriel : ce qui a changé, ce qui est réel, les limites.
+
+## 3. Grille de revue (toute capture)
+- **On comprend** en 5 secondes où on est et ce qu'on peut faire.
+- **Wow** : une seule idée forte par écran, finie jusqu'au détail (ombres, lumière, reflets, espaces de l'échelle 4 à 192).
+- **Lisible** : aucun texte coupé, superposé ou couvert ; contraste suffisant ; mobile aussi soigné que le bureau.
+- **Vrai** : chaque chiffre affiché garde sa source ; une mesure absente se dit.
+- **Vivant** : la scène réagit au scroll et au curseur, sans gêner la lecture ; mouvement réduit respecté.
+- **Léger** : une seule boucle par effet, suspendue hors écran, rien d'alloué à chaque image.
+
+## 4. Retours d'Hadriel devenus règles
+
+| Date | Retour | Règle | Contrôle automatique |
+|---|---|---|---|
+| 11/2026 | Pas fan de la mascotte masque | Zéro, personnage en pixels original | relu à la revue |
+| 08/12 | « Pas trop Japon » | Aucun kanji, ni affiché ni en donnée morte | `verifier.mjs` (kanji) |
+| 08/12 | Pas fan de la loupe qui révèle la 3D | Pas de loupe | relu à la revue |
+| 08/12 | Fil d'Ariane en bas « ça ne se fait plus » | Pas de rail ni de minimap | relu à la revue |
+| 08/12 | Pas fan des numéros | Pas de « 01 / 06 » ni de grand numéro | `verifier.mjs` (motif « 01 / 0x ») |
+| 08/12 | Salle de contrôle pas claire | Un dashboard par projet, une idée par carte, chaque graphique sourcé | relu à la revue (skill `dataviz`) |
+| 08/12 | « Il faut qu'on puisse comprendre » | Requête SQL lisible en entier, étiquettes, consignes clavier visibles | relu à la revue (5 secondes) |
+| 08/12 | Le fond plat | Volume de glyphes en profondeur, brouillard, impulsions | relu à la revue |
+| 08/12 | Voir en grand ce qu'il a fait | Page projet plein écran, galerie plein écran | relu à la revue |
+| 08/12 | Zéro intégré au décor | Ombre, lumière du projet, perchoirs ; **jamais sur un texte** | `verifier.mjs` (Zéro et sa bulle contre chaque texte visible, toutes étapes) |
+| 08/12 | Qualité des espaces | Échelle 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192 | relu à la revue |
+| 08/12 | « Le gluant de Monster Joker » | Matière brillante en WebGL, jamais sur un texte à lire | relu à la revue (captures à mi-transition) |
+| 08/12 | (règle apprise) Le 98 % d'Écho venait du jeu de mise au point | Toujours le chiffre du jeu de test séparé (93 %) | relu à `docs/SOURCES.md` |
+| 09/12 | Reprendre la course d'Athrix, « t'as tous les outils » | Une tuile par outil réellement utilisé, avec à quoi il a servi ; pas de logos copiés | relu à la revue |
+| 09/12 | « C'est des idées, je veux des propositions » | Une référence n'est pas une commande : proposer, recommander, puis exécuter | process, étape 3 |
+| 09/12 | « Prends bien le temps, on doit être quali, n'oublie rien » | Ce fichier ; toutes les références gardées dans `docs/VEILLE.md` | `verifier.mjs` avant chaque livraison |
+| toujours | Textes | Zéro tiret cadratin, zéro emoji, pas de numéro de téléphone, pas de nom de client réel | `verifier.mjs` |
+| toujours | Typo | Departure Mono à 11 ou 22 px seulement | `verifier.mjs` (taille calculée dans le navigateur) |
+| toujours | Mise en page | 0 débordement horizontal, aucun texte coupé, 0 erreur console ni ressource en 404 | `verifier.mjs` |
+
+## 5. Premier passage du contrôleur sur la version en ligne (9 déc. 2026)
+`verifier.mjs` a trouvé sur la v3 publiée :
+- des kanji restés en données dans `src/content.ts` (non affichés, mais fichier mort) ;
+- le libellé « CV » en Departure Mono à 16 px ;
+- Zéro posé sur le titre « On en parle ? » du contact (bureau) ;
+- dans la boîte, les autres fautes signalées venaient du contrôleur lui-même (texte caché sous la page projet, galeries qui défilent) et ont été corrigées dans le script.
+
+Ces trois défauts sont confiés à la passe v4 (en cours) ; elle doit rendre le contrôleur à zéro faute.
