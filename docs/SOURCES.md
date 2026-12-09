@@ -52,6 +52,30 @@ Règle de confidentialité : aucun nom de personne réelle, aucune donnée clien
 | Orchestre à l'École : menu en 5 rubriques | Dépôt menu-oae, `index.html` (`NAV_ITEMS`) |
 | Orchestre à l'École : captures | Playwright sur les pages des dépôts lp-oae et menu-oae, 09/12/2026. Les chiffres de l'association (nombre d'enfants, d'orchestres) ne sont pas présentés comme des résultats d'Hadriel ; témoignages et mur de donateurs écartés |
 
+## Rhinov et Smash enrichis (relevés du 9 déc. 2026)
+
+Sources lues en lecture seule : Drive et Gmail professionnels d'Hadriel, dépôt padel-snipe. Aucun document n'est copié dans le dépôt. Aucun nom de collègue, de client ni d'adresse e-mail, aucune URL interne. Seuls les chiffres produits ou écrits par Hadriel sont repris ; les chiffres d'autres membres de l'équipe cités dans les réponses aux mêmes e-mails sont écartés.
+
+| Chiffre ou fait | Source (titre, date) et ce qu'elle appuie |
+|---|---|
+| Rhinov : rôle « Product owner en alternance », depuis 2024 (stage puis alternance) | CV A4 (déjà dans `CV`, `src/content.ts`) |
+| Rhinov : 127 tickets de recette de la refonte, 115 validés, 12 à faire ; par page : accueil 25, page réalisation 16, Notre offre 13, Nos tarifs 12, Book light 12, Pièce 10, Menu 10 (9 + 1), Transverse 9, autres 20 (10 rubriques de 1 à 5 tickets) | Feuille Drive « Recap_recette_rebranding », tenue par Hadriel, modifiée le 04/06/2026. Total recompté : 127 |
+| Rhinov : grille de KPI, « chaque KPI = une décision » ; seuils : clic « Démarrer mon projet » < 5 %, accueil vers Nos tarifs < 25 % (KPI ultime), ajout au panier sur Nos tarifs < 8 %, « Continuer sans option » > 60 %, paiement lancé après les options < 70 %, rebond des pages SEO > 70 %, Nos réalisations vers Nos tarifs < 15 % | Fichier Drive « KPIs_rebranding_Rhinov.xlsx », d'Hadriel, 04/06/2026. Le nombre total de KPI de la grille n'est pas affiché (décompte incertain) |
+| Rhinov : cahiers des charges desktop et mobile de l'accueil, de « Notre offre » et de « Nos réalisations » | E-mails hebdomadaires d'Hadriel au Product Owner, « Résumé des sujets », 10/10/2025 et 24/12/2025 |
+| Rhinov : refonte en ligne en juin 2026 | Fichiers de recette et de KPI du 04/06/2026 et échanges sur les redirections après la refonte (juin 2026) |
+| Rhinov, blog : 2 109 anciennes adresses testées une à une (sitemap, WordPress, pages vues dans GA sur 90 jours), destination de chacune, catégories et RSS repris ; serveur de l'accueil du blog 0,4 s contre 4,7 s avant correction ; 87 articles « Pour les pros » ; point de départ GA4 du 24/08 au 23/11/2026 : 72 807 visites organiques B2C et 1 048 pros, 215 visites du canal « AI Assistant », 79 s B2C (90 s depuis Google) et 60 s pros, 1,36 et 1,30 pages vues, 8 695 et 51 événements clés | E-mail d'Hadriel à l'équipe « Nouveau blog : 2 décisions à prendre (blog pro, barre du bas) + les KPIs », 25/11/2026 |
+| Rhinov, blog : 98 articles recettés | Déjà sur le site (`did` de Rhinov dans `src/content.ts`), livrables Rhinov |
+| Rhinov, Mon Salon de Noël : piloté par Hadriel, en production en novembre 2026 | E-mail d'annonce de mise en production du Product Owner, 05/11/2026 (« qui a piloté l'expérience ») |
+| Rhinov, plan de marquage V2 : 25 actions décrites, 12 paramètres GA4 à déclarer, 3 langues (FR, ES, IT), 6 collections, un événement `diagnostic_deco` filtré par `diag_type`, e-commerce `select_item` / `add_to_cart` aligné sur le Coach Cadeaux, adresse e-mail jamais envoyée ; validé par le partenaire le 23/11/2026 | Deck Drive « Plan marquage - Diagnostic Déco NOEL - V2 », d'Hadriel, modifié le 24/11/2026 ; fil Gmail de validation avec l'équipe tracking du partenaire (10/11 au 23/11/2026). Actions recomptées sur la liste du deck |
+| Rhinov, Coach Cadeaux : 32 retours triés, MVP 26, À vérifier 5, Lot 2 1, avec la légende des trois catégories | Feuille Drive « Coach Cadeaux - Retours MDM recette (MVP / Lot 2) », triée par Hadriel, 03/11/2026 |
+| Rhinov, Coach Cadeaux en production | E-mail du Product Owner, 09/11/2026 |
+| Rhinov, IA Déco : 12 évolutions, P1 4, P2 5, P3 3 ; pop-in de l'offre à la limite d'usage en P1 (gain élevé, complexité faible) | Deck Drive « Évolutions IA rhinov » (« Évolutions IA 05/26, cahier des charges »), d'Hadriel, 17/06/2026 |
+| Rhinov : outils (GA4, GTM, Clarity, Search Console, Strapi, WordPress, Figma, Redmine, Power BI) | Cités dans les documents ci-dessus (plan de marquage, e-mail du blog, compte rendu du POC Strapi du 01/07) et dans la pile déjà en ligne |
+| Smash : contacts dans le tamis 59 % → 99 % (v11), PARFAIT 39 % → 73 % pour le robot précis, arrêt 0,97 s → 0,19 s ; 20 coups, 10 terrains (5 + 5 ajoutés le 28/09), 20 ensembles de 6 pièces, 13 pistes CC0, modes carrière, tournoi, défi du jour, exhibition, langues fr, en, es ; lancé le 26/09/2026 | Repo padel-snipe, `docs/padel-pixel/README.md`, section « Où on en est » (26/09 au 19/10/2026) |
+| Smash : cibles du calibrage 8 à 11 frappes par point, 13,5 à 15 s, 62 % pour la paire au service, niveaux P25 à PRO | Même fichier, section « Plan », et `docs/NIVEAUX_STATS.md`. Ce sont des cibles tirées des chiffres pros, pas des résultats mesurés du jeu |
+
+Trouvé mais écarté : la situation de l'entreprise évoquée en réunion (confidentiel) ; les chiffres GA4 et Clarity d'un collègue en réponse à l'e-mail du blog ; les comptages de clics Clarity d'une analyse de page (correspondance incertaine entre zones et chiffres) ; une synthèse des conversations IA aux cellules en erreur ; les volumes et coûts hebdomadaires du Compagnon IA (semaine de référence incertaine) ; les prix de l'offre B2B du partenaire ; le nombre d'actions suivies en V1 (relevé sur des diapositives archivées, pas sûr) ; toute URL de partenaire ou de recette.
+
 ## Carte de joueur et domaines de la fiche CV (`src/player.ts`), calculés à l'exécution
 
 Aucune note n'est inventée. Chaque statistique compte les **projets du site qui citent le domaine** dans leurs étiquettes (champ `skills` de `src/dossiers.ts`). La liste des projets est lue dans `PROJECTS` (`src/content.ts`) à chaque chargement, dans l'ordre de la matrice (`ORDER`) : un projet ajouté, retiré ou réétiqueté change la carte sans autre retouche. Les « autres travaux » (`MORE`) ne comptent plus : ils quittent le site (brief v5, point 9) et le calcul ne les lit pas.
@@ -79,6 +103,8 @@ Résultat au 09/12/2026, sur les 6 projets alors en ligne (les 3 projets qui arr
 | Marketing | 3 : Padel Snipe (SEO, GEO, Ads), Rhinov (CRM, Ads), Audit MaCoque (CRM) |
 | IA | 3 : Écho, Post-it campus, Audit MaCoque |
 | Sport et gaming | 1 : Padel Snipe Smash (Game design) |
+
+Depuis le 09/12/2026 (enrichissement de la page), Rhinov porte aussi les étiquettes IA et SEO : il compte en IA, et en Marketing comme avant.
 
 Limites assumées : c'est un comptage d'étiquettes, pas une mesure de niveau. Padel Snipe est un produit de padel mais ne porte pas l'étiquette Sport : il n'est pas compté en Sport et gaming. « Stratégie » (Audit MaCoque) n'entre dans aucun domaine. La liste exacte des projets s'affiche à côté de la carte et dans la ligne d'état de la fiche quand on choisit un domaine.
 

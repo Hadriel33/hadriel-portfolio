@@ -25,6 +25,8 @@ export type Dossier = {
   gallery: { src: string; alt: string; mobile?: boolean }[]
   kpis: Kpi[]
   tabs: Tab[]
+  did?: string[] // remplace « Ce que j'ai fait » de content.ts quand le dossier est plus complet
+  stack?: string[] // idem pour les outils
 }
 
 const GSC = 'Google Search Console, 28 jours glissants, relevés du 03/06 et du 02/11/2026 (repo padel-snipe, docs/seo/SEO_STRATEGY.md)'
@@ -36,6 +38,13 @@ const VV_CODE = 'Comptage des fichiers .java du dépôt simscraft (src/), 09/12/
 const NX = 'Dépôt Nexta : data/sources.json, data/skills.json, data/roadmap.json (livré le 21/05/2026)'
 const OAE_J = 'Prototype de jauge, dépôt lp-oae, jaugedons.html (tableau des paliers)'
 const OAE_L = 'Landing de campagne, dépôt lp-oae, index.html'
+const SMASH_DOC = 'Journal du jeu, repo padel-snipe, docs/padel-pixel/README.md (« Où on en est », 26/09 au 19/10/2026)'
+const RH_RECETTE = 'Récap de recette de la refonte, feuille de suivi d’Hadriel (04/06/2026)'
+const RH_KPI = 'Grille « KPIs rebranding », fichier d’Hadriel (04/06/2026)'
+const RH_BLOG = 'E-mail d’Hadriel à l’équipe, « Nouveau blog : 2 décisions à prendre » (25/11/2026)'
+const RH_NOEL = 'Plan de marquage V2 du diagnostic déco de Noël, deck d’Hadriel (nov. 2026), validé par le partenaire le 23/11/2026'
+const RH_COACH = 'Coach Cadeaux, tableau des retours de recette du partenaire trié par Hadriel (03/11/2026)'
+const RH_EVOL = 'Deck « Évolutions IA 05/26, cahier des charges » (17/06/2026)'
 
 const brave = [
   ['2026-05-07', 0, 12], ['2026-05-11', 0, 12], ['2026-05-18', 0, 12], ['2026-05-25', 1, 12], ['2026-06-01', 4, 12], ['2026-06-08', 4, 12],
@@ -156,7 +165,7 @@ export const DOSSIERS: Record<string, Dossier> = {
   smash: {
     id: 'smash',
     skills: ['Game design', 'Tech', 'DA'],
-    year: '2026',
+    year: 'depuis septembre 2026',
     role: 'Game design, moteur, DA, son et monétisation',
     hero: './shots/smash.webp',
     gallery: [{ src: './shots/smash-title.webp', alt: 'Écran titre de Padel Snipe Smash' }, { src: './shots/smash.webp', alt: 'Un échange en pixel art, filmé comme à la télé' }],
@@ -170,6 +179,16 @@ export const DOSSIERS: Record<string, Dossier> = {
         id: 'tech', label: 'Tech', intro: 'Un vrai jeu en ligne : la balle et les vitres suivent les règles du padel, le serveur fait foi pour éviter la triche.',
         charts: [
           { type: 'list', title: 'Sous le capot', items: [{ k: 'Rendu', v: 'WebGL et Canvas, pixel art 3D' }, { k: 'Réseau', v: 'WebSocket, serveur autoritaire à 60 i/s' }, { k: 'Modes', v: '1 contre 1 et 2 contre 2, clans, tournois' }, { k: 'Tests du serveur de jeu', v: '169 cas' }, { k: 'Sorties prévues', v: 'Google Play, iOS, Steam' }], src: 'Repo padel-snipe (apps/web/public/jeu, apps/game-server), 08/12/2026' },
+        ],
+      },
+      {
+        id: 'jeu', label: 'Jeu', intro: 'Le jeu est calé sur le vrai padel : un labo de simulation joue des centaines de points et compare le moteur aux chiffres des pros. Chaque réglage du ressenti est mesuré avant d’être gardé.',
+        charts: [
+          { type: 'pair', title: 'Contacts dans le tamis dessiné', unit: '%', a: { label: 'avant', v: 59 }, b: { label: 'après la v11', v: 99 }, src: SMASH_DOC, note: 'La pala touche la balle là où on la voit.' },
+          { type: 'pair', title: 'Frappes jugées PARFAIT pour un robot précis', unit: '%', a: { label: 'avant', v: 39 }, b: { label: 'timing corrigé', v: 73 }, src: SMASH_DOC },
+          { type: 'pair', title: 'Temps pour s’arrêter', unit: 's', a: { label: 'avant', v: 0.97, shown: '0,97' }, b: { label: 'contrôle arcade', v: 0.19, shown: '0,19' }, src: SMASH_DOC, lowerIsBetter: true },
+          { type: 'list', title: 'Les cibles du calibrage', items: [{ k: 'Frappes par point', v: '8 à 11, comme chez les pros' }, { k: 'Durée d’un point', v: '13,5 à 15 s' }, { k: 'Points gagnés au service', v: '62 %' }, { k: 'Niveaux', v: 'P25 à PRO, sur les catégories FFT' }], src: SMASH_DOC + ', section « Plan »' },
+          { type: 'list', title: 'Ce qu’il y a dans le jeu', items: [{ k: 'Coups jouables', v: '20, avec trois boutons' }, { k: 'Terrains', v: '10, de la plage au stade de finale' }, { k: 'Ensembles', v: '20, de 6 pièces chacun' }, { k: 'Musique', v: '13 pistes libres de droits' }, { k: 'Modes', v: 'carrière, tournoi, défi du jour, exhibition' }, { k: 'Langues', v: 'français, anglais, espagnol' }], src: SMASH_DOC },
         ],
       },
     ],
@@ -200,21 +219,58 @@ export const DOSSIERS: Record<string, Dossier> = {
 
   rhinov: {
     id: 'rhinov',
-    skills: ['Data', 'CRM', 'Ads', 'Produit'],
-    year: 'depuis 2024, en alternance',
-    role: 'Alternant produit, marketing et CRM',
+    skills: ['Produit', 'Data', 'IA', 'SEO', 'Ads', 'CRM'],
+    year: 'depuis 2024, stage puis alternance',
+    role: 'Product owner en alternance : cahiers des charges, recette, tracking et data',
     gallery: [],
     kpis: [
+      { v: '2 109', l: 'anciennes adresses du blog testées une à une avant la migration', src: RH_BLOG },
+      { v: '127', l: 'tickets de recette sur la refonte du site, 115 validés', src: RH_RECETTE },
+      { v: '25', l: 'actions décrites dans le plan de marquage GA4 du diagnostic de Noël, en 3 langues', src: RH_NOEL },
       { v: '64 388', l: 'conversations du Compagnon IA analysées', src: 'Inventaire Compagnon IA (Rhinov)' },
-      { v: '7,06 %', l: 'conversion après une conversation', src: 'Inventaire Compagnon IA' },
-      { v: '×4,8', l: 'un visiteur récurrent achète plus', src: 'Insights ads (Rhinov)' },
     ],
+    did: [
+      'Cahiers des charges desktop et mobile de l’accueil, de « Notre offre » et de « Nos réalisations » pour le nouveau site',
+      'Recette de la refonte (juin 2026) : 127 tickets suivis page par page',
+      'Une grille de KPI pour le nouveau site, chaque indicateur avec le seuil qui déclenche une décision',
+      'Blog passé de WordPress à Strapi : 98 articles recettés, 2 109 anciennes adresses testées avant la mise en ligne',
+      'Mon Salon de Noël pour Maisons du Monde : pilotage, puis un plan de marquage GA4 de 25 actions en 3 langues',
+      'Coach Cadeaux : 32 retours de recette du partenaire triés entre correctifs, vérifications et demandes hors brief',
+      'Backlog de l’IA Déco : 12 évolutions classées par gain et par complexité',
+      'Analyse des 64 388 conversations du Compagnon IA, benchmark face à 9 IA sur 6 parcours',
+    ],
+    stack: ['GA4', 'GTM', 'Clarity', 'Search Console', 'Strapi', 'WordPress', 'Figma', 'Redmine', 'Power BI'],
     tabs: [
       {
-        id: 'ads', label: 'Ads', intro: 'Lire l’acquisition avec les achats, pas seulement avec le trafic.',
+        id: 'refonte', label: 'Refonte', intro: 'Le nouveau site de Rhinov est en ligne depuis juin 2026. J’en ai écrit les cahiers des charges de l’accueil, de « Notre offre » et de « Nos réalisations », puis tenu la recette jusqu’à la mise en ligne. Pour l’après, une grille de KPI : chaque chiffre suivi dit quoi changer s’il passe sous son seuil.',
         charts: [
-          { type: 'pair', title: 'Part du paid', unit: '%', a: { label: 'dans les achats', v: 12 }, b: { label: 'dans le trafic', v: 35 }, src: 'Insights ads (Rhinov)', note: 'Le paid amène du trafic, beaucoup moins d’achats.' },
-          { type: 'list', title: 'Missions', items: [{ k: 'Benchmark', v: '9 IA sur 6 parcours' }, { k: 'Migration du blog', v: 'WordPress vers Strapi, 98 articles recettés' }, { k: 'Note du Compagnon IA', v: '4,17 / 5' }], src: 'Livrables Rhinov' },
+          { type: 'bars', title: 'Tickets de recette par page', unit: 'tickets, 127 au total', items: [{ label: 'Accueil', v: 25 }, { label: 'Autres (10 rubriques)', v: 20 }, { label: 'Page réalisation', v: 16 }, { label: 'Notre offre', v: 13 }, { label: 'Nos tarifs', v: 12 }, { label: 'Book light', v: 12 }, { label: 'Pièce', v: 10 }, { label: 'Menu', v: 10 }, { label: 'Transverse', v: 9 }], src: RH_RECETTE, note: '115 tickets validés, 12 encore à faire au dernier relevé.' },
+          { type: 'rule', title: 'Le KPI clé : part des visites de l’accueil qui vont vers Nos tarifs', unit: '%', zones: [{ upTo: 25, label: 'sous 25 % : l’accueil ne pousse pas vers l’offre, on le retravaille', tone: 'stop' }, { upTo: 100, label: '25 % et plus : l’accueil joue son rôle', tone: 'go' }], src: RH_KPI },
+          { type: 'list', title: 'Un KPI, une décision', items: [{ k: 'Clic sur « Démarrer mon projet » (accueil)', v: 'sous 5 % : revoir le texte, la place ou le visuel' }, { k: 'Ajout au panier sur Nos tarifs', v: 'sous 8 % : friction sur le choix ou sur le prix' }, { k: '« Continuer sans option »', v: 'au-dessus de 60 % : options peu attractives' }, { k: 'Paiement lancé après le choix des options', v: 'sous 70 % : on perd des gens à cette étape' }, { k: 'Rebond sur les pages SEO', v: 'au-dessus de 70 % : la page ne répond pas à la recherche' }, { k: 'Nos réalisations vers Nos tarifs', v: 'sous 15 % : la galerie n’amène pas à l’achat' }], src: RH_KPI },
+        ],
+      },
+      {
+        id: 'blog', label: 'Blog', intro: 'Le blog quitte WordPress pour Strapi. Avant la mise en ligne, j’ai recetté les articles, fait passer chaque ancienne adresse au test et posé les chiffres de départ qui serviront à juger le nouveau blog, avec le B2C et les pros suivis à part.',
+        charts: [
+          { type: 'pair', title: 'Réponse du serveur, accueil du blog', unit: 's', a: { label: 'avant correction', v: 4.7, shown: '4,7' }, b: { label: 'après', v: 0.4, shown: '0,4' }, src: RH_BLOG, lowerIsBetter: true },
+          { type: 'list', title: 'La migration', items: [{ k: 'Anciennes adresses testées', v: '2 109 (sitemap, WordPress, pages vues dans GA4 sur 90 jours)' }, { k: 'Destination de chacune', v: 'même adresse, redirection 301 ou page gardée sur WordPress' }, { k: 'Articles recettés', v: '98' }, { k: 'Catégories et flux RSS', v: 'repris' }, { k: 'Articles « Pour les pros »', v: '87, proposés sur un blog pro à part' }], src: RH_BLOG + ' ; articles recettés : livrables Rhinov' },
+          { type: 'list', title: 'Point de départ GA4, du 24/08 au 23/11/2026', items: [{ k: 'Visites depuis la recherche organique', v: '72 807 B2C, 1 048 pros' }, { k: 'Visites venues d’assistants IA', v: '215' }, { k: 'Temps moyen par visite', v: '79 s B2C (90 s depuis Google), 60 s pros' }, { k: 'Pages vues après une arrivée Google sur un article', v: '1,36 B2C, 1,30 pros' }, { k: 'Événements clés', v: '8 695 B2C, 51 pros' }], src: RH_BLOG },
+        ],
+      },
+      {
+        id: 'ia', label: 'IA', intro: 'Rhinov construit des outils d’IA, dont deux pour Maisons du Monde. Sur Mon Salon de Noël, j’ai piloté l’expérience et écrit le plan de marquage de la V2 ; sur le Coach Cadeaux, j’ai trié la recette du partenaire. Les deux sont en production depuis novembre 2026.',
+        charts: [
+          { type: 'funnel', title: 'Plan de marquage V2 : les étapes du parcours', steps: [{ k: 'affichage_etape', v: 'chaque étape : accueil, collection, photo, e-mail, résultat' }, { k: 'clic_collection', v: '6 collections au choix' }, { k: 'choix_import_photo', v: 'la photo de son salon' }, { k: 'embasement', v: 'l’e-mail laissé ; l’adresse n’est jamais envoyée à GA4' }, { k: 'select_item, add_to_cart', v: 'le tunnel e-commerce, aligné sur le Coach Cadeaux' }, { k: 'clic_partager_*', v: 'partage par lien, WhatsApp ou e-mail' }], src: RH_NOEL },
+          { type: 'list', title: 'Le plan V2 en chiffres', items: [{ k: 'Actions décrites', v: '25' }, { k: 'Paramètres GA4 à déclarer', v: '12' }, { k: 'Langues', v: '3 (FR, ES, IT)' }, { k: 'Un seul événement', v: 'diagnostic_deco, filtré par type, réutilisable pour les prochains diagnostics' }, { k: 'Validation du partenaire', v: '23/11/2026' }], src: RH_NOEL },
+          { type: 'bars', title: 'Coach Cadeaux : 32 retours de recette triés', unit: 'retours', items: [{ label: 'MVP', v: 26 }, { label: 'À vérifier', v: 5 }, { label: 'Lot 2', v: 1 }], src: RH_COACH, note: 'MVP : bugs, textes et petits réglages. À vérifier : peut venir de l’environnement de recette. Lot 2 : hors brief, à chiffrer.' },
+          { type: 'bars', title: 'IA Déco : 12 évolutions classées', unit: 'évolutions par priorité', items: [{ label: 'P1', v: 4 }, { label: 'P2', v: 5 }, { label: 'P3', v: 3 }], src: RH_EVOL, note: 'En P1, la pop-in de l’offre quand on atteint la limite d’usage : gain élevé, complexité faible.' },
+        ],
+      },
+      {
+        id: 'data', label: 'Data', intro: 'Lire l’acquisition avec les achats, et les conversations du Compagnon IA avec les ventes.',
+        charts: [
+          { type: 'pair', title: 'Part du paid', unit: '%', a: { label: 'dans les achats', v: 12 }, b: { label: 'dans le trafic', v: 35 }, src: 'Insights ads (Rhinov)', note: 'Le paid amène du trafic, beaucoup moins d’achats. Un visiteur récurrent achète 4,8 fois plus.' },
+          { type: 'list', title: 'Compagnon IA', items: [{ k: 'Conversations analysées', v: '64 388' }, { k: 'Conversion après une conversation', v: '7,06 %' }, { k: 'Note moyenne', v: '4,17 / 5' }, { k: 'Benchmark', v: '9 IA sur 6 parcours' }], src: 'Inventaire Compagnon IA ; benchmark : livrables Rhinov' },
         ],
       },
     ],
