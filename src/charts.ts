@@ -67,7 +67,7 @@ function gauges(c: Extract<Chart, { type: 'gauges' }>) {
 }
 
 function list(items: { k: string; v: string }[]) {
-  return `<table class="rs"><thead><tr><th>clé</th><th>valeur</th></tr></thead><tbody>${items.map((i) => `<tr><td>${esc(i.k)}</td><td>${esc(i.v)}</td></tr>`).join('')}</tbody></table>`
+  return `<table class="rs"><tbody>${items.map((i) => `<tr><td>${esc(i.k)}</td><td>${esc(i.v)}</td></tr>`).join('')}</tbody></table>`
 }
 
 function funnel(c: Extract<Chart, { type: 'funnel' }>) {
@@ -112,7 +112,7 @@ export function chartHTML(c: Chart, span: number): string {
   else if (c.type === 'flow') body = flow(c)
   else if (c.type === 'rule') body = rule(c)
   return `<figure class="ch ch-${c.type}" style="--span:${span}">
-    <figcaption class="ch-h"><span class="ch-type">${c.type === 'list' ? 'table' : c.type === 'pair' ? 'avant / après' : c.type === 'line' ? 'série' : c.type === 'gauges' ? 'scores' : c.type === 'funnel' ? 'événements' : c.type === 'flow' ? 'schéma' : c.type === 'rule' ? 'règle' : 'comptage'}</span><h4>${esc(c.title)}</h4></figcaption>
+    <figcaption class="ch-h"><h4>${esc(c.title)}</h4></figcaption>
     <div class="ch-b">${body}</div>
     ${c.note ? `<p class="ch-note">${esc(c.note)}</p>` : ''}
     <p class="ch-src"><span>Source</span>${esc(c.src)}</p>

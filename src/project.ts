@@ -1,7 +1,7 @@
 // Page projet plein écran : on est « entré » dans la carte. Elle prend les couleurs du projet (bg, ink, accent)
-// et garde la grammaire générale : titres Mona Sans élargie, données en Departure Mono 11 / 22 px, traits de 1 px.
-// Ordre de lecture : la grande capture, ce que j'ai fait, les chiffres clés, le tableau de bord (console de base
-// de données), la galerie, le projet suivant. Tout chiffre vient de dossiers.ts et affiche sa source.
+// et garde la grammaire générale : titres Anybody italique, données en Departure Mono 11 / 22 px, traits de 1 px.
+// Ordre de lecture : la grande capture, ce que j'ai fait, les chiffres clés, le tableau de bord (un volet par
+// thème), la galerie, le projet suivant. Tout chiffre vient de dossiers.ts et affiche sa source.
 import { PROJECTS, type Project } from './content'
 import { DOSSIERS, type Dossier } from './dossiers'
 import { chartHTML, packSpans, kpiHTML, esc } from './charts'
@@ -44,19 +44,18 @@ function hero(p: Project, d: Dossier) {
 
 function dashboard(p: Project, d: Dossier) {
   if (!d.tabs.length) return ''
-  const tabs = d.tabs.map((t, i) => `<button role="tab" id="tab-${t.id}" aria-controls="panel-${t.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-tab="${t.id}"><span class="db-ico" aria-hidden="true">▤</span>${esc(p.id)}.${esc(t.id)}<small>${t.charts.length}</small></button>`).join('')
+  const tabs = d.tabs.map((t, i) => `<button role="tab" id="tab-${t.id}" aria-controls="panel-${t.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-tab="${t.id}">${esc(t.label)}</button>`).join('')
   const panels = d.tabs.map((t, i) => {
     const spans = packSpans(t.charts)
     return `<div role="tabpanel" id="panel-${t.id}" aria-labelledby="tab-${t.id}" ${i ? 'hidden' : ''} class="db-panel">
-      <div class="db-q"><span class="db-count">${t.charts.length} ${t.charts.length > 1 ? 'panneaux' : 'panneau'}</span></div>
       <p class="db-intro">${esc(t.intro)}</p>
       <div class="db-grid">${t.charts.map((c, j) => chartHTML(c, spans[j])).join('')}</div>
     </div>`
   }).join('')
   return `<section class="pj-sec pj-dash" aria-labelledby="h-dash">
-    <header class="pj-sec-h"><h2 id="h-dash">Tableau de bord</h2><p>${d.tabs.map((t) => esc(t.label)).join(', ').replace(/, ([^,]+)$/, ' et $1')} : une console en lecture seule sur les données du projet. Chaque panneau garde sa source.</p></header>
+    <header class="pj-sec-h"><h2 id="h-dash">Tableau de bord</h2></header>
     <div class="db">
-      <aside class="db-side"><p class="db-label">Tables</p><div role="tablist" aria-label="Onglets du tableau de bord" class="db-tabs">${tabs}</div><p class="db-status"><i aria-hidden="true"></i>lecture seule</p></aside>
+      <aside class="db-side"><div role="tablist" aria-label="Onglets du tableau de bord" class="db-tabs">${tabs}</div></aside>
       <div class="db-main">${panels}</div>
     </div>
   </section>`
