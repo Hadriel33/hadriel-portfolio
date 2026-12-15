@@ -62,7 +62,9 @@ function dashboard(p: Project, d: Dossier) {
 function gallery(p: Project, d: Dossier) {
   if (!d.gallery.length) return ''
   return `<section class="pj-sec pj-gal" aria-labelledby="h-gal">
-    <header class="pj-sec-h"><h2 id="h-gal">Galerie</h2><p>Captures du produit en ligne. Clic pour voir en plein écran.</p></header>
+    <header class="pj-sec-h"><h2 id="h-gal">Galerie</h2>
+      <div class="gal-nav"><button type="button" class="gal-prev" aria-label="Captures précédentes" disabled><span aria-hidden="true">←</span></button><button type="button" class="gal-next" aria-label="Captures suivantes"><span aria-hidden="true">→</span></button></div>
+      <p>Captures du produit en ligne. Clic pour voir en plein écran.</p></header>
     <div class="gal" tabindex="0" aria-label="Galerie de ${esc(p.title)}">${d.gallery.map((g, i) => `<button class="gi${g.mobile ? ' m' : ''}" type="button" data-i="${i}"><img src="${g.src}" alt="${esc(g.alt)}" loading="lazy" decoding="async"><span>${esc(g.alt)}</span></button>`).join('')}</div>
   </section>`
 }
@@ -95,4 +97,31 @@ export function projectHTML(id: string) {
     </a>
   </div>
   <div class="lb" hidden role="dialog" aria-modal="true" aria-label="Capture en plein écran"><img alt=""><p></p><button type="button" class="lb-x">Fermer</button></div>`
+}
+
+/** La galerie défile de côté : deux flèches avancent d'une capture, et s'éteignent aux deux bouts. */
+export function wireGallery(root: HTMLElement) {
+  const gal = root.querySelector<HTMLElement>('.gal')
+  const prev = root.querySelector<HTMLButtonElement>('.gal-prev'), next = root.querySelector<HTMLButtonElement>('.gal-next')
+  if (!gal || !prev || !next) return
+  const items = () => [...gal.querySelectorAll<HTMLElement>('.gi')]
+  const sync = () => {
+    const max = gal.scrollWidth - gal.clientWidth
+    prev.disabled = gal.scrollLeft <= 4
+    next.disabled = gal.scrollLeft >= max - 4
+  }
+  const go = (dir: 1 | -1) => {
+    // la capture suivante (ou précédente) vient se caler au bord gauche de la rangée
+    const x0 = gal.getBoundingClientRect().left + parseFloat(getComputedStyle(gal).paddingLeft || '0')
+    const list = items().map((el) => el.getBoundingClientRect().left - x0)
+    const to = dir > 0 ? list.find((x) => x > 8) : [...list].reverse().find((x) => x < -8)
+    if (to === undefined) return
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
+    gal.scrollBy({ left: to, behavior: smooth ? 'smooth' : 'auto' })
+  }
+  prev.addEventListener('click', () => go(-1))
+  next.addEventListener('click', () => go(1))
+  gal.addEventListener('scroll', sync, { passive: true })
+  new ResizeObserver(sync).observe(gal)
+  sync()
 }

@@ -70,7 +70,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .up.in { opacity: 1; transform: none; }
 /* titres : ils entrent larges et se resserrent sur l'axe de largeur d'Anybody, en se dévoilant de gauche à droite */
 .tt { clip-path: inset(-.3em 100% -.3em -.3em); font-stretch: 118%; transition: clip-path 1s var(--ease), font-stretch 1.3s var(--ease); }
-.tt.in, .pj-sec.in .tt { clip-path: inset(-.3em -.6em -.3em -.3em); font-stretch: var(--tw); }
+.tt.in, .pj-sec.in .tt, .pj-sec-h.in .tt { clip-path: inset(-.3em -.6em -.3em -.3em); font-stretch: var(--tw); }
 
 /* ---------- boot ---------- */
 #boot { position: fixed; inset: 0; z-index: 100; background: var(--night); display: grid; place-items: center; transition: clip-path 1s var(--ease), visibility 1s; clip-path: inset(0 0 0 0); }
