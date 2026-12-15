@@ -405,18 +405,23 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 /* section IA : src/ia.css (importé par src/ia.ts) */
 @keyframes blink { 50% { opacity: 0; } }
 
-/* ---------- boîte à outils : grille plein cadre, un seul canvas dessous, les étiquettes en HTML dessus ---------- */
+/* ---------- boîte à outils : seize dalles de pierre, un seul canvas dessous, les étiquettes en HTML dessus ----------
+   la pierre est presque noire, le nom gravé en glyphes d'encre et de gris ; une seule couleur par dalle (--c, posée
+   par toolbox.ts) : le repère de l'étiquette, l'arête éclairée du mot et la torche qui suit le pointeur */
 .tools { background: var(--night); padding-top: var(--sec); }
 .tools-head { padding: 0 var(--gut); box-sizing: content-box; }
-.tb { position: relative; }
-.tb-cv { position: absolute; left: 0; top: 0; width: 100%; display: block; image-rendering: pixelated; }
+.tools .lead { color: #d9d5e0; }
+.tb { position: relative; background: #0a0910; border-top: 1px solid #1d1b25; }
+.tb-cv { position: absolute; left: 0; top: 0; width: 100%; display: block; }
 .tb-grid { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .tb-grid li { position: relative; aspect-ratio: 16 / 10; container-type: inline-size; }
-.tb-grid p { position: absolute; left: var(--s4); right: var(--s4); bottom: var(--s3); margin: 0; display: grid; font: 400 11px/14px var(--mono); color: var(--fg); -webkit-font-smoothing: none; }
-.tb-grid b { font-weight: 400; }
-.tb-grid .u { opacity: .82; }
-.tb-grid .s { display: none; opacity: .82; }
-@container (max-width: 340px) { .tb-grid .u { display: none; } .tb-grid .s { display: block; } .tb-grid p { left: var(--s3); right: var(--s3); } }
+.tb-grid p { position: absolute; left: var(--s5); right: var(--s5); bottom: var(--s5); margin: 0; display: grid; gap: var(--s1); }
+.tb-grid b { font: 400 11px/16px var(--mono); color: var(--ink); -webkit-font-smoothing: none; }
+.tb-grid b::before { content: '■'; margin-right: var(--s2); color: var(--c); }
+.tb-grid .u, .tb-grid .s { font: 400 var(--t7)/1.4 var(--text); color: #bdb9c8; transition: color .3s; }
+.tb-grid .s { display: none; }
+.tb-grid li:hover .u, .tb-grid li:hover .s { color: var(--ink); }
+@container (max-width: 340px) { .tb-grid .u { display: none; } .tb-grid .s { display: block; } .tb-grid p { left: var(--s4); right: var(--s3); bottom: var(--s4); } }
 @media (max-width: 700px) {
   .tb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tb-grid li { aspect-ratio: 10 / 9; }

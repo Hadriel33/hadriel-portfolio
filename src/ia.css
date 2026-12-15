@@ -1,19 +1,19 @@
 /* Section #ia : cinq systèmes d'IA, dessinés en glyphes dans une fenêtre de jeu collée à l'écran, et leurs fiches.
    VOICE   ce qu'il a monté, dit simplement, chaque chiffre avec sa source
-   IDEA    la page est de papier ; en défilant, une fenêtre de jeu s'ouvre jusqu'aux bords et on entre dedans
-   COLOUR  nuit et traits gris de 1 px ; violet = IA, cyan = outil, citron = humain, magenta = signal
+   IDEA    la nuit continue : une fenêtre de jeu collée à l'écran, les fiches défilent à côté
+   COLOUR  nuit et traits gris de 1 px ; les couleurs des matières du voyage : vert du serpent = IA, bleu de lune =
+           outil, lime = humain, magenta = signal, ambre = attente
    TYPE    Anybody pour les titres de fiche, Ronzino pour le texte, Departure Mono 11 px pour l'interface
    LAYOUT  bureau : fenêtre collée à gauche, fiches à droite ; mobile : fenêtre collée en haut, fiches dessous */
-.ia { background: var(--paper); color: #15131a; padding-bottom: var(--s9); }
-.ia .sec-head { margin-bottom: var(--s8); }
-.ia .lead { color: #2c2833; }
+.ia { background: var(--night); color: var(--ink); padding-bottom: var(--s9); }
+.ia .sec-head { margin-bottom: var(--s5); }
+.ia .lead { color: #d9d5e0; }
 
-/* ---------- le monde : une bande de nuit qui s'ouvre jusqu'aux bords (--o, posé par ia.ts) ---------- */
-.ia-run { --o: 1; --fr: #4b4757; position: relative; margin: 0 calc(-1 * var(--gut)); padding: var(--s9) var(--gut) var(--s10);
+/* ---------- le monde : la fenêtre et les fiches, dans la nuit ---------- */
+.ia-run { --fr: #4b4757; position: relative; margin: 0 calc(-1 * var(--gut)); padding: var(--s7) var(--gut) var(--s10);
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: var(--s8); align-items: start;
-  background: var(--night); color: var(--ink); isolation: isolate;
-  clip-path: inset(0 calc((1 - var(--o)) * var(--gut)) round calc((1 - var(--o)) * 24px)); }
-/* une trame très fine qui donne de la matière au noir, sans couleur */
+  color: var(--ink); isolation: isolate; }
+/* un clair de lune très doux derrière la fenêtre, sans couleur */
 .ia-run::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
   background: radial-gradient(60% 50% at 30% 30%, #14111f 0%, transparent 70%), radial-gradient(40% 40% at 80% 75%, #100e18 0%, transparent 70%); }
 
@@ -40,7 +40,7 @@
 .ia-cv { width: 100%; height: 100%; display: block; }
 .ia-key { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); padding: var(--s3) var(--s4); border-top: 1px solid var(--fr); font: 400 11px/1 var(--mono); color: var(--dim); -webkit-font-smoothing: none; }
 .ia-key span::before { content: '■ '; }
-.k-ai::before { color: #a99cf0; } .k-tool::before { color: var(--cyan); } .k-human::before { color: var(--lime); } .k-hot::before { color: var(--hot); }
+.k-ai::before { color: #59c96b; } .k-tool::before { color: #9fb4ff; } .k-human::before { color: var(--lime); } .k-hot::before { color: var(--hot); }
 
 /* ---------- les fiches ---------- */
 .ia-steps { list-style: none; margin: 0; padding: 0; }
@@ -50,7 +50,7 @@
 .ia-step:last-child { min-height: 70svh; align-items: flex-end; padding-bottom: 22svh; }
 .ia-anchor { position: absolute; left: 0; top: calc(50% - 50svh); }
 .ia-card { position: relative; width: 100%; background: #0d0b14; border: 1px solid var(--fr); padding: 0 var(--s5) var(--s5);
-  opacity: .38; transform: translateX(16px); transition: opacity .6s var(--ease), transform .8s var(--ease), border-color .6s; }
+  opacity: .5; transform: translateX(16px); transition: opacity .6s var(--ease), transform .8s var(--ease), border-color .6s; }
 .ia-card.on { opacity: 1; transform: none; border-color: #b9b5c3; }
 .ia-proj { display: flex; justify-content: space-between; gap: var(--s3); margin: 0 calc(-1 * var(--s5)) var(--s5); padding: var(--s3) var(--s5); border-bottom: 1px solid var(--fr);
   font: 400 11px/1.4 var(--mono); color: var(--ink); -webkit-font-smoothing: none; }
@@ -65,10 +65,11 @@
 .ia-src { margin-top: var(--s4); font: 400 11px/1.5 var(--mono); color: var(--dim); -webkit-font-smoothing: none; }
 
 /* ---------- l'inventaire : les outils d'IA ---------- */
-.ia-inv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s4) var(--s6); align-items: center; padding-top: var(--s8); }
-.ia-inv-l { font: 400 11px/1 var(--mono); color: #4a4553; -webkit-font-smoothing: none; }
+.ia-inv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s4) var(--s6); align-items: center; padding-top: var(--s7); border-top: 1px solid var(--line); }
+.ia-inv-l { font: 400 11px/1 var(--mono); color: var(--dim); -webkit-font-smoothing: none; }
+.ia-inv-l::before { content: '■'; margin-right: var(--s2); color: #59c96b; }
 .ia-inv ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
-.ia-inv li { font: 400 11px/1 var(--mono); padding: var(--s2) var(--s3); border: 1px solid #15131a; background: #f6efdf; -webkit-font-smoothing: none; }
+.ia-inv li { font: 400 11px/1 var(--mono); padding: var(--s2) var(--s3); border: 1px solid #3a3746; background: #0d0b14; color: var(--ink); -webkit-font-smoothing: none; }
 
 @media (max-width: 900px) {
   .ia-run { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: var(--s5); padding-bottom: var(--s8); }
@@ -88,6 +89,5 @@
   .ia-inv { grid-template-columns: minmax(0, 1fr); padding-top: var(--s7); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ia-run { clip-path: none; }
   .ia-card { transform: none; transition: opacity .3s; }
 }
