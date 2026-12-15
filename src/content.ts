@@ -332,7 +332,7 @@ export const AI_SYSTEMS: { id: string; k: string; proj: string; p: string; fig: 
 // avec le projet où chacun a servi. `use` sur bureau, `short` (24 caractères au plus) quand la tuile est étroite.
 export const TOOLS: { name: string; use: string; short: string }[] = [
   { name: 'Claude Code', use: 'j’y code Padel Snipe, Écho et ce site', short: 'Snipe, Écho, ce site' },
-  { name: 'Supabase', use: 'la base de Padel Snipe et d’Écho', short: 'base de Snipe et d’Écho' },
+  { name: 'Supabase', use: 'les comptes et réservations de Padel Snipe, les clients d’Écho', short: 'comptes de Snipe et d’Écho' },
   { name: 'Next.js', use: 'Padel Snipe, Écho et Post-it campus', short: 'Snipe, Écho, Post-it' },
   { name: 'Vercel', use: 'Écho et Post-it campus, en ligne', short: 'Écho et Post-it en ligne' },
   { name: 'three.js', use: 'le monde en glyphes de ce site', short: 'ce site, en glyphes' },
