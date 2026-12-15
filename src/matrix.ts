@@ -1,6 +1,6 @@
 // Cartes de la matrice et entrée dans un projet.
 //
-// Une carte est un objet : une face (la scène en glyphes du projet, src/scenes.ts, puis un titre et une ligne),
+// Une carte est un objet : une face (le diorama du projet en glyphes, src/dioramas.ts, puis un titre et une ligne),
 // une tranche faite de fines couches empilées en profondeur (on la voit quand la carte tourne), une ombre au sol et
 // un reflet. La lumière reste neutre : aucun halo de couleur autour de la carte.
 //
@@ -10,7 +10,8 @@
 // Le tout est dessiné sur un seul canvas posé au-dessus de la page, le temps de la transition.
 // ?slow=N dans l'adresse ralentit les transitions N fois (pour les vérifier image par image).
 import { proj } from './project'
-import { mountScenes, sceneLight, zoomSource, drawZoom, type ZoomSrc } from './scenes'
+import { mountScenes, sceneLight, zoomSource, drawZoom } from './scenes'
+import { mountDioramas, type Hall, type Zoom } from './dioramas'
 import { esc } from './charts'
 import './matrix.css'
 
@@ -21,9 +22,12 @@ const ss = (t: number) => { t = clamp(t); return t * t * (3 - 2 * t) }
 const SLAB = 9 // couches de la tranche
 
 // ---------- les cartes ----------
-// Une carte sobre, comme les cartes tramées de seanaiux et d'Eliza Ognyanova : la scène en glyphes du projet occupe
-// presque toute la face, puis le titre et une ligne (le fait le plus fort, `line` dans content.ts). Rien d'autre :
-// ce que c'est, les chiffres et les compétences sont dans la page du projet. Toute la carte est un bouton.
+// Une carte sobre, comme les cartes tramées de seanaiux et d'Eliza Ognyanova : la scène du projet occupe presque toute
+// la face, puis le titre et une ligne (le fait le plus fort, `line` dans content.ts). Rien d'autre : ce que c'est,
+// les chiffres et les compétences sont dans la page du projet. Toute la carte est un bouton.
+// La scène est un diorama en volume rendu par le moteur de glyphes (src/dioramas.ts) ; sans WebGL 2, ou si un
+// diorama ne se construit pas, la carte garde sa scène en glyphes 2D (src/scenes.ts).
+let hall: Hall | null = null
 export function buildCards(root: HTMLElement, order: string[]) {
   root.innerHTML = order.map((id, i) => {
     const p = proj(id)
@@ -43,7 +47,8 @@ export function buildCards(root: HTMLElement, order: string[]) {
   </div>`
   }).join('')
   root.querySelectorAll<HTMLElement>('.slab i').forEach((el, j) => el.style.setProperty('--z', String((j % SLAB) + 1)))
-  mountScenes(root)
+  hall = mountDioramas(root, (win) => mountScenes(win))
+  if (!hall) mountScenes(root)
   const slots = [...root.querySelectorAll<HTMLElement>('.slot')]
   const cards = [...root.querySelectorAll<HTMLButtonElement>('.card')]
   // sur la carte du centre : au pointeur (souris), elle s'incline, les plans de la scène glissent, et une lumière
@@ -61,12 +66,13 @@ export function buildCards(root: HTMLElement, order: string[]) {
       s.style.setProperty('--py', (y - 0.5).toFixed(3))
       const a = art.getBoundingClientRect()
       sceneLight(art, (e.clientX - a.left) / a.width, (e.clientY - a.top) / a.height)
+      hall?.pointer(art, (e.clientX - a.left) / a.width, (e.clientY - a.top) / a.height)
     })
-    c.addEventListener('pointerleave', () => { rest(); if (!c.matches(':focus-visible')) sceneLight(art, null) })
+    c.addEventListener('pointerleave', () => { rest(); hall?.pointer(art, null); if (!c.matches(':focus-visible')) sceneLight(art, null) })
     c.addEventListener('focus', () => { if (c.matches(':focus-visible')) sceneLight(art, 0.5, 0.5) })
     c.addEventListener('blur', () => sceneLight(art, null))
   })
-  return { slots, cards }
+  return { slots, cards, hall }
 }
 
 // ---------- la transition ----------
@@ -86,9 +92,16 @@ function fit() {
 const show = () => { fit(); ov.classList.add('on'); ov.style.opacity = '1' }
 const hide = () => { ov.classList.remove('on'); g.clearRect(0, 0, W, H) }
 
-type Geo = { z: ZoomSrc; card: DOMRect; win: DOMRect; rad: number; wrad: number; K: number; body: string; dark: string }
+type Geo = { z: Zoom; card: DOMRect; win: DOMRect; rad: number; wrad: number; K: number; body: string; dark: string }
+// la scène à grossir : le diorama figé, ou la scène 2D
+function zoomOf(art: HTMLElement | null): Zoom | null {
+  const d = art && hall ? hall.zoom(art) : null
+  if (d) return d
+  const z = zoomSource(art)
+  return z && { c: z.c, fx: z.fx, fy: z.fy, draw: (g, k, tx, ty, vw, vh) => drawZoom(g, z, k, tx, ty, vw, vh) }
+}
 function geoOf(slot: HTMLElement): Geo | null {
-  const z = zoomSource(slot.querySelector<HTMLElement>('.pc-art'))
+  const z = zoomOf(slot.querySelector<HTMLElement>('.pc-art'))
   if (!z) return null
   const cardEl = slot.querySelector('.card')!, card = cardEl.getBoundingClientRect()
   const winEl = slot.querySelector('.pc-win')!, win = winEl.getBoundingClientRect()
@@ -119,7 +132,7 @@ function paint(G: Geo, e: number) {
   g.save()
   g.beginPath(); g.roundRect(wx, wy, ww, wh, G.wrad * k); g.clip()
   g.fillStyle = G.dark; g.fillRect(wx, wy, ww, wh)
-  drawZoom(g, z, k, tx, ty, W, H)
+  z.draw(g, k, tx, ty, W, H)
   g.restore()
   // le filet du panneau, qui s'efface en approchant
   if (!covered && e < 0.5) { g.strokeStyle = `rgba(160,156,172,${(0.6 * (1 - e * 2)).toFixed(3)})`; g.lineWidth = 1; g.beginPath(); g.roundRect(cx0 + 0.5, cy0 + 0.5, cw - 1, ch - 1, G.rad * k); g.stroke() }

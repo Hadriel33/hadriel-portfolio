@@ -86,7 +86,7 @@ $('#stage').addEventListener('pointerdown', (e) => {
 // ---------- matrice de projets ----------
 const mxStage = $('#mx-stage')
 // les cartes (src/matrix.ts) : une face avec l'affiche en glyphes du projet, une tranche, une ombre, un reflet
-const { slots, cards } = buildCards(mxStage, ORDER)
+const { slots, cards, hall } = buildCards(mxStage, ORDER)
 const mxQ = $('#mx-q')
 let cardW = 400, cardH = 480, spacing = 440
 function measure() {
@@ -155,6 +155,8 @@ function frame() {
     })
     centerI = nearest
   }
+  // les dioramas des cartes (src/dioramas.ts) : seule la carte du centre tourne, tant que la salle est montrée
+  hall?.update(mk > 0.001 && !openId && !diveBusy(), Math.abs(u - nearest) < 0.35 ? nearest : -1)
   // Zéro : un perchoir sans texte autour (voir mascot.ts)
   mascot.setDock(dockFor(W, H, narrow, leave, mk, nearest))
   mascot.setTint(openId ? proj(openId).accent : matrixOn ? P.accent : null)

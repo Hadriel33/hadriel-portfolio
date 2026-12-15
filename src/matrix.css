@@ -1,5 +1,5 @@
 /* ---------- matrice de projets : des cartes-objets en 3D (src/matrix.ts) ----------
-   La face est sobre : la scène en glyphes du projet (src/scenes.ts) sur presque toute la hauteur, un titre, une
+   La face est sobre : le diorama du projet (src/dioramas.ts, repli : src/scenes.ts) sur presque toute la hauteur, un titre, une
    ligne. Corps sombre, filet de 1 px, coins marqués. La couleur vit dans la scène ; le panneau reste neutre. Une tranche en couches fines, une ombre au sol, un reflet.
    Pas de preserve-3d sur .mx-stage : les cartes ne se coupent jamais entre elles, l'ordre suit le z-index. */
 .mx-stage { --w: clamp(296px, 27vw, 400px); --r: 3px;
@@ -39,6 +39,8 @@
 .pc-win::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05), inset 0 -28px 32px -20px rgba(5, 4, 8, .9); }
 .pc-art { position: absolute; inset: 0; }
+/* le diorama (src/dioramas.ts) : l'image fixe, et par-dessus, sur la carte du centre, le canvas du moteur */
+.dio { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .lyr { position: absolute; left: -5%; top: -5%; width: 110%; height: 110%; display: block; max-width: none;
   transform: translate3d(calc(var(--ty) * var(--d) * 22px + var(--px) * var(--d) * -16px), calc(var(--py) * var(--d) * -10px), 0); transition: transform .6s var(--ease); }
 .slot.center .c3d:hover .lyr { transition: transform .15s linear; }

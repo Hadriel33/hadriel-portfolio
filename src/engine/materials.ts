@@ -39,6 +39,23 @@ export const MATS: Mat[] = [
   { name: 'blason', ramp: ' .:oO0@@', color: '#ffcf5c', emit: 0.9, bright: 1.15, dither: 0.6 },
   { name: 'toile', ramp: ' .:;=+x%', color: '#4b4a58', grain: 0.45, dither: 1.3 },
   { name: 'ombre', ramp: '  ..::;;', color: '#0b0a10', grain: 0.2 },
+  // matières des dioramas de la salle des projets (src/dioramas.ts) ; « peint » et « émail » sont blancs : la
+  // couleur de l'objet vient de ses sommets (une coque, un post-it, une barre de graphique)
+  { name: 'peint', ramp: ' .:-=+o0', color: '#ffffff', shine: 0.25, grain: 0.2, dither: 0.8 },
+  { name: 'émail', ramp: ' .:oO0@@', color: '#ffffff', emit: 1.15, bright: 1.1, dither: 0.5, grain: 0.05 },
+  { name: 'gazon', ramp: ' .,:;=+#', color: '#3b6fe0', grain: 0.7, grainScale: 14, dither: 1.5, bright: 0.62 },
+  { name: 'craie', ramp: ' .:-=+#@', color: '#f2efe8', grain: 0.1, bright: 1.15, dither: 0.5 },
+  { name: 'verre', ramp: ' .,-:/|#', color: '#9fdcf2', shine: 0.95, grain: 0.05, bright: 0.3, dither: 0.6 },
+  { name: 'écran', ramp: ' .:-=+#@', color: '#ffffff', emit: 0.55, bright: 1.0, dither: 0.6, grain: 0.05 },
+  { name: 'liège', ramp: ' .,,::;o', color: '#b9874f', grain: 0.9, grainScale: 22, dither: 1.7, bright: 0.42 },
+  { name: 'laque', ramp: ' .:;=%&8', color: '#c2612a', shine: 0.45, grain: 0.15, bright: 1.0 },
+  { name: 'velours', ramp: ' .:(x%&@', color: '#ffffff', shine: 0.1, grain: 0.35, grainScale: 12, dither: 1.2 },
+  { name: 'plastique', ramp: ' .:-=o0@', color: '#ffffff', shine: 0.55, grain: 0.08, bright: 1.05 },
+  { name: 'lampe', ramp: ' .:oO0@@', color: '#ffd28a', emit: 1.3, bright: 1.1, dither: 0.5 },
+  { name: 'balle', ramp: ' .oO0@@@', color: '#d9ef3a', emit: 0.45, shine: 0.35, bright: 1.2, grain: 0.1 },
+  // le décor autour de l'objet reste en retrait : socle et murs, blancs (teintés par les sommets) et sourds
+  { name: 'socle', ramp: ' ..,:;=+', color: '#ffffff', grain: 0.6, grainScale: 7, patch: 0.3, dither: 1.5, bright: 0.3 },
+  { name: 'mur', ramp: ' ..,::;=', color: '#ffffff', grain: 0.35, grainScale: 6, dither: 1.4, bright: 0.32 },
 ]
 export const MAT = Object.fromEntries(MATS.map((m, i) => [m.name, i])) as Record<string, number>
 
