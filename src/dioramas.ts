@@ -29,7 +29,7 @@ import { makeRock } from './engine/props'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const TAU = Math.PI * 2
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
-const BG = '#050408' // le fond de la fenêtre de la carte (--pw dans matrix.css)
+const BG = '#0d0e17' // le fond de la fenêtre de la carte (--pw dans matrix.css)
 
 // ---------- outils de construction ----------
 type Light = { p: THREE.Vector3; col: string; r: number; k: number; local?: boolean }

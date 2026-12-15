@@ -354,7 +354,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
       scene.add(emb)
     })
     // salle : dalles, colonnes à base et chapiteau, braseros entre les colonnes, mur du fond percé d'une arche
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 40, 52, 80).rotateX(-Math.PI / 2), lit('pierre', { grain: 0.6, grainScale: 1.2, patch: 0.6 }))
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 40, 52, 80).rotateX(-Math.PI / 2), lit('dalle', { grain: 0.6, grainScale: 1.2, patch: 0.6 }))
     floor.position.set(gx, 0.02, HALL_Z)
     scene.add(floor)
     const colMat = lit('pierre', { grain: 0.8, grainScale: 4, patch: 0.3 })

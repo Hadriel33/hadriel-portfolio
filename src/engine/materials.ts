@@ -56,6 +56,8 @@ export const MATS: Mat[] = [
   // le décor autour de l'objet reste en retrait : socle et murs, blancs (teintés par les sommets) et sourds
   { name: 'socle', ramp: ' ..,:;=+', color: '#ffffff', grain: 0.6, grainScale: 7, patch: 0.3, dither: 1.5, bright: 0.3 },
   { name: 'mur', ramp: ' ..,::;=', color: '#ffffff', grain: 0.35, grainScale: 6, dither: 1.4, bright: 0.32 },
+  // le sol de la salle des projets : discret, il ne doit pas concurrencer les cartes
+  { name: 'dalle', ramp: '   ..::;', edge: '    ', color: '#6b6d7a', grain: 0.5, patch: 0.5, dither: 1.2, bright: 0.26 },
 ]
 export const MAT = Object.fromEntries(MATS.map((m, i) => [m.name, i])) as Record<string, number>
 

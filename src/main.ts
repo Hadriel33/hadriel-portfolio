@@ -149,7 +149,7 @@ function frame() {
       s.style.transform = `translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg)`
       s.style.opacity = op.toFixed(3)
       s.style.visibility = op <= 0.01 ? 'hidden' : ''
-      s.style.setProperty('--dim', clamp(ad * 0.55, 0, 0.62).toFixed(3))
+      s.style.setProperty('--dim', clamp(ad * 0.3, 0, 0.42).toFixed(3))
       s.style.setProperty('--ty', (ry / 42).toFixed(3))
       s.style.zIndex = String(10 - Math.round(ad * 2))
       const isC = ad < 0.35

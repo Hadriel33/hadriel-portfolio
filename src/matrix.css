@@ -3,7 +3,7 @@
    ligne. Corps sombre, filet de 1 px, coins marqués. La couleur vit dans la scène ; le panneau reste neutre. Une tranche en couches fines, une ombre au sol, un reflet.
    Pas de preserve-3d sur .mx-stage : les cartes ne se coupent jamais entre elles, l'ordre suit le z-index. */
 .mx-stage { --w: clamp(296px, 27vw, 400px); --r: 3px;
-  --pb: rgba(12, 11, 17, .94); --pw: #050408; --pl: #2e2b38; --pl2: #474354; --pc: #b4b0c0; --pt: #8d8a99;
+  --pb: #13121a; --pw: #0d0e17; --pl: #3a3747; --pl2: #6a6680; --pc: #b4b0c0; --pt: #8d8a99;
   position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 46%; pointer-events: none; }
 .slot { --px: 0; --py: 0; --ty: 0; position: absolute; left: 50%; top: 53%; width: 0; height: 0; transform-style: preserve-3d; will-change: transform, opacity; }
 .c3d { --rx: 0deg; --ry: 0deg; position: absolute; left: calc(var(--w) / -2); top: 0; width: var(--w); aspect-ratio: 5 / 7; transform-style: preserve-3d;
@@ -22,7 +22,9 @@
   background: var(--pb); color: var(--ink); border-radius: var(--r); overflow: hidden;
   box-shadow: inset 0 0 0 1px var(--pl);
   -webkit-box-reflect: below 16px linear-gradient(to bottom, transparent 88%, rgba(255, 255, 255, .07)); transition: box-shadow .5s var(--ease); }
-.slot.center .card { box-shadow: inset 0 0 0 1px var(--pl2); }
+.slot.center .card { box-shadow: inset 0 0 0 1px var(--pl2), 0 30px 70px -20px #000, 0 0 70px -12px rgba(169, 188, 255, .2); }
+/* les cartes de côté restent lisibles : on les voile moins, on les détache par leur filet */
+.slot:not(.center) .card { box-shadow: inset 0 0 0 1px var(--pl), 0 24px 50px -24px #000; }
 /* les coins : huit traits de 8 px sur le filet */
 .card .pc-cm { position: absolute; inset: 0; z-index: 3; pointer-events: none; --c: var(--pt);
   background:
@@ -53,7 +55,7 @@
 
 /* la carte du centre se soulève un peu au survol et au focus */
 .slot.center .c3d:hover, .slot.center .c3d:has(.card:focus-visible) { transform: translateY(-50%) translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)); }
-.slot.center .card:hover, .slot.center .card:focus-visible { box-shadow: inset 0 0 0 1px #5c5869; }
+.slot.center .card:hover, .slot.center .card:focus-visible { box-shadow: inset 0 0 0 1px #8a86a0, 0 30px 70px -20px #000, 0 0 80px -10px rgba(169, 188, 255, .28); }
 .slot.center .card:hover .pc-cm, .slot.center .card:focus-visible .pc-cm { --c: var(--paper); }
 
 .card .veil { position: absolute; inset: 0; z-index: 5; background: var(--night); opacity: var(--dim, 0); pointer-events: none; }
@@ -78,3 +80,7 @@
   .pc-ttl { font-size: 26px; }
   .pc-line { font-size: 14px; line-height: 1.35; }
 }
+
+/* la salle : un voile de nuit derrière la rangée de cartes, le décor reste en retrait */
+.a-matrix::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 75% 42% at 50% 55%, rgba(5, 4, 9, .82), rgba(5, 4, 9, .5) 60%, rgba(5, 4, 9, 0) 90%); }
