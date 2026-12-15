@@ -1,0 +1,547 @@
+// Le voyage (v6) : le monde de l'accueil, rendu par le moteur de glyphes (src/engine/).
+// Un voyageur traverse le marais de nuit, le long d'un sentier éclairé de torches. À chaque stèle, une compétence
+// devient une pièce de son équipement : la lanterne (Data), les bottes (UX/UI), la lame (Tech), la cape (Marketing),
+// le serpent (IA). Il marche au rythme du scroll : on arrête de défiler, il s'arrête ; on remonte, il fait demi-tour.
+// Au bout, la porte de pierre, puis la salle des projets (les cartes sont dans le DOM, voir matrix.ts).
+// Même interface que l'ancien monde (set, layout, pause, pulse) : main.ts n'a presque rien à changer.
+import * as THREE from 'three'
+import './journey.css'
+import { GlyphRenderer } from './engine/renderer'
+import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
+import { makeGround, makeRock, makeTorch, Grass, Sparks, rng, fbm } from './engine/props'
+import { Hero, lantern, blade, snakeCoil, bootMesh, type Piece } from './engine/hero'
+
+export type WorldState = {
+  open: number // 0..1 l'accueil se met en place
+  leave: number // 0..1 on quitte l'accueil (la caméra passe derrière le voyageur)
+  dive: number // 0..1 le voyage, de la lisière à la salle
+  u: number // carte au centre de la salle (continu)
+  dash: number // 0..1 la caméra entre dans une carte (clic)
+  tint: string
+  tintK: number
+}
+export type WorldAPI = {
+  set: (s: Partial<WorldState>) => void
+  layout: (spacingPx: number, floorPx: number, rowPx: number) => void
+  pause: (b: boolean) => void
+  pulse: (x: number, y: number) => void
+}
+
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+const sss = (t: number) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10) }
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
+
+// ---------- le plan ----------
+/** Le sentier : abscisse du milieu du chemin pour une profondeur z. */
+export const pathX = (z: number) => 2.0 * Math.sin(z * 0.07) + 1.1 * Math.sin(z * 0.023 + 1)
+const START_Z = 3
+const GATE_Z = -96
+const HALL_Z = -112
+
+type Station = { piece: Piece; skill: string; name: string; line: string; z: number; side: number }
+// Une ligne par étape : un fait réel, déjà sourcé dans le site (content.ts, dossiers.ts).
+const STATIONS: Station[] = [
+  { piece: 'lanterne', skill: 'Data', name: 'la lanterne', line: '64 388 conversations du Compagnon IA analysées, chez Rhinov.', z: -13, side: 1 },
+  { piece: 'bottes', skill: 'UX/UI', name: 'les bottes', line: 'Refonte de Rhinov : 127 tickets de recette suivis page par page, 115 validés.', z: -30, side: -1 },
+  { piece: 'lame', skill: 'Tech', name: 'la lame', line: 'Padel Snipe : 2 992 commits et environ 10 100 cas de test, seul.', z: -47, side: 1 },
+  { piece: 'cape', skill: 'Marketing', name: 'la cape', line: 'Blog de Rhinov migré : 2 109 anciennes adresses testées une à une.', z: -64, side: -1 },
+  { piece: 'serpent', skill: 'IA', name: 'le serpent', line: 'Écho : 93 % de cas réussis sur un jeu de test séparé (28 sur 30).', z: -81, side: 1 },
+]
+
+// Le voyage en « temps de scroll » (dive 0..1) : marche, halte à chaque stèle, marche, ... puis la porte.
+const WALK = 0.105, HOLD = 0.062
+function heroZAt(d: number) {
+  let t = d, z = START_Z - 1
+  for (let i = 0; i < STATIONS.length; i++) {
+    const target = STATIONS[i].z + 1.4
+    if (t < WALK) return mix(z, target, sss(t / WALK))
+    t -= WALK; z = target
+    if (t < HOLD) return z
+    t -= HOLD
+  }
+  const rest = 1 - STATIONS.length * (WALK + HOLD)
+  return mix(z, GATE_Z + 3.5, sss(t / rest))
+}
+
+// ---------- décor ----------
+function stele(seed: number) {
+  const g = new THREE.BoxGeometry(0.75, 1.9, 0.32, 6, 12, 3)
+  const p = g.attributes.position as THREE.BufferAttribute
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const k = 1 - (y + 0.95) * 0.12 // s'affine vers le haut
+    const r = 1 + fbm(x * 3 + seed, y * 3, z * 3, 3) * 0.08
+    p.setXYZ(i, x * k * r, y + (y > 0.9 ? Math.abs(x) * -0.25 : 0), z * k * r)
+  }
+  g.translate(0, 0.95, 0)
+  g.computeVertexNormals()
+  return new THREE.Mesh(g, lit('pierre', { grain: 0.8, grainScale: 6 }))
+}
+function willow(seed: number, h: number, trunk: THREE.Object3D[], fronds: { x: number; y: number; z: number; h: number; tint: THREE.Color }[]) {
+  const R = rng(seed)
+  const grp = new THREE.Group()
+  const pts: THREE.Vector3[] = []
+  for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(V(Math.sin(t * 2.3 + seed) * 0.5 * t, t * h, Math.cos(t * 1.9 + seed) * 0.35 * t)) }
+  const curve = new THREE.CatmullRomCurve3(pts)
+  const tube = new THREE.TubeGeometry(curve, 28, 1, 10, false)
+  const tp = tube.attributes.position as THREE.BufferAttribute
+  for (let i = 0; i < tp.count; i++) {
+    const v = V().fromBufferAttribute(tp, i)
+    const t = clamp(v.y / h)
+    const c = curve.getPoint(t)
+    const rad = 0.38 * (1 - t * 0.65) * (1 + fbm(v.x * 2.5, v.y * 2.5, v.z * 2.5, 3) * 0.3) + (t < 0.08 ? (0.08 - t) * 3 : 0)
+    const d = v.clone().sub(c); d.y = 0; d.normalize().multiplyScalar(rad)
+    tp.setXYZ(i, c.x + d.x, v.y, c.z + d.z)
+  }
+  tube.computeVertexNormals()
+  const tr = new THREE.Mesh(tube, lit('bois', { grain: 0.7, grainScale: 5 }))
+  grp.add(tr); trunk.push(tr)
+  // houppier : quelques masses sombres, et surtout des milliers de rameaux qui pendent (couche fine)
+  const top = curve.getPoint(1)
+  for (let i = 0; i < 5; i++) {
+    const a = R() * Math.PI * 2, rr = 0.4 + R() * 1.2
+    const blob = makeRock(0.9 + R() * 0.7, seed * 10 + i, 'feuillage')
+    blob.scale.set(1.3, 0.55, 1.3)
+    blob.position.set(top.x + Math.cos(a) * rr, top.y - 0.1 + R() * 0.5, top.z + Math.sin(a) * rr)
+    grp.add(blob)
+  }
+  grp.userData.fronds = () => {
+    const out: typeof fronds = []
+    for (let i = 0; i < 900; i++) {
+      const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 2.6
+      const x = top.x + Math.cos(a) * rr, z = top.z + Math.sin(a) * rr
+      const y = top.y + 0.2 - rr * 0.35 + R() * 0.3
+      const k = 0.55 + R() * 0.45
+      out.push({ x, y, z, h: -(1.4 + R() * 2.4) * (1 - rr / 4), tint: new THREE.Color(0.28 * k, 0.46 * k, 0.3 * k) })
+    }
+    return out
+  }
+  return grp
+}
+
+// ---------- la pièce qui attend sur sa stèle ----------
+function replica(p: Piece): THREE.Object3D {
+  const g = new THREE.Group()
+  if (p === 'lanterne') { const l = lantern(); l.scale.setScalar(2.2); g.add(l) }
+  else if (p === 'bottes') { const a = bootMesh(), b = bootMesh(); a.position.x = -0.12; b.position.x = 0.12; b.rotation.y = 0.3; g.add(a, b); g.scale.setScalar(1.8); g.position.y -= 0.3 }
+  else if (p === 'lame') { const b = blade(); b.rotation.z = Math.PI; b.position.y = 0.35; g.add(b); g.scale.setScalar(1.3) }
+  else if (p === 'cape') {
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.0, 8, 10), lit('cape', { side: THREE.DoubleSide, grain: 0.5, grainScale: 14 }))
+    const pp = cloth.geometry.attributes.position as THREE.BufferAttribute
+    for (let i = 0; i < pp.count; i++) pp.setZ(i, Math.sin(pp.getX(i) * 9) * 0.05 + Math.sin(pp.getY(i) * 5) * 0.04)
+    cloth.geometry.computeVertexNormals()
+    const emb = new THREE.Mesh(new THREE.CircleGeometry(0.11, 24), lit('or', { side: THREE.DoubleSide }))
+    emb.position.set(0, 0.05, 0.07)
+    g.add(cloth, emb)
+  } else { const sn = snakeCoil(); sn.scale.setScalar(2.6); g.add(sn) }
+  return g
+}
+
+// ---------- étiquettes des étapes (DOM, posées sur la stèle à l'écran) ----------
+function labelEl(s: Station) {
+  const el = document.createElement('div')
+  el.className = 'st-label'
+  el.setAttribute('aria-hidden', 'true')
+  el.innerHTML = `<span class="st-skill">${s.skill}</span><span class="st-piece">${s.name}</span><span class="st-line">${s.line}</span>`
+  return el
+}
+
+export function initWorld(host: HTMLElement): WorldAPI {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const narrow = () => innerWidth < 760
+  const lite = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4
+  const canvas = document.createElement('canvas')
+  canvas.className = 'journey-canvas'
+  host.appendChild(canvas)
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 260)
+  const gr = new GlyphRenderer(canvas, scene, camera, { cell: lite ? 10 : 12, ss: lite ? 1 : 2, bloom: 0.75 })
+  LIGHTS.uFog.value.set(16, 62)
+  LIGHTS.uFar.value = 200
+  LIGHTS.uMoonCol.value.setRGB(0.2, 0.25, 0.4) // la lune dessine les formes ; la lumière vient des flammes
+  LIGHTS.uAmb.value.setRGB(0.018, 0.02, 0.03)
+
+  // --- sol, sentier, eau ---
+  const ground = makeGround(110, 170, lite ? 140 : 220, 0.5)
+  ground.mesh.position.z = -55
+  // le sol est décalé de -55 en z : on aplanit le chemin et on creuse les mares en modifiant ses sommets
+  {
+    const p = ground.mesh.geometry.attributes.position as THREE.BufferAttribute
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i) - 55
+      const dx = Math.abs(x - pathX(z))
+      let y = p.getY(i) * clamp((dx - 1.2) / 3, 0.15, 1) // le sentier est presque plat
+      const pond = fbm(x * 0.08 + 7, 0, z * 0.08, 3)
+      if (dx > 5 && pond > 0.12) y -= (pond - 0.12) * 4 // des mares sur les côtés
+      p.setY(i, y)
+    }
+    ground.mesh.geometry.computeVertexNormals()
+  }
+  scene.add(ground.mesh)
+  const H = (x: number, z: number) => {
+    const dx = Math.abs(x - pathX(z))
+    let y = ground.height(x, z + 55) * clamp((dx - 1.2) / 3, 0.15, 1)
+    const pond = fbm(x * 0.08 + 7, 0, z * 0.08, 3)
+    if (dx > 5 && pond > 0.12) y -= (pond - 0.12) * 4
+    return y
+  }
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(110, 170, 1, 1).rotateX(-Math.PI / 2), lit('eau', { grain: 0.3, grainScale: 1.5 }))
+  water.position.set(0, -0.32, -55)
+  scene.add(water)
+  // le sentier : un ruban de terre battue qui suit la courbe
+  {
+    const n = 220, w = 1.5
+    const pos: number[] = [], idx: number[] = []
+    for (let i = 0; i <= n; i++) {
+      const z = START_Z + 6 - (i / n) * (START_Z + 6 - HALL_Z + 4)
+      const x = pathX(z)
+      for (const s of [-1, 1]) {
+        const ww = w * (1 + fbm(z * 0.3, s, 0, 2) * 0.25)
+        pos.push(x + s * ww, H(x + s * ww, z) + 0.03, z)
+      }
+      if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    scene.add(new THREE.Mesh(g, lit('terre', { grain: 0.7, grainScale: 3 })))
+  }
+
+  // --- rochers, saules, roseaux ---
+  const R = rng(21)
+  for (let i = 0; i < 46; i++) {
+    const z = START_Z - R() * (START_Z - GATE_Z + 4), side = R() < 0.5 ? -1 : 1
+    const x = pathX(z) + side * (2.6 + R() * 12)
+    const rk = makeRock(0.3 + R() * 1.1, i + 3)
+    rk.position.set(x, H(x, z) - 0.15, z)
+    rk.rotation.y = R() * 6
+    scene.add(rk)
+  }
+  const frondPts: { x: number; y: number; z: number; h: number; tint: THREE.Color }[] = []
+  const trunks: THREE.Object3D[] = []
+  for (let i = 0; i < 14; i++) {
+    const z = START_Z - 4 - i * 7.2 - R() * 3, side = i % 2 ? -1 : 1
+    const x = pathX(z) + side * (5 + R() * 6)
+    const t = willow(i + 1, 4.5 + R() * 2, trunks, frondPts)
+    t.position.set(x, H(x, z) - 0.2, z)
+    scene.add(t)
+    t.updateMatrixWorld(true)
+    for (const f of t.userData.fronds()) { const w = V(f.x, f.y, f.z).applyMatrix4(t.matrixWorld); frondPts.push({ ...f, x: w.x, y: w.y, z: w.z }) }
+  }
+  let fi = 0
+  const fronds = new Grass(frondPts.length, () => frondPts[fi++] ?? null, 9)
+  fronds.mat.uniforms.uWind.value = 0.25
+  gr.overlay.add(fronds.mesh)
+  const grass = new Grass(lite ? 22000 : 52000, (r) => {
+    const z = START_Z + 8 - r() * (START_Z + 8 - GATE_Z + 2)
+    const x = pathX(z) + (r() - 0.5) * 34
+    const dx = Math.abs(x - pathX(z))
+    if (dx < 1.25 && r() < 0.9) return null // le sentier reste dégagé
+    const y = H(x, z)
+    if (y < -0.3) return null // pas d'herbe sous l'eau
+    const reed = y < -0.05 || dx > 9
+    const k = 0.5 + r() * 0.5
+    return reed
+      ? { x, y, z, h: 0.5 + r() * 0.8, tint: new THREE.Color(0.36 * k, 0.4 * k, 0.24 * k) }
+      : { x, y, z, h: 0.12 + r() * 0.3, tint: new THREE.Color(0.24 * k, 0.42 * k, 0.28 * k) }
+  })
+  gr.overlay.add(grass.mesh)
+
+  // --- torches le long du sentier ---
+  const torches: { flame: THREE.Mesh; p: THREE.Vector3 }[] = []
+  for (let z = START_Z - 5, k = 0; z > GATE_Z + 2; z -= 8.5, k++) {
+    const side = k % 2 ? -1 : 1
+    const x = pathX(z) + side * 1.9
+    const t = makeTorch()
+    t.group.position.set(x, H(x, z), z)
+    scene.add(t.group)
+    t.group.updateMatrixWorld(true)
+    torches.push({ flame: t.flame, p: t.flame.getWorldPosition(V()).add(V(0, 0.15, 0)) })
+  }
+
+  // --- le feu de camp du départ : il éclaire le voyageur à l'accueil ---
+  {
+    const fx = pathX(START_Z) + 1.0, fz = START_Z - 1.5
+    const fy = H(fx, fz)
+    const fire = new THREE.Group()
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2
+      const st = makeRock(0.16 + Math.random() * 0.05, 40 + i)
+      st.position.set(Math.cos(a) * 0.45, 0.04, Math.sin(a) * 0.45)
+      fire.add(st)
+    }
+    for (let i = 0; i < 3; i++) {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.7, 6), lit('bois'))
+      log.rotation.set(Math.PI / 2 - 0.35, (i / 3) * Math.PI * 2, 0)
+      log.position.y = 0.12
+      fire.add(log)
+    }
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.38, 8), lit('flamme', { emitBoost: 1.3 }))
+    flame.position.y = 0.3
+    fire.add(flame)
+    fire.position.set(fx, fy, fz)
+    scene.add(fire)
+    fire.updateMatrixWorld(true)
+    torches.unshift({ flame, p: V(fx, fy + 0.55, fz), camp: true } as any)
+  }
+
+  // --- stèles et pièces qui flottent au-dessus ---
+  const stationObjs = STATIONS.map((s, i) => {
+    const x = pathX(s.z) + s.side * 2.4
+    const st = stele(i)
+    st.position.set(x, H(x, s.z) - 0.05, s.z)
+    st.rotation.y = -s.side * 0.5
+    scene.add(st)
+    const el = labelEl(s)
+    host.appendChild(el)
+    // la pièce attend au-dessus de la stèle, elle tourne lentement dans sa propre lumière
+    const top = V(x, H(x, s.z) + 2.45, s.z)
+    const item = replica(s.piece)
+    item.position.copy(top)
+    scene.add(item)
+    return { s, stele: st, top, el, item, done: false }
+  })
+
+  // --- la porte de pierre et la salle ---
+  {
+    const gx = pathX(GATE_Z)
+    for (const s of [-1, 1]) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(1.1, 6.2, 1.1, 4, 16, 4), lit('pierre', { grain: 0.9, grainScale: 4, patch: 0.4 }))
+      pil.position.set(gx + s * 2.6, 3.1, GATE_Z)
+      scene.add(pil)
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(7, 1.0, 1.3, 16, 3, 3), lit('pierre', { grain: 0.9, grainScale: 4 }))
+    lintel.position.set(gx, 6.6, GATE_Z)
+    scene.add(lintel)
+    const emb = new THREE.Mesh(new THREE.CircleGeometry(0.45, 32), lit('or'))
+    emb.position.set(gx, 6.6, GATE_Z + 0.66)
+    scene.add(emb)
+    // salle : dalles et colonnes
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40, 40, 40).rotateX(-Math.PI / 2), lit('pierre', { grain: 0.5, grainScale: 1, patch: 0.5 }))
+    floor.position.set(gx, 0.02, HALL_Z)
+    scene.add(floor)
+    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 8, 12, 8), lit('pierre', { grain: 0.8, grainScale: 4 }))
+      c.position.set(gx + s * (7 + (i % 2) * 0.3), 4, HALL_Z + 10 - i * 5)
+      scene.add(c)
+    }
+  }
+  // --- ciel : la lune ---
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 16), lit('lune'))
+  moon.position.set(40, 48, -210)
+  scene.add(moon)
+
+  // --- le voyageur ---
+  let hero: Hero | null = null
+  Hero.load(new URL('./models/voyageur.glb', document.baseURI).href, 0).then((h) => {
+    hero = h
+    h.addTo(scene)
+    h.root.position.set(pathX(START_Z), H(pathX(START_Z), START_Z), START_Z)
+    h.root.rotation.y = Math.PI // il regarde le sentier (vers -z)
+  })
+
+  // --- particules : braises, lucioles, éclats des pièces ---
+  const sparks = new Sparks(lite ? 900 : 1800)
+  gr.overlay.add(sparks.points)
+  const FIRE = "^*'.`"
+  const fireC = [new THREE.Color(2.2, 0.9, 0.25), new THREE.Color(2.4, 1.5, 0.5), new THREE.Color(1.6, 0.45, 0.12)]
+  const PIECE_GLYPH: Record<Piece, string> = { lanterne: '*~^', bottes: '=-:', lame: '@%/', cape: '(%&', serpent: 'vVA' }
+  const PIECE_COL: Record<Piece, THREE.Color> = {
+    lanterne: new THREE.Color(1.5, 0.9, 0.3), bottes: new THREE.Color(1.0, 0.7, 0.45), lame: new THREE.Color(0.95, 1.15, 0.45),
+    cape: new THREE.Color(1.3, 0.3, 1.1), serpent: new THREE.Color(0.4, 1.2, 0.5),
+  }
+
+  // --- état ---
+  const S: WorldState = { open: 0, leave: 0, dive: 0, u: 0, dash: 0, tint: '#6f6c66', tintK: 0 }
+  let paused = false
+  let w = innerWidth, h = innerHeight
+  const resize = () => {
+    w = innerWidth; h = innerHeight
+    gr.p.cell = innerWidth < 760 ? 10 : 12
+    gr.setSize(w, h); gr.regrid()
+    sparks.px = h * gr.renderer.getPixelRatio() * 0.9
+  }
+  addEventListener('resize', resize)
+  resize()
+
+  const pointer = { x: 0, y: 0 }
+  addEventListener('pointermove', (e) => { pointer.x = (e.clientX / w) * 2 - 1; pointer.y = (e.clientY / h) * 2 - 1 }, { passive: true })
+
+  const clock = new THREE.Clock()
+  let t = 0, heroZ = START_Z, heroYaw = Math.PI, acc = 0
+  const cam = V(), look = V(), camS = V(), lookS = V()
+  let first = true
+  let viewShift = 0
+  const tmp = V(), proj = V()
+
+  function frame() {
+    requestAnimationFrame(frame)
+    if (paused || document.hidden) { clock.getDelta(); return }
+    const dt = Math.min(clock.getDelta(), 1 / 20)
+    t += dt
+    const open = sss(S.open), leave = sss(S.leave), d = clamp(S.dive)
+
+    // --- le voyageur suit le scroll, à son pas (il ne téléporte pas : il marche ou court pour rattraper) ---
+    const targetZ = heroZAt(d)
+    const gap = targetZ - heroZ
+    const maxV = reduced ? 40 : 4.2 + Math.abs(targetZ - heroZ) * 1.6 // il court pour rattraper un scroll rapide
+    const step = clamp(gap, -maxV * dt, maxV * dt)
+    heroZ += Math.abs(gap) < 0.002 ? gap : step
+    const speed = Math.abs(step) / Math.max(dt, 1e-4)
+    if (hero) {
+      const hx = pathX(heroZ)
+      hero.root.position.set(hx, H(hx, heroZ), heroZ)
+      // marche : la vitesse réelle règle l'animation ; à l'arrêt devant une stèle, il se tourne vers elle
+      const wk = reduced ? 0 : clamp(speed / 1.4)
+      hero.walk += (wk - hero.walk) * Math.min(1, dt * 6)
+      const dir = Math.sign(gap) || -1
+      const ahead = heroZ + dir * 0.5
+      let yaw = Math.atan2(pathX(ahead) - hx, ahead - heroZ)
+      const near = stationObjs.find((o) => Math.abs(heroZ - (o.s.z + 1.4)) < 0.6)
+      if (near && hero.walk < 0.25) yaw = Math.atan2(near.stele.position.x - hx, near.stele.position.z - heroZ)
+      if (d < 0.01) yaw = Math.PI // à l'accueil, il regarde le chemin
+      let dy = yaw - heroYaw
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy))
+      heroYaw += dy * Math.min(1, dt * 5)
+      hero.root.rotation.y = heroYaw
+      hero.speed = 1.3
+      // pièces : chaque stèle passée équipe sa pièce ; on remonte, elle repart
+      for (const o of stationObjs) {
+        const k = clamp((o.s.z + 1.6 - heroZ) / 0.8)
+        if (k > 0.5 && !o.done) {
+          o.done = true
+          if (!reduced) for (let i = 0; i < 45; i++) {
+            const a = Math.random() * Math.PI * 2, r = Math.random() * 0.5
+            const g = PIECE_GLYPH[o.s.piece]
+            const dst = hero.root.position.clone().add(V(0, 1.2, 0))
+            const src = o.top.clone().add(V(Math.cos(a) * r, (Math.random() - 0.5) * 0.4, Math.sin(a) * r))
+            const v = dst.sub(src).multiplyScalar(1 / (0.5 + Math.random() * 0.4))
+            sparks.emit(src.x, src.y, src.z, v.x, v.y, v.z, 0.55 + Math.random() * 0.3, g[Math.floor(Math.random() * g.length)], PIECE_COL[o.s.piece], 0.2 + Math.random() * 0.12)
+          }
+        } else if (k < 0.5 && o.done) o.done = false
+        hero.equip(o.s.piece, k)
+      }
+      hero.update(dt)
+      grass.mat.uniforms.uPush.value.copy(hero.root.position)
+    }
+
+    // --- caméra : elle tourne autour du voyageur, du portrait de face (accueil) à la vue de jeu (derrière, en hauteur) ---
+    const hp = hero ? hero.root.position : V(pathX(START_Z), 0, START_Z)
+    const nw = narrow()
+    const k = sss(clamp(open * 0.3 + leave * 0.7))
+    // angle autour du voyageur, mesuré depuis +z (derrière lui quand il regarde le sentier)
+    const az = mix(Math.PI - 0.42, 0.32, k)
+    const dist = mix(nw ? 6.4 : 5.2, nw ? 5.6 : 4.4, k)
+    const camH = mix(1.25, nw ? 3.0 : 2.3, k)
+    cam.set(hp.x + Math.sin(az) * dist, hp.y + camH, hp.z + Math.cos(az) * dist)
+    // derrière l'épaule : on regarde loin devant, le sentier s'enfonce vers la lune
+    look.set(hp.x - 0.3 * k, hp.y + mix(1.0, 1.25, k), hp.z - 5 * k)
+    // à l'accueil, le voyageur passe dans le tiers droit (le titre occupe la gauche)
+    viewShift = mix(nw ? 0 : -0.2, 0, k)
+    // la salle : la caméra se redresse face aux cartes, puis entre dans une carte au clic
+    const hall = sss((d - 0.9) / 0.1)
+    if (hall > 0) {
+      const gx = pathX(HALL_Z)
+      cam.lerp(V(gx, 2.6, HALL_Z + 9.5), hall)
+      look.lerp(V(gx, 2.2, HALL_Z - 6), hall)
+    }
+    cam.z -= sss(S.dash) * 8
+    cam.x += pointer.x * 0.25 * (1 - hall)
+    cam.y -= pointer.y * 0.15 * (1 - hall)
+    if (first) { camS.copy(cam); lookS.copy(look); first = false }
+    const ks = Math.min(1, dt * 4)
+    camS.lerp(cam, ks); lookS.lerp(look, ks)
+    camera.position.copy(camS)
+    camera.lookAt(lookS)
+    camera.fov = mix(30, 36, k) + sss(S.dash) * 24
+    if (Math.abs(viewShift) > 0.001) camera.setViewOffset(w, h, viewShift * w, 0, w, h)
+    else camera.clearViewOffset()
+    camera.updateProjectionMatrix()
+
+    // --- lumières : la lanterne (0), les torches les plus proches (1..6), la pièce qui attend (7) ---
+    const near = torches.map((o, i) => ({ i, d: o.p.distanceToSquared(camS) })).sort((a, b) => a.d - b.d).slice(0, 5)
+    near.forEach((n, j) => {
+      const o = torches[n.i]
+      const fl = reduced ? 0.9 : 0.85 + Math.sin(t * 11 + n.i * 3) * 0.08 + Math.sin(t * 23 + n.i) * 0.06
+      const camp = (o as any).camp
+      setPoint(1 + j, o.p, camp ? 7 : 5.5, '#ff9a3c', (camp ? 2.6 : 2.0) * fl)
+      o.flame.scale.set(1, fl * 1.1, 1)
+    })
+    for (const o of stationObjs) {
+      o.item.visible = !o.done
+      o.item.rotation.y = t * 0.6
+      o.item.position.y = o.top.y + Math.sin(t * 1.4 + o.s.z) * 0.08
+    }
+    // une lumière froide accompagne le voyageur (au-dessus, côté caméra) : il reste lisible dans la nuit
+    setPoint(6, V(hp.x + 0.8, hp.y + 2.6, hp.z + 1.6), 4.5, '#9fb4ff', 0.55)
+    // la prochaine pièce flotte au-dessus de sa stèle, dans sa lumière
+    const next = stationObjs.find((o) => !o.done)
+    if (next) {
+      const c = PIECE_COL[next.s.piece]
+      setPoint(7, next.top.clone().add(V(0, 0.9, 0.6)), 3.4, new THREE.Color(c.r / 2.4, c.g / 2.4, c.b / 2.4), 1.0 + Math.sin(t * 2) * 0.15)
+      if (!reduced && Math.random() < 0.25) {
+        const g = PIECE_GLYPH[next.s.piece], a = Math.random() * Math.PI * 2
+        sparks.emit(next.top.x + Math.cos(a) * 0.35, next.top.y - 0.25 + Math.random() * 0.5, next.top.z + Math.sin(a) * 0.35, 0, 0.25, 0, 1.2, g[Math.floor(Math.random() * g.length)], c, 0.16)
+      }
+    } else setPoint(7, V(0, -99, 0), 1, '#000', 0)
+
+    // --- braises, lucioles ---
+    acc += dt
+    while (acc > 1 / 60) {
+      acc -= 1 / 60
+      if (reduced) break
+      for (const n of near.slice(0, 4)) {
+        const p = torches[n.i].p
+        if (Math.random() < 0.7) sparks.emit(p.x + (Math.random() - 0.5) * 0.15, p.y, p.z + (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.25, 0.7 + Math.random() * 0.9, (Math.random() - 0.5) * 0.25, 0.5 + Math.random() * 0.8, FIRE[Math.floor(Math.random() * FIRE.length)], fireC[Math.floor(Math.random() * 3)], 0.15 + Math.random() * 0.1)
+      }
+      if (Math.random() < 0.35) {
+        const z = camS.z - 4 - Math.random() * 26, x = pathX(z) + (Math.random() - 0.5) * 22
+        sparks.emit(x, H(x, z) + 0.3 + Math.random() * 1.4, z, (Math.random() - 0.5) * 0.2, 0.04, (Math.random() - 0.5) * 0.2, 3 + Math.random() * 3, Math.random() < 0.5 ? '.' : '*', new THREE.Color(0.8, 1.35, 0.4), 0.13)
+      }
+    }
+    sparks.tick(dt)
+    grass.update(t)
+    fronds.update(t)
+
+    // --- étiquettes : visibles quand le voyageur est à la stèle ---
+    for (const o of stationObjs) {
+      const near = 1 - clamp((Math.abs(heroZ - (o.s.z + 1.4)) - 1.2) / 2.5)
+      const vis = near * (1 - hall)
+      o.el.style.opacity = vis.toFixed(3)
+      o.el.style.visibility = vis < 0.01 ? 'hidden' : ''
+      if (vis > 0.01) {
+        proj.copy(o.top).add(tmp.set(0, 0.6, 0)).project(camera)
+        // l'étiquette reste dans l'écran, sous le menu
+        const sx = clamp((proj.x * 0.5 + 0.5) * w, 24 + (o.s.side < 0 ? 300 : 0), w - 24 - (o.s.side > 0 ? 300 : 0))
+        const sy = clamp((-proj.y * 0.5 + 0.5) * h, 300, h - 40)
+        o.el.style.transform = `translate(${sx.toFixed(0)}px, ${sy.toFixed(0)}px) translate(${o.s.side > 0 ? '0' : '-100%'}, -100%)`
+        o.el.classList.toggle('left', o.s.side < 0)
+      }
+    }
+
+    gr.render()
+  }
+  frame()
+
+  return {
+    set: (s) => Object.assign(S, s),
+    layout: () => {},
+    pause: (b) => { paused = b },
+    pulse: (x, y) => {
+      if (reduced) return
+      // un clic dans le décor : une gerbe de glyphes jaillit du sol à cet endroit
+      const ray = new THREE.Raycaster()
+      ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), camera)
+      const hit = ray.intersectObject(ground.mesh)[0]
+      if (!hit) return
+      for (let i = 0; i < 40; i++) {
+        const a = Math.random() * Math.PI * 2, s = 0.6 + Math.random() * 1.6
+        sparks.emit(hit.point.x, hit.point.y + 0.05, hit.point.z, Math.cos(a) * s * 0.5, 1 + Math.random() * 2, Math.sin(a) * s * 0.5, 0.6 + Math.random() * 0.6, '.*o+'[Math.floor(Math.random() * 4)], new THREE.Color(0.9, 1.5, 0.5), 0.16)
+      }
+    },
+  }
+}
+// pour les tests et l'atelier
+export const JOURNEY = { STATIONS, heroZAt, MAX_PTS }

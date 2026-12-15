@@ -11,7 +11,7 @@ import '@fontsource/departure-mono/400.css'
 import { initIA } from './ia'
 import { initCurtains } from './curtain'
 import { DOSSIERS } from './dossiers'
-import { initWorld } from './world'
+import { initWorld } from './journey'
 import { initMascot, type Dock } from './mascot'
 import { initCursor } from './cursor'
 import { initToolbox } from './toolbox'
@@ -205,15 +205,8 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
       const top = x1 > hr ? nav.getBoundingClientRect().bottom + 4 : mxHead.getBoundingClientRect().bottom + 8
       return set('mx' + ci, x1, r.right - 8, r.top + 3, top, 'above', hr, W - 8)
     }
-    // plongée : en bas de l'écran, la requête est au centre
-    if (leave > 0.3) {
-      return set('dive', gut, W - gut, H - 10, 64, 'above')
-    }
-    // accueil : à droite du texte d'accroche (bureau) ; au-dessus de lui, à droite (mobile)
-    const f = heroFoot.getBoundingClientRect()
-    if (narrow) return set('hero', W * 0.48, W - 12, f.top - 10, heroRole.getBoundingClientRect().bottom + 8, 'above', 8, W - 8)
-    const top = heroSpec.getBoundingClientRect().bottom + 8
-    return set('hero', Math.max(f.right + 32, W * 0.45), W - gut, H - 10, top, 'above', Math.max(f.right + 16, W * 0.4), W - 8)
+    // accueil et voyage : le serpent est le compagnon du voyageur (dans le monde), le serpent du site se cache
+    return null
   }
   // sections : la marge haute (avant le surtitre) ou la marge basse (après le dernier bloc) de chaque section
   const navB = nav.getBoundingClientRect().bottom

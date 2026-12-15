@@ -181,6 +181,7 @@ export function initMascot(layer: HTMLElement) {
   let talkUntil = 0
 
   function say(t: string, ms = 2200) {
+    if (!dock) return // caché (pendant le voyage, il est le compagnon du voyageur) : il ne parle pas
     bub.textContent = t
     bub.classList.add('show')
     talkUntil = performance.now() + ms
@@ -854,6 +855,7 @@ export function initMascot(layer: HTMLElement) {
      *  bx1-bx2 la largeur libre pour la bulle (par défaut x1-x2 si 'side', l'écran si 'above'). */
     setDock: (d: Dock | null) => {
       dock = d
+      if (!d) bub.classList.remove('show')
       if (reduced) update()
       else if (d) wake()
     },

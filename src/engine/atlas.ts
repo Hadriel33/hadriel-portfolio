@@ -23,7 +23,7 @@ export function engineAtlas(cell = 48, weight = 1): THREE.CanvasTexture {
   g.fillStyle = '#fff'
   g.strokeStyle = '#fff'
   g.lineWidth = Math.max(0, (weight - 1) * cell * 0.04)
-  g.font = `400 ${Math.round(cell * 0.86)}px ${ENGINE_FONT}`
+  g.font = `400 ${Math.round(cell * 0.78)}px ${ENGINE_FONT}`
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   ;[...ENGINE_CHARS].forEach((ch, i) => {

@@ -146,9 +146,12 @@ void main() {
     light += C.rgb * C.a * pow(clamp(1.0 - d / P.w, 0.0, 1.0), 2.0) * 0.8;
   }
   vec4 mv = viewMatrix * vec4(p, 1.0);
+  // trop près de la caméra, un brin couvrirait l'écran : il s'efface
+  float nearK = smoothstep(1.2, 3.2, -(viewMatrix * vec4(base, 1.0)).z);
+  if (nearK <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vA = 0.0; return; }
   float f = smoothstep(uFog.x, uFog.y, -mv.z);
   vC = mix(aTint * light * (0.55 + 0.6 * t), uFogCol, f);
-  vA = (1.0 - f * 0.9);
+  vA = (1.0 - f * 0.9) * nearK;
   gl_Position = projectionMatrix * mv;
 }
 `
@@ -198,9 +201,9 @@ uniform vec3 uFogCol; uniform vec2 uFog;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = aSize * uPx / -mv.z;
+  gl_PointSize = min(aSize * uPx / -mv.z, 26.0); // près de la caméra, une braise ne couvre pas l'écran
   vG = aGlyph; vC = aCol;
-  vF = 1.0 - smoothstep(uFog.x, uFog.y, -mv.z);
+  vF = (1.0 - smoothstep(uFog.x, uFog.y, -mv.z)) * smoothstep(0.6, 2.2, -mv.z);
 }
 `
 const PART_F = /* glsl */ `

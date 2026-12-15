@@ -20,12 +20,12 @@ export type Mat = {
 
 export const MATS: Mat[] = [
   { name: 'vide', ramp: '        ', color: '#000000' },
-  { name: 'sol', ramp: ' .,:;oO8', color: '#3e6146', grain: 0.8, grainScale: 2.5, patch: 0.8, dither: 2.4, bright: 0.42 },
+  { name: 'sol', ramp: '  .,:;oO', color: '#3e6146', grain: 0.8, grainScale: 2.5, patch: 1.1, dither: 2.0, bright: 0.5 },
   { name: 'pierre', ramp: ' .:-=+#%', color: '#8a8c93', shine: 0.15, grain: 0.7, grainScale: 3, patch: 0.3, bright: 0.7 },
   { name: 'bois', ramp: ' .:;!|#8', color: '#7a5a3c', bright: 0.75 },
-  { name: 'eau', ramp: ' .-~~=~=', color: '#3d7f8c', shine: 0.8 },
-  { name: 'tissu', ramp: ' .,;(o%&', color: '#8b8576' },
-  { name: 'cuir', ramp: ' .:-=x&8', color: '#9a6a43', shine: 0.2 },
+  { name: 'eau', ramp: '  .-~~=~', color: '#2f6d7c', shine: 0.8, bright: 0.45, dither: 1.4 },
+  { name: 'tissu', ramp: ' .:(x%&@', color: '#6f7486', shine: 0.12, dither: 1.3 },
+  { name: 'cuir', ramp: ' .:-=x&8', color: '#8a5d3b', shine: 0.3, dither: 1.2 },
   { name: 'acier', ramp: ' .,:%@@@', color: '#d9dde3', shine: 0.9, bright: 1.25 },
   { name: 'braise', ramp: ' .*~^*#@', color: '#ffb347', emit: 1.4 },
   { name: 'cape', ramp: ' .,((%&8', color: '#d61fae', shine: 0.15, bright: 0.85 },
@@ -35,7 +35,8 @@ export const MATS: Mat[] = [
   { name: 'or', ramp: ' .o0O@@@', color: '#e2b649', shine: 0.7 },
   { name: 'flamme', ramp: ' *^^**##', color: '#ffcf6b', emit: 2.2 },
   { name: 'lune', ramp: ' .oO0@@@', color: '#f2efe8', emit: 1.6 },
-  { name: 'toile', ramp: ' .:;=+x%', color: '#5b5a66', grain: 0.45 },
+  { name: 'terre', ramp: ' .,-:=+#', color: '#7d6a55', grain: 0.7, patch: 0.4, dither: 1.6, bright: 0.55 },
+  { name: 'toile', ramp: ' .:;=+x%', color: '#4b4a58', grain: 0.45, dither: 1.3 },
   { name: 'ombre', ramp: '  ..::;;', color: '#0b0a10', grain: 0.2 },
 ]
 export const MAT = Object.fromEntries(MATS.map((m, i) => [m.name, i])) as Record<string, number>

@@ -80,8 +80,10 @@ float depthAt(ivec2 cell) {
 
 float glyph(float idx, vec2 f) {
   vec2 a = vec2(mod(idx, uAtlasGrid.x), floor(idx / uAtlasGrid.x));
-  vec2 uv = (a + vec2(f.x, 1.0 - f.y)) / uAtlasGrid;
-  return texture(uAtlas, uv, -0.5).r;
+  // marge dans la case de l'atlas : sinon le glyphe voisin déborde en fines lignes
+  vec2 q = vec2(f.x, 1.0 - f.y) * 0.86 + 0.07;
+  vec2 uv = (a + q) / uAtlasGrid;
+  return textureLod(uAtlas, uv, max(0.0, log2(48.0 / uCellPx.y) - 0.6)).r;
 }
 
 void main() {

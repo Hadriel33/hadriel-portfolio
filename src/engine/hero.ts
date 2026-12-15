@@ -21,12 +21,13 @@ function zoneOf(bone: string, y: number): Zone {
   if (/hand|thumb|f_/.test(bone)) return 'mains'
   if (/foot|toe/.test(bone)) return 'pieds'
   if (/shin/.test(bone)) return y < 0.3 ? 'pieds' : 'jambes'
-  if (/thigh/.test(bone)) return y > 0.78 ? 'tunique' : 'jambes'
+  if (/thigh/.test(bone)) return y > 0.6 ? 'tunique' : 'jambes'
   return 'tunique'
 }
 
-/** Enveloppe d'une zone : triangles de la zone, gonflés de `off` le long des normales, même squelette. */
-function shell(src: THREE.SkinnedMesh, zoneIdx: Uint8Array, zones: Zone[], off: number, mat: string, o: Parameters<typeof lit>[1] = {}) {
+/** Enveloppe d'une zone : triangles de la zone, gonflés le long des normales, lissés (le tissu efface l'anatomie),
+ * évasés vers le bas si `flare` > 0, avec le même squelette que le corps. */
+function shell(src: THREE.SkinnedMesh, zoneIdx: Uint8Array, zones: Zone[], off: number, mat: string, o: Parameters<typeof lit>[1] = {}, smooth = 0, flare = 0) {
   const g = src.geometry
   const pos = g.attributes.position as THREE.BufferAttribute, nor = g.attributes.normal as THREE.BufferAttribute
   const index = g.index!
@@ -36,18 +37,57 @@ function shell(src: THREE.SkinnedMesh, zoneIdx: Uint8Array, zones: Zone[], off: 
     const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2)
     if (want.has(zoneIdx[a]) && want.has(zoneIdx[b]) && want.has(zoneIdx[c])) keep.push(a, b, c)
   }
-  const ng = new THREE.BufferGeometry()
-  const p2 = new Float32Array(pos.count * 3)
-  for (let i = 0; i < pos.count; i++) {
-    p2[i * 3] = pos.getX(i) + nor.getX(i) * off
-    p2[i * 3 + 1] = pos.getY(i) + nor.getY(i) * off
-    p2[i * 3 + 2] = pos.getZ(i) + nor.getZ(i) * off
+  const n = pos.count
+  const p2 = new Float32Array(n * 3)
+  for (let i = 0; i < n; i++) {
+    const y = pos.getY(i)
+    // évasement : sous la taille, le tissu s'écarte du corps (horizontalement)
+    const fl = flare > 0 ? Math.max(0, 1.0 - y) * flare : 0
+    const nx = nor.getX(i), nz = nor.getZ(i), h = Math.hypot(nx, nz) || 1
+    p2[i * 3] = pos.getX(i) + nx * off + (nx / h) * fl
+    p2[i * 3 + 1] = y + nor.getY(i) * off
+    p2[i * 3 + 2] = pos.getZ(i) + nz * off + (nz / h) * fl
   }
+  if (smooth > 0) {
+    // sommets confondus (coutures d'UV) : un seul groupe, sinon le lissage ouvre les coutures
+    const key = new Map<string, number>(), grp = new Int32Array(n)
+    for (let i = 0; i < n; i++) {
+      const k = `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`
+      let id = key.get(k)
+      if (id === undefined) { id = key.size; key.set(k, id) }
+      grp[i] = id
+    }
+    const G = key.size
+    const nb: Set<number>[] = Array.from({ length: G }, () => new Set())
+    for (let t = 0; t < keep.length; t += 3) {
+      const a = grp[keep[t]], b = grp[keep[t + 1]], c = grp[keep[t + 2]]
+      nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b)
+    }
+    const gp = new Float32Array(G * 3), cnt = new Float32Array(G)
+    for (let i = 0; i < n; i++) { const q = grp[i]; gp[q * 3] += p2[i * 3]; gp[q * 3 + 1] += p2[i * 3 + 1]; gp[q * 3 + 2] += p2[i * 3 + 2]; cnt[q]++ }
+    for (let q = 0; q < G; q++) if (cnt[q]) { gp[q * 3] /= cnt[q]; gp[q * 3 + 1] /= cnt[q]; gp[q * 3 + 2] /= cnt[q] }
+    const tmp = new Float32Array(G * 3)
+    for (let it = 0; it < smooth; it++) {
+      for (let q = 0; q < G; q++) {
+        const s0 = nb[q]
+        if (!s0.size) { tmp[q * 3] = gp[q * 3]; tmp[q * 3 + 1] = gp[q * 3 + 1]; tmp[q * 3 + 2] = gp[q * 3 + 2]; continue }
+        let x = 0, y = 0, z = 0
+        for (const r of s0) { x += gp[r * 3]; y += gp[r * 3 + 1]; z += gp[r * 3 + 2] }
+        const k = 1 / s0.size
+        tmp[q * 3] = gp[q * 3] * 0.5 + x * k * 0.5
+        tmp[q * 3 + 1] = gp[q * 3 + 1] * 0.5 + y * k * 0.5
+        tmp[q * 3 + 2] = gp[q * 3 + 2] * 0.5 + z * k * 0.5
+      }
+      gp.set(tmp)
+    }
+    for (let i = 0; i < n; i++) { const q = grp[i]; p2[i * 3] = gp[q * 3]; p2[i * 3 + 1] = gp[q * 3 + 1]; p2[i * 3 + 2] = gp[q * 3 + 2] }
+  }
+  const ng = new THREE.BufferGeometry()
   ng.setAttribute('position', new THREE.BufferAttribute(p2, 3))
-  ng.setAttribute('normal', nor)
   ng.setAttribute('skinIndex', g.attributes.skinIndex)
   ng.setAttribute('skinWeight', g.attributes.skinWeight)
   ng.setIndex(keep)
+  ng.computeVertexNormals()
   const sm = new THREE.SkinnedMesh(ng, lit(mat, o))
   sm.bind(src.skeleton, src.bindMatrix)
   sm.frustumCulled = false
@@ -130,7 +170,7 @@ export class Cloth {
 }
 
 // ---------- pièces rigides ----------
-function lantern() {
+export function lantern() {
   const g = new THREE.Group()
   const glow = mesh(new THREE.SphereGeometry(0.05, 12, 10), 'braise', { emitBoost: 2.4 })
   const top = mesh(new THREE.ConeGeometry(0.085, 0.07, 6), 'acier')
@@ -149,7 +189,7 @@ function lantern() {
   g.userData.glow = glow
   return g
 }
-function blade() {
+export function blade() {
   const g = new THREE.Group()
   const shape = new THREE.Shape()
   shape.moveTo(-0.028, 0); shape.lineTo(0.028, 0); shape.lineTo(0.024, 0.66); shape.lineTo(0, 0.78); shape.lineTo(-0.024, 0.66); shape.closePath()
@@ -174,6 +214,51 @@ function hoodGeo() {
     p.setXYZ(i, x, y, z)
   }
   g.computeVertexNormals()
+  return g
+}
+
+export function snakeCoil() {
+  const pts: THREE.Vector3[] = []
+  for (let i = 0; i <= 48; i++) {
+    const t = i / 48, a = t * Math.PI * 5.2
+    pts.push(V(Math.cos(a) * 0.075, 0.06 - t * 0.26, Math.sin(a) * 0.075))
+  }
+  pts.push(V(0.09, -0.24, 0.1), V(0.12, -0.28, 0.18))
+  const curve = new THREE.CatmullRomCurve3(pts.reverse())
+  const g = new THREE.TubeGeometry(curve, 160, 0.022, 8, false)
+  const p = g.attributes.position as THREE.BufferAttribute
+  const rad = 9
+  for (let i = 0; i <= 160; i++) {
+    const t = i / 160, c = curve.getPoint(t)
+    const k = t > 0.75 ? 0.25 + (1 - t) * 3 : Math.min(1, 0.7 + t * 2) // tête marquée, queue fine
+    for (let j = 0; j < rad; j++) {
+      const idx = i * rad + j
+      if (idx >= p.count) continue
+      const v = V(p.getX(idx), p.getY(idx), p.getZ(idx)).sub(c).multiplyScalar(k)
+      p.setXYZ(idx, c.x + v.x, c.y + v.y, c.z + v.z)
+    }
+  }
+  g.computeVertexNormals()
+  const grp = new THREE.Group()
+  grp.add(mesh(g, 'écailles', { grain: 0.5, grainScale: 60 }))
+  const head = mesh(new THREE.SphereGeometry(0.034, 12, 8), 'écailles')
+  head.scale.set(0.85, 0.55, 1.35)
+  const h0 = curve.getPoint(0), h1 = curve.getPoint(0.02)
+  head.position.copy(h0)
+  head.lookAt(h0.clone().add(h0.clone().sub(h1)))
+  grp.add(head)
+  grp.userData.head = head
+  return grp
+}
+
+
+/** Une botte seule (pour la stèle). */
+export function bootMesh() {
+  const g = new THREE.Group()
+  const shaft = mesh(new THREE.LatheGeometry([[0.001, 0], [0.07, 0], [0.065, 0.12], [0.06, 0.26], [0.075, 0.33], [0.001, 0.33]].map(([r, y]) => new THREE.Vector2(r, y)), 14), 'cuir')
+  const toe = mesh(new THREE.BoxGeometry(0.1, 0.07, 0.2), 'cuir')
+  toe.position.set(0, 0.035, 0.07)
+  g.add(shaft, toe)
   return g
 }
 
@@ -230,8 +315,8 @@ export class Hero {
     const add = (m: THREE.SkinnedMesh) => { parent.add(m); return m }
     add(shell(body, zone, ['tete'], 0, 'ombre'))
     add(shell(body, zone, ['mains'], 0.002, 'peau', { grain: 0.25 }))
-    add(shell(body, zone, ['tunique'], 0.018, 'tissu', { grain: 0.55, grainScale: 16 }))
-    add(shell(body, zone, ['jambes'], 0.01, 'toile', { grain: 0.45, grainScale: 18 }))
+    add(shell(body, zone, ['tunique'], 0.03, 'tissu', { grain: 0.6, grainScale: 14 }, 6, 0.22))
+    add(shell(body, zone, ['jambes'], 0.018, 'toile', { grain: 0.5, grainScale: 16 }, 4))
     const feet = add(shell(body, zone, ['pieds'], 0.006, 'toile'))
     const boots = add(shell(body, zone, ['pieds'], 0.024, 'cuir', { grain: 0.4, grainScale: 20 }))
     boots.userData.hideWhenOn = feet
@@ -266,7 +351,7 @@ export class Hero {
     this.cloth.mesh.add(this.emblem)
 
     // serpent enroulé sur le bras droit
-    const snake = this.snake()
+    const snake = snakeCoil()
     const ua = this.bones['upper_armR']
     snake.position.copy(ua.getWorldPosition(V())).add(V(-0.02, -0.06, 0))
     scene.add(snake)
@@ -291,40 +376,6 @@ export class Hero {
       if (c) { const a = this.mixer.clipAction(c); a.setEffectiveWeight(0); this.actions[n] = a }
     }
     for (const p of PIECES) this.equip(p, 0)
-  }
-
-  private snake() {
-    const pts: THREE.Vector3[] = []
-    for (let i = 0; i <= 48; i++) {
-      const t = i / 48, a = t * Math.PI * 5.2
-      pts.push(V(Math.cos(a) * 0.075, 0.06 - t * 0.26, Math.sin(a) * 0.075))
-    }
-    pts.push(V(0.09, -0.24, 0.1), V(0.12, -0.28, 0.18))
-    const curve = new THREE.CatmullRomCurve3(pts.reverse())
-    const g = new THREE.TubeGeometry(curve, 160, 0.022, 8, false)
-    const p = g.attributes.position as THREE.BufferAttribute
-    const rad = 9
-    for (let i = 0; i <= 160; i++) {
-      const t = i / 160, c = curve.getPoint(t)
-      const k = t > 0.75 ? 0.25 + (1 - t) * 3 : Math.min(1, 0.7 + t * 2) // tête marquée, queue fine
-      for (let j = 0; j < rad; j++) {
-        const idx = i * rad + j
-        if (idx >= p.count) continue
-        const v = V(p.getX(idx), p.getY(idx), p.getZ(idx)).sub(c).multiplyScalar(k)
-        p.setXYZ(idx, c.x + v.x, c.y + v.y, c.z + v.z)
-      }
-    }
-    g.computeVertexNormals()
-    const grp = new THREE.Group()
-    grp.add(mesh(g, 'écailles', { grain: 0.5, grainScale: 60 }))
-    const head = mesh(new THREE.SphereGeometry(0.034, 12, 8), 'écailles')
-    head.scale.set(0.85, 0.55, 1.35)
-    const h0 = curve.getPoint(0), h1 = curve.getPoint(0.02)
-    head.position.copy(h0)
-    head.lookAt(h0.clone().add(h0.clone().sub(h1)))
-    grp.add(head)
-    grp.userData.head = head
-    return grp
   }
 
   /** Règle une pièce : k = 0 absente, k = 1 portée. */
@@ -366,7 +417,7 @@ export class Hero {
     const L = this.pieces.lanterne[0]
     ;(L.userData.glow as THREE.Object3D).getWorldPosition(this.lanternLight)
     const flick = 0.9 + Math.sin(this.t * 13) * 0.05 + Math.sin(this.t * 7.3) * 0.05
-    setPoint(this.lightIndex, this.lanternLight, 4.5, '#ffb35c', 1.4 * this.level.lanterne * flick)
+    setPoint(this.lightIndex, this.lanternLight, 5, '#ffb35c', 1.8 * this.level.lanterne * flick)
 
     // cape : épinglée d'une épaule à l'autre, par-dessus la nuque
     if (this.level.cape > 0.01) {
@@ -389,7 +440,7 @@ export class Hero {
         { c: hips.clone().add(V(0, -0.35, 0)), r: 0.2 },
         { c: hips.clone().add(V(0, -0.7, 0)), r: 0.17 },
       ]
-      const wd = wind.clone().addScaledVector(back, this.speed * w * 9)
+      const wd = wind.clone().addScaledVector(back, this.speed * w * 3)
       this.cloth.step(Math.min(dt, 1 / 30) || 1 / 60, pin, wd, body, this.t)
       // l'emblème est cousu au milieu du dos
       const W = this.cloth.W, k = 4 * W + (W >> 1)
