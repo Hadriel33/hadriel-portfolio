@@ -688,13 +688,16 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       o.el.style.opacity = vis.toFixed(3)
       o.el.style.visibility = vis < 0.01 ? 'hidden' : ''
       if (vis > 0.01) {
-        // à côté de la stèle, du côté opposé au sentier, à hauteur d'homme : loin de la pièce qui brille
-        proj.copy(o.stele.position).add(tmp.set(o.s.side * 1.1, 1.5, 0)).project(camera)
-        // l'étiquette reste dans l'écran, sous le menu
-        const sx = clamp((proj.x * 0.5 + 0.5) * w, 24 + (o.s.side < 0 ? 300 : 0), w - 24 - (o.s.side > 0 ? 300 : 0))
-        const sy = clamp((-proj.y * 0.5 + 0.5) * h, 180, h - 120)
-        o.el.style.transform = `translate(${sx.toFixed(0)}px, ${sy.toFixed(0)}px) translate(${o.s.side > 0 ? '0' : '-100%'}, -50%)`
-        o.el.classList.toggle('left', o.s.side < 0)
+        // une place fixe à l'écran, du côté opposé au voyageur, dans le haut du cadre : jamais sur la stèle ni sur lui
+        proj.copy(hp).add(tmp.set(0, 1.2, 0)).project(camera)
+        const heroLeft = proj.x < 0
+        const nwL = w < 760
+        const sx = nwL ? w / 2 : heroLeft ? w - Math.max(48, w * 0.06) : Math.max(48, w * 0.06)
+        const sy = nwL ? h * 0.2 : h * 0.3
+        const side = nwL ? 0 : heroLeft ? -1 : 1
+        o.el.style.transform = `translate(${sx.toFixed(0)}px, ${sy.toFixed(0)}px) translate(${side > 0 ? '0' : side < 0 ? '-100%' : '-50%'}, -50%)`
+        o.el.classList.toggle('mid', side === 0)
+        o.el.classList.toggle('left', side < 0)
       }
     }
 
