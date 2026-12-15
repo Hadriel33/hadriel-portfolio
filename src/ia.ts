@@ -10,7 +10,7 @@
 // de l'écran ; rien n'est alloué par image (grilles construites une fois, glyphes et couleurs pris dans des tables).
 // Mouvement réduit : ni brouillage ni animation, le schéma s'affiche entier.
 import { AI_SYSTEMS } from './content'
-import { esc } from './charts'
+import { esc, srcHTML } from './charts'
 import './ia.css'
 
 type Opts = { reduced: boolean; typo: (n: Node) => void }
@@ -156,20 +156,22 @@ function valider() {
   return S.done(11)
 }
 
-/** Écho : onze versions sur le même jeu de test ; la régression de la v12 en magenta, la dernière en vert. */
+/** Écho : onze versions sur le même jeu de test ; la régression de la v12 en magenta, la version examinée en vert.
+ *  L'axe ne part pas de zéro : il est coupé (≈) sous 60 %, et chaque barre porte la même coupure. */
 const PASSES = [93, 93, 90, 77, 90, 97, 93, 93, 93, 93, 93]
 function mesurer() {
   const S = new Sheet()
   S.T = 6.6; S.still = 0
-  // une rangée = 5 points ; la ligne de base (50 %) sous la rangée 9
+  // une rangée = 5 points de 55 à 100 % ; la rangée 9, juste au-dessus de la ligne de base, porte la coupure de l'axe
   S.text(0, 0, '100 %', DIM); S.text(1, 2, '90 %', DIM); S.text(1, 4, '80 %', DIM); S.text(1, 6, '70 %', DIM); S.text(1, 8, '60 %', DIM)
+  S.text(2, 10, '0 %', DIM)
   S.path([6, 0, 6, 10, 43, 10])
-  S.text(37, 0, '93 %', AI)
-  S.text(16, 3, '77 %', HOT)
+  S.text(5, 9, '≈≈≈', INK)
   S.text(8, 11, 'v3.1', DIM); S.text(17, 11, 'v12', HOT); S.text(38, 11, 'v19', DIM)
   S.text(8, 13, 'même jeu de test, onze versions', DIM)
   S.done(23)
-  // les barres poussent avec l'assemblage ; au survol, l'examen passe d'une version à l'autre
+  // les barres poussent avec l'assemblage ; au survol, l'examen passe d'une version à l'autre. Le score écrit est
+  // toujours celui de la barre allumée (la dernière au repos) ; la v12 garde le sien, en magenta.
   S.tick = (t, a, pen, live) => {
     const cur = live ? Math.floor((t / S.T) * 11) % 11 : 10
     PASSES.forEach((v, i) => {
@@ -178,9 +180,9 @@ function mesurer() {
       const full = Math.floor(h), half = h - full >= 0.5
       const c = v < 85 ? HOT : i === cur ? AI : BOX
       const al = i === cur || c === HOT ? 1 : 0.42
-      for (let r = 0; r < full; r++) pen.put(x, 9 - r, '██', c, al)
+      for (let r = 0; r < full; r++) pen.put(x, 9 - r, r === 0 ? '≈≈' : '██', c, r === 0 ? al * 0.75 : al)
       if (half) pen.put(x, 9 - full, '▄▄', c, al)
-      if (live && i === cur && v >= 85 && i < 10 && a > 0.9) pen.put(x, 8 - full - (half ? 1 : 0), String(v), AI)
+      if (a > 0.9 && (i === cur || c === HOT)) pen.put(x, half ? 8 - full : 9 - full, String(v), c)
     })
   }
   return S
@@ -461,7 +463,7 @@ export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
     <div class="ia-head"><h3 id="ia-h-${s.id}">${esc(s.k)}</h3><p class="ia-proj">${esc(s.proj)}</p></div>
     <p class="ia-txt">${esc(s.p)}</p>
     <p class="ia-num"><b>${esc(s.fig)}</b><span>${esc(s.figL)}</span></p>
-    <p class="ia-src">Source : ${esc(s.src)}</p>
+    <p class="ia-src">Source : ${srcHTML(s.src)}</p>
   </li>`).join('')
   typo(grid)
 

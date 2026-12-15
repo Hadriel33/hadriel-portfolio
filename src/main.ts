@@ -13,7 +13,7 @@ import { DOSSIERS } from './dossiers'
 import { initWorld, JOURNEY } from './journey'
 import { initMascot, type Dock } from './mascot'
 import { initCursor } from './cursor'
-import { ORDER, proj, projectHTML, accOf, NIGHT } from './project'
+import { ORDER, proj, projectHTML, accOf, NIGHT, wireGallery } from './project'
 import { buildCards, diveIn, diveOut, fadeThrough, diveBusy } from './matrix'
 import { mountScenes } from './scenes'
 import { esc } from './charts'
@@ -422,7 +422,7 @@ function wirePage(id: string) {
   })
   // apparitions et graphiques qui se dessinent à l'entrée dans l'écran
   const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { root: pj, threshold: 0.2 })
-  $$('.pj-sec, .db-panel, .pj-next', pj).forEach((s) => io.observe(s))
+  $$('.pj-sec, .pj-sec-h, .db-panel, .pj-next', pj).forEach((s) => io.observe(s))
   $$('.pj-sec-h h2', pj).forEach((h) => h.classList.add('tt'))
   // galerie : plein écran au clic
   const lb = $('.lb', pj), lbImg = $<HTMLImageElement>('img', lb), lbP = $('p', lb)
@@ -439,6 +439,7 @@ function wirePage(id: string) {
   $('.lb-x', lb).addEventListener('click', closeLb)
   lb.addEventListener('click', (e) => { if (e.target === lb) closeLb() })
   pj.dataset.lb = '1'
+  wireGallery(pj)
 }
 
 // ---------- routage : #projet/<id> ----------

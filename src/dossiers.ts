@@ -12,7 +12,8 @@ export type Chart =
   | { type: 'list'; title: string; items: { k: string; v: string }[]; src: string; note?: string }
   | { type: 'funnel'; title: string; steps: { k: string; v: string }[]; src: string; note?: string }
   | { type: 'flow'; title: string; nodes: { id: string; label: string; sub: string; col: number; row: number }[]; links: [string, string][]; src: string; note?: string }
-  | { type: 'rule'; title: string; zones: { upTo: number; label: string; tone: 'go' | 'mid' | 'stop' }[]; unit: string; src: string; note?: string }
+  // compact : une seule ligne (un seuil sans valeur mesurée n'a pas besoin d'un grand panneau)
+  | { type: 'rule'; title: string; zones: { upTo: number; label: string; tone: 'go' | 'mid' | 'stop' }[]; unit: string; src: string; note?: string; compact?: boolean }
 
 export type Tab = { id: string; label: string; intro: string; charts: Chart[] }
 
@@ -29,22 +30,22 @@ export type Dossier = {
   stack?: string[] // idem pour les outils
 }
 
-const GSC = 'Google Search Console, 28 jours glissants, relevés du 03/06 et du 02/11/2026 (repo padel-snipe, docs/seo/SEO_STRATEGY.md)'
-const BRAVE = 'Relevé hebdomadaire automatique, Brave Search sur 12 puis 18 requêtes commerciales (repo padel-snipe, AI_MENTIONS_LOG.md)'
-const LH = 'Lighthouse 12, padelsnipe.com/fr, mesuré le 08/12/2026'
-const GH = 'API GitHub et comptage dans le code, 08/12/2026'
-const ECHO = 'Table des chiffres d’Écho, repo ia-week-biped, docs/CHIFFRES.md (03/12/2026)'
-const VV_CODE = 'Comptage des fichiers .java du dépôt simscraft (src/), 09/12/2026'
-const NX = 'Dépôt Nexta : data/sources.json, data/skills.json, data/roadmap.json (livré le 21/05/2026)'
-const OAE_J = 'Prototype de jauge, dépôt lp-oae, jaugedons.html (tableau des paliers)'
-const OAE_L = 'Landing de campagne, dépôt lp-oae, index.html'
-const SMASH_DOC = 'Journal du jeu, repo padel-snipe, docs/padel-pixel/README.md (« Où on en est », 26/09 au 19/10/2026)'
-const RH_RECETTE = 'Récap de recette de la refonte, feuille de suivi d’Hadriel (04/06/2026)'
-const RH_KPI = 'Grille « KPIs rebranding », fichier d’Hadriel (04/06/2026)'
-const RH_BLOG = 'E-mail d’Hadriel à l’équipe, « Nouveau blog : 2 décisions à prendre » (25/11/2026)'
-const RH_NOEL = 'Plan de marquage V2 du diagnostic déco de Noël, deck d’Hadriel (nov. 2026), validé par le partenaire le 23/11/2026'
-const RH_COACH = 'Coach Cadeaux, tableau des retours de recette du partenaire trié par Hadriel (03/11/2026)'
-const RH_EVOL = 'Deck « Évolutions IA 05/26, cahier des charges » (17/06/2026)'
+const GSC = 'Google Search Console, 28 jours glissants, relevés du 3 juin et du 2 nov. 2026, notés dans la stratégie SEO de Padel Snipe'
+const BRAVE = 'Journal des mentions par les IA, relevé chaque semaine dans Brave Search sur 12 puis 18 recherches commerciales, de mai à déc. 2026'
+const LH = 'Lighthouse 12 sur padelsnipe.com/fr, mesuré le 8 déc. 2026'
+const GH = 'Historique GitHub de Padel Snipe et comptage dans le code, 8 déc. 2026'
+const ECHO = 'Bilan chiffré d’Écho (tests, score, coûts), 3 déc. 2026'
+const VV_CODE = 'Comptage du code Java de Village Vivant, 9 déc. 2026'
+const NX = 'Livrables de Nexta : inventaire des sources, liste des Skills et feuille de route, rendus le 21 mai 2026'
+const OAE_J = 'Prototype de la jauge de dons, grille des paliers'
+const OAE_L = 'Page de la campagne de dons d’Orchestre à l’École'
+const SMASH_DOC = 'Journal de développement du jeu, « Où on en est », du 26 sept. au 19 oct. 2026'
+const RH_RECETTE = 'Récap de recette de la refonte, suivi tenu par Hadriel, 4 juin 2026'
+const RH_KPI = 'Grille « KPIs rebranding » écrite par Hadriel, 4 juin 2026'
+const RH_BLOG = 'E-mail d’Hadriel à l’équipe, « Nouveau blog : 2 décisions à prendre », 25 nov. 2026'
+const RH_NOEL = 'Plan de marquage V2 du diagnostic déco de Noël, deck d’Hadriel (nov. 2026), validé par le partenaire le 23 nov. 2026'
+const RH_COACH = 'Coach Cadeaux, retours de recette du partenaire triés par Hadriel, 3 nov. 2026'
+const RH_EVOL = 'Deck « Évolutions IA 05/26, cahier des charges », 17 juin 2026'
 
 const brave = [
   ['2026-05-07', 0, 12], ['2026-05-11', 0, 12], ['2026-05-18', 0, 12], ['2026-05-25', 1, 12], ['2026-06-01', 4, 12], ['2026-06-08', 4, 12],
@@ -84,8 +85,8 @@ export const DOSSIERS: Record<string, Dossier> = {
       {
         id: 'produit', label: 'Produit', intro: 'Un seul geste pour le joueur : choisir son créneau une fois. Le bot surveille l’ouverture des réservations sur la plateforme du club et prend le terrain à la seconde où il s’ouvre.',
         charts: [
-          { type: 'funnel', title: 'Le parcours, côté joueur', steps: [{ k: 'Tu choisis', v: 'ton club, ton jour, ton heure, une seule fois' }, { k: 'On réserve', v: 'à la seconde où le créneau s’ouvre' }, { k: 'Tu joues', v: 'la confirmation arrive sur ton téléphone' }], src: 'padelsnipe.com, section « Comment ça marche », capture du 08/12/2026' },
-          { type: 'bars', title: 'Clubs actifs de l’atlas, par plateforme', unit: 'clubs', items: [{ label: 'Playtomic · 26 pays', v: 6814 }, { label: 'Anybuddy · 2 pays', v: 766 }, { label: 'Playbypoint · 39 pays', v: 347 }], src: 'padelsnipe.com, section des plateformes, capture du 08/12/2026', note: 'Soit 7 927 clubs cartographiés, le total affiché en tête du site.' },
+          { type: 'funnel', title: 'Le parcours, côté joueur', steps: [{ k: 'Tu choisis', v: 'ton club, ton jour, ton heure, une seule fois' }, { k: 'On réserve', v: 'à la seconde où le créneau s’ouvre' }, { k: 'Tu joues', v: 'la confirmation arrive sur ton téléphone' }], src: 'padelsnipe.com, section « Comment ça marche », capture du 8 déc. 2026' },
+          { type: 'bars', title: 'Clubs actifs de l’atlas, par plateforme', unit: 'clubs', items: [{ label: 'Playtomic · 26 pays', v: 6814 }, { label: 'Anybuddy · 2 pays', v: 766 }, { label: 'Playbypoint · 39 pays', v: 347 }], src: 'padelsnipe.com, section des plateformes, capture du 8 déc. 2026', note: 'Soit 7 927 clubs cartographiés, le total affiché en tête du site.' },
         ],
       },
       {
@@ -93,9 +94,9 @@ export const DOSSIERS: Record<string, Dossier> = {
         charts: [
           { type: 'pair', title: 'Impressions Google, 28 jours', unit: '', a: { label: 'juin 2026', v: 604, shown: '604' }, b: { label: 'nov. 2026', v: 6898, shown: '6 898' }, src: GSC },
           { type: 'pair', title: 'Position moyenne', unit: '', a: { label: 'juin', v: 36.9, shown: '36,9' }, b: { label: 'nov.', v: 24.9, shown: '24,9' }, src: GSC, lowerIsBetter: true },
-          { type: 'pair', title: 'Domaines qui font un lien', unit: '', a: { label: 'juil.', v: 17, shown: '17' }, b: { label: 'nov.', v: 33, shown: '33' }, src: 'SEObserver, 01/07 et 03/11/2026', note: 'dont un lien du Corriere della Sera (27/10)' },
-          { type: 'bars', title: 'Articles publiés par langue', unit: 'articles', items: [{ label: 'Anglais', v: 30 }, { label: 'Français', v: 26 }, { label: 'Espagnol', v: 17 }, { label: 'Italien', v: 8 }], src: 'Comptage des fichiers MDX du blog, repo padel-snipe, 08/12/2026', note: '81 articles ; site en 5 langues (allemand compris)' },
-          { type: 'list', title: 'Requêtes où le site est en tête', items: [{ k: '« padel snipe »', v: 'position 1,2 · 86 % de clics' }, { k: '« playtomic bot »', v: 'position 1,6' }, { k: '« padelsnipe »', v: 'position 1,9' }, { k: 'article « padel court booking bot »', v: '875 impressions · 60 clics' }], src: 'Search Console, 28 jours au 02/11/2026 (GSC_SNAPSHOT.md)' },
+          { type: 'pair', title: 'Domaines qui font un lien', unit: '', a: { label: 'juil.', v: 17, shown: '17' }, b: { label: 'nov.', v: 33, shown: '33' }, src: 'SEObserver, relevés du 1er juil. et du 3 nov. 2026', note: 'dont un lien du Corriere della Sera (27/10)' },
+          { type: 'bars', title: 'Articles publiés par langue', unit: 'articles', items: [{ label: 'Anglais', v: 30 }, { label: 'Français', v: 26 }, { label: 'Espagnol', v: 17 }, { label: 'Italien', v: 8 }], src: 'Comptage des articles du blog de Padel Snipe, 8 déc. 2026', note: '81 articles ; site en 5 langues (allemand compris)' },
+          { type: 'list', title: 'Requêtes où le site est en tête', items: [{ k: '« padel snipe »', v: 'position 1,2 · 86 % de clics' }, { k: '« playtomic bot »', v: 'position 1,6' }, { k: '« padelsnipe »', v: 'position 1,9' }, { k: 'article « padel court booking bot »', v: '875 impressions · 60 clics' }], src: 'Google Search Console, 28 jours au 2 nov. 2026, relevé du 3 nov.' },
           { type: 'gauges', title: 'Lighthouse sur bureau', items: [{ label: 'SEO', v: 100 }, { label: 'Accessibilité', v: 96 }, { label: 'Bonnes pratiques', v: 96 }, { label: 'Performance', v: 91 }], src: LH, note: 'Sur mobile : SEO 100, accessibilité 100, performance 54 (réseau 4G simulé)' },
         ],
       },
@@ -103,14 +104,14 @@ export const DOSSIERS: Record<string, Dossier> = {
         id: 'geo', label: 'GEO', intro: 'Être cité par les moteurs IA (ChatGPT, Perplexity, Claude) autant que par Google : fichiers lisibles par les IA, données structurées, jeu de données ouvert, et un relevé chaque semaine.',
         charts: [
           { type: 'line', title: 'Présence dans Brave Search, en % des requêtes suivies', unit: '%', max: 100, points: brave.map(([x, n, of]) => ({ x, y: Math.round((n / of) * 100), label: `${n} / ${of}` })), src: BRAVE, note: 'Brave sert de témoin pour les moteurs IA qui s’appuient sur lui. Le panel passe de 12 à 18 requêtes le 03/08.' },
-          { type: 'list', title: 'Ce que lisent les IA', items: [{ k: 'llms.txt et llms-full.txt', v: 'tout le contenu éditorial en markdown' }, { k: 'robots.txt', v: '21 robots d’IA autorisés nommément (GPTBot, ClaudeBot, PerplexityBot…)' }, { k: 'Données structurées', v: 'SoftwareApplication, FAQPage (19 questions), Offer, Organization' }, { k: 'Jeu de données ouvert', v: '7 400+ clubs, 44 pays, licence CC-BY' }], src: 'padelsnipe.com, robots.txt, llms.txt et code de la page d’accueil, relevés le 08/12/2026' },
+          { type: 'list', title: 'Ce que lisent les IA', items: [{ k: 'llms.txt et llms-full.txt', v: 'tout le contenu éditorial en markdown' }, { k: 'robots.txt', v: '21 robots d’IA autorisés nommément (GPTBot, ClaudeBot, PerplexityBot…)' }, { k: 'Données structurées', v: 'SoftwareApplication, FAQPage (19 questions), Offer, Organization' }, { k: 'Jeu de données ouvert', v: '7 400+ clubs, 44 pays, licence CC-BY' }], src: 'padelsnipe.com, consignes aux robots, pages pour les IA et code de l’accueil, lus le 8 déc. 2026' },
         ],
       },
       {
         id: 'ads', label: 'Ads', intro: 'Les pubs Meta sont prêtes à partir. Ce qui est montré ici est le dispositif (mesure et règle de décision), pas un résultat : aucune campagne n’a encore assez tourné pour en publier un.',
         charts: [
-          { type: 'funnel', title: 'Plan de marquage branché', steps: [{ k: 'PageView', v: 'chaque page, après consentement' }, { k: 'Lead', v: 'inscription à la newsletter' }, { k: 'CompleteRegistration', v: 'création de compte' }, { k: 'InitiateCheckout', v: 'clic sur Passer Pro ou Elite' }, { k: 'Purchase', v: 'retour de Stripe, valeur réelle' }], src: 'Guide de lancement Meta du 20/09/2026 (docs/growth/ADS_LAUNCH_2026-09.md)', note: 'Pixel chargé seulement après accord cookies ; UTM lus par GA4' },
-          { type: 'rule', title: 'Règle de décision sur le coût d’acquisition', unit: '€', zones: [{ upTo: 25, label: 'sous 25 € : on double et on ouvre une ville', tone: 'go' }, { upTo: 35, label: '25 à 35 € : on change un seul élément', tone: 'mid' }, { upTo: 50, label: 'au-dessus de 35 € : on coupe', tone: 'stop' }], src: 'Même guide, section 6', note: 'Valeur d’un abonné Fondateur : 7 € par mois' },
+          { type: 'funnel', title: 'Plan de marquage branché', steps: [{ k: 'PageView', v: 'chaque page, après consentement' }, { k: 'Lead', v: 'inscription à la newsletter' }, { k: 'CompleteRegistration', v: 'création de compte' }, { k: 'InitiateCheckout', v: 'clic sur Passer Pro ou Elite' }, { k: 'Purchase', v: 'retour de Stripe, valeur réelle' }], src: 'Guide de lancement des pubs Meta de Padel Snipe, 20 sept. 2026', note: 'Pixel chargé seulement après accord cookies ; UTM lus par GA4' },
+          { type: 'rule', title: 'Règle de décision sur le coût d’acquisition', unit: '€', zones: [{ upTo: 25, label: 'sous 25 € : on double et on ouvre une ville', tone: 'go' }, { upTo: 35, label: '25 à 35 € : on change un seul élément', tone: 'mid' }, { upTo: 50, label: 'au-dessus de 35 € : on coupe', tone: 'stop' }], src: 'Guide de lancement des pubs Meta de Padel Snipe, section 6', note: 'Valeur d’un abonné Fondateur : 7 € par mois' },
         ],
       },
       {
@@ -122,8 +123,8 @@ export const DOSSIERS: Record<string, Dossier> = {
             { id: 'pay', label: 'Paiement', sub: 'Stripe', col: 0, row: 1 },
             { id: 'worker', label: 'Worker', sub: 'BullMQ · Redis · Railway · 41 tâches', col: 1, row: 1 },
             { id: 'plat', label: 'Plateformes', sub: 'Playtomic · Anybuddy · Playbypoint', col: 2, row: 1 },
-          ], links: [['web', 'db'], ['web', 'pay'], ['db', 'worker'], ['worker', 'plat']], src: 'Repo padel-snipe (apps/, packages/, supabase/migrations), 08/12/2026' },
-          { type: 'list', title: 'Le code en chiffres', items: [{ k: 'Commits', v: '2 992' }, { k: 'Pull requests fermées', v: '1 417' }, { k: 'Cas de test automatiques', v: '≈ 10 100, dans 904 fichiers' }, { k: 'Tâches de fond', v: '41 workers' }, { k: 'Verrouillage du créneau', v: '0,43 s après détection (médiane)' }], src: `${GH} ; médiane publiée dans llms.txt (relevé du 22/10/2026)` },
+          ], links: [['web', 'db'], ['web', 'pay'], ['db', 'worker'], ['worker', 'plat']], src: 'Comptage dans le code de Padel Snipe, 8 déc. 2026' },
+          { type: 'list', title: 'Le code en chiffres', items: [{ k: 'Commits', v: '2 992' }, { k: 'Pull requests fermées', v: '1 417' }, { k: 'Cas de test automatiques', v: '≈ 10 100, dans 904 fichiers' }, { k: 'Tâches de fond', v: '41 workers' }, { k: 'Verrouillage du créneau', v: '0,43 s après détection (médiane)' }], src: `${GH} ; médiane publiée sur padelsnipe.com (relevé du 22 oct. 2026)` },
         ],
       },
     ],
@@ -170,15 +171,15 @@ export const DOSSIERS: Record<string, Dossier> = {
     hero: './shots/smash.webp',
     gallery: [{ src: './shots/smash-title.webp', alt: 'Écran titre de Padel Snipe Smash' }, { src: './shots/smash.webp', alt: 'Un échange en pixel art, filmé comme à la télé' }],
     kpis: [
-      { v: '55 000', l: 'lignes de code du jeu', src: 'Comptage des fichiers JS du jeu, repo padel-snipe, 08/12/2026' },
-      { v: '60 i/s', l: 'moteur serveur autoritaire', src: 'Repo padel-snipe, apps/game-server' },
-      { v: 'Glicko-2', l: 'classement, saisons de 4 semaines', src: 'Repo padel-snipe' },
+      { v: '55 000', l: 'lignes de code du jeu', src: 'Comptage du code JavaScript du jeu, 8 déc. 2026' },
+      { v: '60 i/s', l: 'moteur serveur autoritaire', src: 'Code du serveur de jeu' },
+      { v: 'Glicko-2', l: 'classement, saisons de 4 semaines', src: 'Code du jeu et du serveur de jeu' },
     ],
     tabs: [
       {
         id: 'tech', label: 'Tech', intro: 'Un vrai jeu en ligne : la balle et les vitres suivent les règles du padel, le serveur fait foi pour éviter la triche.',
         charts: [
-          { type: 'list', title: 'Sous le capot', items: [{ k: 'Rendu', v: 'WebGL et Canvas, pixel art 3D' }, { k: 'Réseau', v: 'WebSocket, serveur autoritaire à 60 i/s' }, { k: 'Modes', v: '1 contre 1 et 2 contre 2, clans, tournois' }, { k: 'Tests du serveur de jeu', v: '169 cas' }, { k: 'Sorties prévues', v: 'Google Play, iOS, Steam' }], src: 'Repo padel-snipe (apps/web/public/jeu, apps/game-server), 08/12/2026' },
+          { type: 'list', title: 'Sous le capot', items: [{ k: 'Rendu', v: 'WebGL et Canvas, pixel art 3D' }, { k: 'Réseau', v: 'WebSocket, serveur autoritaire à 60 i/s' }, { k: 'Modes', v: '1 contre 1 et 2 contre 2, clans, tournois' }, { k: 'Tests du serveur de jeu', v: '169 cas' }, { k: 'Sorties prévues', v: 'Google Play, iOS, Steam' }], src: 'Code du jeu et du serveur de jeu, 8 déc. 2026' },
         ],
       },
       {
@@ -187,7 +188,7 @@ export const DOSSIERS: Record<string, Dossier> = {
           { type: 'pair', title: 'Contacts dans le tamis dessiné', unit: '%', a: { label: 'avant', v: 59 }, b: { label: 'après la v11', v: 99 }, src: SMASH_DOC, note: 'La pala touche la balle là où on la voit.' },
           { type: 'pair', title: 'Frappes jugées PARFAIT pour un robot précis', unit: '%', a: { label: 'avant', v: 39 }, b: { label: 'timing corrigé', v: 73 }, src: SMASH_DOC },
           { type: 'pair', title: 'Temps pour s’arrêter', unit: 's', a: { label: 'avant', v: 0.97, shown: '0,97' }, b: { label: 'contrôle arcade', v: 0.19, shown: '0,19' }, src: SMASH_DOC, lowerIsBetter: true },
-          { type: 'list', title: 'Les cibles du calibrage', items: [{ k: 'Frappes par point', v: '8 à 11, comme chez les pros' }, { k: 'Durée d’un point', v: '13,5 à 15 s' }, { k: 'Points gagnés au service', v: '62 %' }, { k: 'Niveaux', v: 'P25 à PRO, sur les catégories FFT' }], src: SMASH_DOC + ', section « Plan »' },
+          { type: 'list', title: 'Les cibles du calibrage', items: [{ k: 'Frappes par point', v: '8 à 11, comme chez les pros' }, { k: 'Durée d’un point', v: '13,5 à 15 s' }, { k: 'Points gagnés au service', v: '62 %' }, { k: 'Niveaux', v: 'P25 à PRO, sur les catégories FFT' }], src: 'Journal de développement du jeu, section « Plan », et grille des niveaux tirée des chiffres pros' },
           { type: 'list', title: 'Ce qu’il y a dans le jeu', items: [{ k: 'Coups jouables', v: '20, avec trois boutons' }, { k: 'Terrains', v: '10, de la plage au stade de finale' }, { k: 'Ensembles', v: '20, de 6 pièces chacun' }, { k: 'Musique', v: '13 pistes libres de droits' }, { k: 'Modes', v: 'carrière, tournoi, défi du jour, exhibition' }, { k: 'Langues', v: 'français, anglais, espagnol' }], src: SMASH_DOC },
         ],
       },
@@ -202,7 +203,7 @@ export const DOSSIERS: Record<string, Dossier> = {
     hero: './shots/campus.webp',
     gallery: [{ src: './shots/campus.webp', alt: 'Post-it campus sur mobile', mobile: true }],
     kpis: [
-      { v: '97 %', l: 'tri « Pour moi » juste (73 % par mots-clés)', src: 'Deck Post-it campus, repo entraide-campus' },
+      { v: '97 %', l: 'tri « Pour moi » juste (73 % par mots-clés)', src: 'Deck de présentation de Post-it campus' },
       { v: '94 %', l: 'bonnes décisions de modération', src: 'Deck Post-it campus' },
       { v: '10 / 10', l: 'arnaques bloquées en test', src: 'Deck Post-it campus' },
     ],
@@ -244,8 +245,8 @@ export const DOSSIERS: Record<string, Dossier> = {
       {
         id: 'refonte', label: 'Refonte', intro: 'Le nouveau site de Rhinov est en ligne depuis juin 2026. J’en ai écrit les cahiers des charges de l’accueil, de « Notre offre » et de « Nos réalisations », puis tenu la recette jusqu’à la mise en ligne. Pour l’après, une grille de KPI : chaque chiffre suivi dit quoi changer s’il passe sous son seuil.',
         charts: [
+          { type: 'rule', title: 'Le KPI clé : part des visites de l’accueil qui vont vers Nos tarifs', unit: '%', zones: [{ upTo: 25, label: 'sous 25 % : l’accueil ne pousse pas vers l’offre, on le retravaille', tone: 'stop' }, { upTo: 100, label: '25 % et plus : l’accueil joue son rôle', tone: 'go' }], src: RH_KPI, compact: true },
           { type: 'bars', title: 'Tickets de recette par page', unit: 'tickets, 127 au total', items: [{ label: 'Accueil', v: 25 }, { label: 'Autres (10 rubriques)', v: 20 }, { label: 'Page réalisation', v: 16 }, { label: 'Notre offre', v: 13 }, { label: 'Nos tarifs', v: 12 }, { label: 'Book light', v: 12 }, { label: 'Pièce', v: 10 }, { label: 'Menu', v: 10 }, { label: 'Transverse', v: 9 }], src: RH_RECETTE, note: '115 tickets validés, 12 encore à faire au dernier relevé.' },
-          { type: 'rule', title: 'Le KPI clé : part des visites de l’accueil qui vont vers Nos tarifs', unit: '%', zones: [{ upTo: 25, label: 'sous 25 % : l’accueil ne pousse pas vers l’offre, on le retravaille', tone: 'stop' }, { upTo: 100, label: '25 % et plus : l’accueil joue son rôle', tone: 'go' }], src: RH_KPI },
           { type: 'list', title: 'Un KPI, une décision', items: [{ k: 'Clic sur « Démarrer mon projet » (accueil)', v: 'sous 5 % : revoir le texte, la place ou le visuel' }, { k: 'Ajout au panier sur Nos tarifs', v: 'sous 8 % : friction sur le choix ou sur le prix' }, { k: '« Continuer sans option »', v: 'au-dessus de 60 % : options peu attractives' }, { k: 'Paiement lancé après le choix des options', v: 'sous 70 % : on perd des gens à cette étape' }, { k: 'Rebond sur les pages SEO', v: 'au-dessus de 70 % : la page ne répond pas à la recherche' }, { k: 'Nos réalisations vers Nos tarifs', v: 'sous 15 % : la galerie n’amène pas à l’achat' }], src: RH_KPI },
         ],
       },
@@ -269,7 +270,7 @@ export const DOSSIERS: Record<string, Dossier> = {
       {
         id: 'data', label: 'Data', intro: 'Lire l’acquisition avec les achats, et les conversations du Compagnon IA avec les ventes.',
         charts: [
-          { type: 'pair', title: 'Part du paid', unit: '%', a: { label: 'dans les achats', v: 12 }, b: { label: 'dans le trafic', v: 35 }, src: 'Insights ads (Rhinov)', note: 'Le paid amène du trafic, beaucoup moins d’achats. Un visiteur récurrent achète 4,8 fois plus.' },
+          { type: 'pair', title: 'Part du paid', unit: '%', a: { label: 'dans les achats', v: 12 }, b: { label: 'dans le trafic', v: 35 }, src: 'Étude « Insights ads » de Rhinov', note: 'Le paid amène du trafic, beaucoup moins d’achats. Un visiteur récurrent achète 4,8 fois plus.' },
           { type: 'list', title: 'Compagnon IA', items: [{ k: 'Conversations analysées', v: '64 388' }, { k: 'Conversion après une conversation', v: '7,06 %' }, { k: 'Note moyenne', v: '4,17 / 5' }, { k: 'Benchmark', v: '9 IA sur 6 parcours' }], src: 'Inventaire Compagnon IA ; benchmark : livrables Rhinov' },
         ],
       },
@@ -311,9 +312,9 @@ export const DOSSIERS: Record<string, Dossier> = {
     ],
     kpis: [
       { v: '117 820', l: 'lignes de Java, dans 471 fichiers', src: VV_CODE },
-      { v: '15', l: 'applis dans le téléphone du jeu', src: 'Dépôt simscraft, NARRATIF_INOIZ.md' },
-      { v: '10', l: 'caractères qui changent l’humeur et les répliques', src: 'Dépôt simscraft, PLAN.md, partie 1' },
-      { v: '282', l: 'plans de bâtiments importés pour les chantiers', src: 'Dépôt simscraft, ETAT_NUIT.md (commit ec5c80e)' },
+      { v: '15', l: 'applis dans le téléphone du jeu', src: 'Notes de conception de Village Vivant, le téléphone INoiz' },
+      { v: '10', l: 'caractères qui changent l’humeur et les répliques', src: 'Plan de conception de Village Vivant, partie 1' },
+      { v: '282', l: 'plans de bâtiments importés pour les chantiers', src: 'Journal de chantier de Village Vivant' },
     ],
     tabs: [
       {
@@ -325,8 +326,8 @@ export const DOSSIERS: Record<string, Dossier> = {
             { id: 'bes', label: 'Besoins, de 0 à 100', sub: 'faim, sommeil, envie de parler', col: 0, row: 1 },
             { id: 'hum', label: 'Humeur', sub: 'de « Radieux » à « Déprimé »', col: 1, row: 1 },
             { id: 'act', label: 'Ce qu’il fait et dit', sub: 'bulles, journée, dialogues', col: 2, row: 1 },
-          ], links: [['bes', 'hum'], ['car', 'hum'], ['evt', 'hum'], ['hum', 'act']], src: 'Dépôt simscraft, PLAN.md, partie 1' },
-          { type: 'list', title: 'La fiche d’un villageois', items: [{ k: 'Identité', v: 'prénom et nom français, âge : enfant, adulte, ancien' }, { k: 'Relations', v: 'une affinité de -100 à +100 entre deux villageois' }, { k: 'Couples', v: 'mariage annoncé dans le journal, enfants qui portent le nom' }, { k: 'Calcul', v: 'un vingtième du village mis à jour à chaque tick' }, { k: 'Retrait du mod', v: 'on retrouve des villageois normaux, test automatique' }], src: 'Dépôt simscraft, PLAN.md, « Règle d’or » et partie 1' },
+          ], links: [['bes', 'hum'], ['car', 'hum'], ['evt', 'hum'], ['hum', 'act']], src: 'Plan de conception de Village Vivant, partie 1' },
+          { type: 'list', title: 'La fiche d’un villageois', items: [{ k: 'Identité', v: 'prénom et nom français, âge : enfant, adulte, ancien' }, { k: 'Relations', v: 'une affinité de -100 à +100 entre deux villageois' }, { k: 'Couples', v: 'mariage annoncé dans le journal, enfants qui portent le nom' }, { k: 'Calcul', v: 'un vingtième du village mis à jour à chaque tick' }, { k: 'Retrait du mod', v: 'on retrouve des villageois normaux, test automatique' }], src: 'Plan de conception de Village Vivant, « Règle d’or » et partie 1' },
         ],
       },
       {
@@ -336,15 +337,15 @@ export const DOSSIERS: Record<string, Dossier> = {
             { id: 'coupe', label: 'Zone de coupe', sub: 'bûches, portées par un livreur', col: 0, row: 0 },
             { id: 'scie', label: 'Scierie', sub: 'bûches en planches', col: 1, row: 0 },
             { id: 'menu', label: 'Menuiserie', sub: 'planches, livrées à pied', col: 2, row: 0 },
-          ], links: [['coupe', 'scie'], ['scie', 'menu']], src: 'Dépôt simscraft, FILIERES.md et captures-filieres/chaine_trois_maillons.png', note: 'Si le trajet échoue, la marchandise retourne au coffre de départ : rien ne se perd.' },
-          { type: 'list', title: 'Le calendrier du village', items: [{ k: 'Marché', v: 'mercredi et samedi, de 7 h à 13 h' }, { k: 'Lundi', v: 'salaires publics et loyers' }, { k: 'Dimanche', v: 'repos, fête l’après-midi' }, { k: 'Élections', v: 'tous les 28 jours, réglable' }], src: 'Dépôt simscraft, ETAT_NUIT.md, étape 1' },
+          ], links: [['coupe', 'scie'], ['scie', 'menu']], src: 'Notes sur les filières de Village Vivant et capture d’une chaîne à trois maillons', note: 'Si le trajet échoue, la marchandise retourne au coffre de départ : rien ne se perd.' },
+          { type: 'list', title: 'Le calendrier du village', items: [{ k: 'Marché', v: 'mercredi et samedi, de 7 h à 13 h' }, { k: 'Lundi', v: 'salaires publics et loyers' }, { k: 'Dimanche', v: 'repos, fête l’après-midi' }, { k: 'Élections', v: 'tous les 28 jours, réglable' }], src: 'Journal de chantier de Village Vivant, étape 1' },
         ],
       },
       {
         id: 'ia', label: 'IA', intro: 'L’IA est une option. Sans clé, les villageois gardent des centaines de répliques écrites. Avec une clé, Claude écrit leurs pensées, leurs lettres et leurs réponses, sous plafond de dépense.',
         charts: [
-          { type: 'list', title: 'Qui parle, et à quel prix', items: [{ k: 'Intentions du jour et lettres', v: 'Claude Haiku' }, { k: 'Le joueur parle à un villageois', v: 'Claude Sonnet, avec sa mémoire' }, { k: 'Plafond', v: '0,50 $ par heure, 3 $ par jour' }, { k: 'Personne en ligne', v: 'aucun appel' }], src: 'Dépôt simscraft, LISEZMOI.txt, partie IA' },
-          { type: 'bars', title: 'Coût estimé par mois', unit: '$ par mois, estimation pour 2 joueurs et 3 h de jeu par jour', items: [{ label: 'Petites conversations (Haiku)', v: 0.6 }, { label: 'Parler à un villageois (Sonnet)', v: 12 }], src: 'Dépôt simscraft, LISEZMOI.txt, « Combien ça coûte ? »', note: 'Estimation faite à partir des tarifs publics, pas une facture.' },
+          { type: 'list', title: 'Qui parle, et à quel prix', items: [{ k: 'Intentions du jour et lettres', v: 'Claude Haiku' }, { k: 'Le joueur parle à un villageois', v: 'Claude Sonnet, avec sa mémoire' }, { k: 'Plafond', v: '0,50 $ par heure, 3 $ par jour' }, { k: 'Personne en ligne', v: 'aucun appel' }], src: 'Guide d’installation de Village Vivant, partie IA' },
+          { type: 'bars', title: 'Coût estimé par mois', unit: '$ par mois, estimation pour 2 joueurs et 3 h de jeu par jour', items: [{ label: 'Petites conversations (Haiku)', v: 0.6 }, { label: 'Parler à un villageois (Sonnet)', v: 12 }], src: 'Guide d’installation de Village Vivant, « Combien ça coûte ? »', note: 'Estimation faite à partir des tarifs publics, pas une facture.' },
         ],
       },
     ],
@@ -366,21 +367,21 @@ export const DOSSIERS: Record<string, Dossier> = {
       { v: '27', l: 'sources croisées dans l’audit', src: NX },
       { v: '12', l: 'Skills Claude, répartis dans 3 routines', src: NX },
       { v: '28', l: 'actions sur 90 jours, en 3 phases', src: NX },
-      { v: '20 €', l: 'par mois pour tout faire tourner', src: 'Dépôt Nexta, README (stack technique)' },
+      { v: '20 €', l: 'par mois pour tout faire tourner', src: 'Présentation technique de Nexta' },
     ],
     tabs: [
       {
         id: 'audit', label: 'Audit', intro: 'Avant de conseiller, croiser. Les plateformes publicitaires s’attribuent des ventes que la caisse ne voit pas : la caisse Shopify sert de source de vérité, le reste se recoupe avec elle.',
         charts: [
-          { type: 'bars', title: 'Les 27 sources, par origine', unit: 'sources', items: [{ label: 'Shopify : commandes, analytics, CRM', v: 9 }, { label: 'GA4 et Looker Studio', v: 8 }, { label: 'Meta Ads', v: 6 }, { label: 'Brief et pitch de la marque', v: 2 }, { label: 'Google Ads', v: 1 }, { label: 'Enquête client', v: 1 }], src: 'Dépôt Nexta, data/sources.json, regroupé par plateforme' },
-          { type: 'list', title: 'La méthode', items: [{ k: 'Source de vérité', v: 'la caisse Shopify, pas les plateformes' }, { k: 'Recoupement', v: 'chaque chiffre de plateforme face à GA4 et aux commandes' }, { k: 'Sortie', v: '12 recommandations, chacune liée à un indicateur' }, { k: 'Règle santé', v: 'aucune promesse de soin dans les textes' }], src: 'Dépôt Nexta, README (conformité) et data/pipeline.json' },
+          { type: 'bars', title: 'Les 27 sources, par origine', unit: 'sources', items: [{ label: 'Shopify : commandes, analytics, CRM', v: 9 }, { label: 'GA4 et Looker Studio', v: 8 }, { label: 'Meta Ads', v: 6 }, { label: 'Brief et pitch de la marque', v: 2 }, { label: 'Google Ads', v: 1 }, { label: 'Enquête client', v: 1 }], src: 'Inventaire des sources de Nexta, regroupé par plateforme' },
+          { type: 'list', title: 'La méthode', items: [{ k: 'Source de vérité', v: 'la caisse Shopify, pas les plateformes' }, { k: 'Recoupement', v: 'chaque chiffre de plateforme face à GA4 et aux commandes' }, { k: 'Sortie', v: '12 recommandations, chacune liée à un indicateur' }, { k: 'Règle santé', v: 'aucune promesse de soin dans les textes' }], src: 'Présentation de Nexta (conformité) et description de la chaîne de traitement' },
         ],
       },
       {
         id: 'plan', label: 'Plan', intro: 'Un plan sur 90 jours en trois temps : couper ce qui ne rapporte pas, reconstruire sur ce qui marche, puis tester. Chaque action pointe vers un indicateur et une machine.',
         charts: [
-          { type: 'bars', title: 'Actions du plan, par phase', unit: 'actions', items: [{ label: 'J0 à J30 : stopper les fuites', v: 12 }, { label: 'J31 à J60 : reconstruire', v: 7 }, { label: 'J61 à J90 : industrialiser, tester', v: 9 }], src: 'Dépôt Nexta, data/roadmap.json' },
-          { type: 'funnel', title: 'Le fil rouge du cockpit', steps: [{ k: 'Audit', v: '27 sources' }, { k: 'Constats', v: '3, chiffrés' }, { k: 'Recommandations', v: '12, classées par impact' }, { k: 'Indicateurs', v: 'suivis chaque semaine' }, { k: 'Machines IA', v: 'SEO, B2B, Data' }, { k: 'Décision', v: 'le digest du lundi relance la boucle' }], src: 'Cockpit Nexta, page Roadmap (dashboard/roadmap.html)' },
+          { type: 'bars', title: 'Actions du plan, par phase', unit: 'actions', items: [{ label: 'J0 à J30 : stopper les fuites', v: 12 }, { label: 'J31 à J60 : reconstruire', v: 7 }, { label: 'J61 à J90 : industrialiser, tester', v: 9 }], src: 'Feuille de route de Nexta' },
+          { type: 'funnel', title: 'Le fil rouge du cockpit', steps: [{ k: 'Audit', v: '27 sources' }, { k: 'Constats', v: '3, chiffrés' }, { k: 'Recommandations', v: '12, classées par impact' }, { k: 'Indicateurs', v: 'suivis chaque semaine' }, { k: 'Machines IA', v: 'SEO, B2B, Data' }, { k: 'Décision', v: 'le digest du lundi relance la boucle' }], src: 'Cockpit Nexta, page Roadmap' },
         ],
       },
       {
@@ -393,9 +394,9 @@ export const DOSSIERS: Record<string, Dossier> = {
             { id: 'sk', label: 'Skill versionné', sub: 'prompt et mémoire de marque', col: 0, row: 1 },
             { id: 'out', label: 'Sortie', sub: 'un fichier commité', col: 1, row: 1 },
             { id: 'dg', label: 'Le DG', sub: 'lit le digest du lundi', col: 2, row: 1 },
-          ], links: [['ck', 'fn'], ['fn', 'rt'], ['rt', 'sk'], ['sk', 'out'], ['out', 'dg']], src: 'Dépôt Nexta, CLAUDE.md, « Pipeline E2E »' },
-          { type: 'bars', title: 'Skills par machine', unit: 'Skills', items: [{ label: 'Data Analyst', v: 6 }, { label: 'SEO', v: 3 }, { label: 'B2B praticiens', v: 3 }], src: 'Dépôt Nexta, CLAUDE.md (routines) et data/skills.json' },
-          { type: 'list', title: 'Ce que ça coûte', items: [{ k: 'Abonnement', v: 'Claude Pro, 20 € par mois' }, { k: 'Clé d’API payante', v: 'aucune' }, { k: 'Dépendances', v: 'aucune : HTML, CSS, JS' }, { k: 'Pages du cockpit', v: '13' }, { k: 'Lecture', v: '4 minutes le lundi' }], src: 'Dépôt Nexta, README et dossier dashboard/' },
+          ], links: [['ck', 'fn'], ['fn', 'rt'], ['rt', 'sk'], ['sk', 'out'], ['out', 'dg']], src: 'Consignes de travail de Claude pour Nexta, la chaîne de bout en bout' },
+          { type: 'bars', title: 'Skills par machine', unit: 'Skills', items: [{ label: 'Data Analyst', v: 6 }, { label: 'SEO', v: 3 }, { label: 'B2B praticiens', v: 3 }], src: 'Consignes des routines et liste des Skills de Nexta' },
+          { type: 'list', title: 'Ce que ça coûte', items: [{ k: 'Abonnement', v: 'Claude Pro, 20 € par mois' }, { k: 'Clé d’API payante', v: 'aucune' }, { k: 'Dépendances', v: 'aucune : HTML, CSS, JS' }, { k: 'Pages du cockpit', v: '13' }, { k: 'Lecture', v: '4 minutes le lundi' }], src: 'Présentation de Nexta et pages du cockpit' },
         ],
       },
     ],
@@ -436,7 +437,7 @@ export const DOSSIERS: Record<string, Dossier> = {
         id: 'parcours', label: 'Parcours', intro: 'Donner pour quoi ? La landing raconte le parcours d’un enfant sur trois ans, puis montre ce que chaque don ouvre. Le menu met la campagne et le don toujours à portée.',
         charts: [
           { type: 'funnel', title: 'L’aventure d’un élève, sur trois ans', steps: [{ k: 'CE2', v: 'découverte de l’instrument' }, { k: 'CE2', v: 'premiers sons' }, { k: 'CM1', v: 'premier concert, devant les parents' }, { k: 'CM1', v: 'perfectionnement, en groupe' }, { k: 'CM2', v: 'grand concert final' }], src: OAE_L },
-          { type: 'list', title: 'Le menu', items: [{ k: 'Rubriques', v: '5' }, { k: 'Nous soutenir', v: 'la campagne en premier' }, { k: 'Faire un don', v: 'bouton toujours visible' }], src: 'Dépôt menu-oae, index.html (NAV_ITEMS)' },
+          { type: 'list', title: 'Le menu', items: [{ k: 'Rubriques', v: '5' }, { k: 'Nous soutenir', v: 'la campagne en premier' }, { k: 'Faire un don', v: 'bouton toujours visible' }], src: 'Prototype du menu d’Orchestre à l’École' },
         ],
       },
       {

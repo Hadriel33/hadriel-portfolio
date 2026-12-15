@@ -1,10 +1,11 @@
 // Le CV en fenêtre d'inspection de personnage (section #cv), à la manière des fenêtres d'Ansenjeo : traits de 1 px,
 // étiquettes en Departure Mono, onglets, emplacements, info-bulles.
 //   - barre de titre : le nom, et le CV imprimable (cv.html) ;
-//   - à gauche, le personnage : l'emblème HD en glyphes, en relief, qui tourne doucement sous une lumière (on la
-//     déplace au pointeur), entouré des sept emplacements de domaines comme un équipement ; puis le statut, les
-//     certifications et les intérêts ;
+//   - à gauche, le personnage : le voyageur en glyphes (cvhero.ts), le nom, les domaines ; la colonne reste à
+//     l'écran pendant qu'on lit la droite ;
 //   - à droite, le CV lisible en onglets ; l'expérience et la formation ont leur frise de dates, à l'échelle ;
+//     dessous, le statut, les certifications et les intérêts ;
+//   - sur mobile, le nom, les onglets et l'expérience d'abord, le portrait, le statut et les certifications ensuite ;
 //   - en bas, l'inventaire des outils et une ligne d'état.
 // Les progressions sont des dates, jamais des niveaux : aucune jauge inventée. Les domaines comptent les projets du
 // site qui les citent (player.ts, méthode dans docs/SOURCES.md). Tout le texte vient de l'objet CV de content.ts.
@@ -79,8 +80,9 @@ export function initCvSheet(sec: HTMLElement) {
   // le statut en tête, en gras ce qu'un recruteur cherche d'abord (l'école et le poste)
   if (lead) lead.innerHTML = esc(CV.about).replace(/(M2 Data Marketing à l’ESD Bordeaux|product owner chez Rhinov)/g, '<b>$1</b>')
   const skillOf = (id: string) => CV.skills.find((s) => s.d === id)
-  // les domaines : une ligne de mots sous le nom (sans la tech : la fiche parle produit, data, design, marketing, IA)
-  const SHOWN = DOMAINS.filter((d) => d.id !== 'tech')
+  // les domaines : une ligne de mots sous le nom, dans l'ordre du titre de l'accueil (Data, UX/UI, Marketing, IA),
+  // puis Produit et Sport et gaming ; sans la tech (demande d'Hadriel : la fiche parle produit, data, design, marketing, IA)
+  const SHOWN = (['data', 'ux', 'marketing', 'ia', 'produit', 'jeu'] as const).map((id) => DOMAINS.find((d) => d.id === id)!)
   const slot = (d: (typeof DOMAINS)[number]) => `<button type="button" class="cvs-slot" data-d="${d.id}" style="--c:${d.col}" aria-pressed="false" aria-describedby="cvs-tip"><i aria-hidden="true"></i>${esc(d.k)}</button>`
   const status = CV.status
 
@@ -95,19 +97,23 @@ export function initCvSheet(sec: HTMLElement) {
         <div class="cvs-doll">
           <div class="cvs-por">
             <canvas class="cvs-emb" aria-label="Le voyageur, équipé de ses pièces : lanterne, bottes, lame, cape et serpent" role="img"></canvas>
+          </div>
+          <div class="cvs-id">
             <p class="cvs-name">${esc(PERSON.name)}</p>
             <p class="cvs-cls">${esc(CV.title)}</p>
           </div>
           <div class="cvs-slots" role="group" aria-label="Domaines">${SHOWN.map(slot).join('')}</div>
           <p class="cvs-tip" id="cvs-tip" role="tooltip" aria-live="polite"></p>
         </div>
-        <dl class="cvs-stat">${status.map((s) => `<div><dt>${esc(s.k)}</dt><dd>${esc(s.v)}</dd></div>`).join('')}</dl>
-        <div class="cvs-crt"><p class="cvs-lbl">Certifications</p><ul class="cvs-certs">${CV.certs.map((c) => `<li><b>${esc(c.v)}</b><span>${esc(c.l)}</span></li>`).join('')}</ul></div>
-        <div class="cvs-ints"><p class="cvs-lbl">Intérêts</p><ul>${CV.interests.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
       </section>
       <div class="cvs-info">
         <div class="cvs-tabs" role="tablist" aria-label="Le CV">${TABS.map((t, i) => `<button type="button" role="tab" class="cvs-tab" id="cvs-t-${t.id}" aria-controls="cvs-p-${t.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(t.k)}</button>`).join('')}</div>
         ${TABS.map((t, i) => `<div class="cvs-panel cvs-p-${t.id}" role="tabpanel" id="cvs-p-${t.id}" aria-labelledby="cvs-t-${t.id}" tabindex="0"${i ? ' hidden' : ''}>${panel(t.id)}</div>`).join('')}
+        <div class="cvs-more">
+          <dl class="cvs-stat">${status.map((s) => `<div><dt>${esc(s.k)}</dt><dd>${esc(s.v)}</dd></div>`).join('')}</dl>
+          <div class="cvs-crt"><p class="cvs-lbl">Certifications</p><ul class="cvs-certs">${CV.certs.map((c) => `<li><b>${esc(c.v)}</b><span>${esc(c.l)}</span></li>`).join('')}</ul></div>
+          <div class="cvs-ints"><p class="cvs-lbl">Intérêts</p><ul>${CV.interests.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+        </div>
       </div>
     </div>
   </div>`

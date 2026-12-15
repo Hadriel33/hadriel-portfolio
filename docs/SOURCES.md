@@ -120,13 +120,13 @@ Cinq fiches en grille, un seul chiffre par fiche, sa source sous la fiche. Rien 
 
 | Système | Chiffre affiché (et chiffres cités dans la phrase ou le libellé) | Source |
 |---|---|---|
-| Valider (Écho, pour Biped) | « Aucun » envoi sans validation humaine | `dossiers.ts` (Écho, onglet IA), `ia-week-biped/docs/CHIFFRES.md` (03/12/2026) |
+| Valider (Écho, pour Biped) | « 0 » envoi sans validation humaine (jusqu'au 15 déc. : « Aucun », même fait) | `dossiers.ts` (Écho, onglet IA), `ia-week-biped/docs/CHIFFRES.md` (03/12/2026) |
 | Mesurer (Écho) | 93 % de cas réussis sur le jeu de test séparé (28 sur 30) ; la v12 à 77 %, signalée avant la mise en ligne | `dossiers.ts` (Écho, chiffres et courbe par version). Le 98 % du jeu de mise au point n'est jamais affiché |
 | Automatiser (Nexta) | 12 Skills Claude, répartis dans 3 routines ; « le DG » lit le fichier le lundi | `dossiers.ts` (Nexta, chiffres) ; dépôt Nexta (`data/skills.json`, `CLAUDE.md`). Aucun chiffre financier |
 | Plafonner (Village Vivant) | 3 $ de dépense par jour au plus, et 0,50 $ par heure ; Claude Haiku et Claude Sonnet dans le schéma | `dossiers.ts` (Village Vivant, onglet IA) ; dépôt simscraft, `LISEZMOI.txt` |
 | Construire (Padel Snipe) | 2 992 commits depuis mars 2026, seul ; environ 10 100 cas de test | `dossiers.ts` (Padel Snipe, chiffres et « Le code en chiffres », API GitHub du 08/12/2026) |
 
-Les schémas en glyphes illustrent le fonctionnement, ce ne sont pas des données en direct : la jauge de dépense (Village Vivant, à mi-course au repos) et l'historique de commits (Padel Snipe) sont des dessins. Les barres de l'examen d'Écho reprennent les scores par version de `dossiers.ts` (93, 93, 90, 77, 90, 97, 93, 93, 93, 93, 93) ; seules v3.1, v12 et v19 sont étiquetées.
+Les schémas en glyphes illustrent le fonctionnement, ce ne sont pas des données en direct : la jauge de dépense (Village Vivant, à mi-course au repos) et l'historique de commits (Padel Snipe) sont des dessins. Les barres de l'examen d'Écho reprennent les scores par version de `dossiers.ts` (93, 93, 90, 77, 90, 97, 93, 93, 93, 93, 93) ; seules v3.1, v12 et v19 sont étiquetées sous l'axe. L'axe vertical ne part pas de zéro : il est marqué coupé (`≈`, sur l'axe et au pied de chaque barre) entre 0 % et 55 %. Le score écrit au-dessus d'une barre est toujours celui de la barre allumée (la v19 au repos, la version examinée au survol), plus celui de la v12 en magenta.
 
 ## Boîte à outils (`TOOLS` dans `src/content.ts`)
 
@@ -136,3 +136,55 @@ Chaque outil et son usage reprennent une mention déjà présente dans `src/cont
 
 - Corps et animations : « Universal Animation Library » (version gratuite) de Quaternius, licence CC0 1.0, copie au format glTF publiée sur GitHub (J-Ponzo/gltf-universal-animation-library). Quatre animations gardées : repos, marche, repos avec une torche, ramasser. Converti en glTF JSON (`public/models/voyageur.json`). Les vêtements, la capuche, la lanterne, la lame, la cape et le serpent sont faits pour ce site.
 - Les lignes des cinq stèles reprennent des chiffres déjà sourcés : 64 388 conversations du Compagnon IA (`dossiers.ts`, Rhinov) ; 127 tickets de recette, 115 validés (`dossiers.ts`, Rhinov) ; 2 992 commits et environ 10 100 cas de test (`dossiers.ts`, Padel Snipe) ; 2 109 anciennes adresses testées (`dossiers.ts`, Rhinov) ; Écho 93 % (28 sur 30) (`dossiers.ts`, Écho).
+
+## Sources affichées et fichiers d'origine (15 déc. 2026)
+
+Sur le site, une source se lit en français courant, avec sa date : aucun chemin de fichier, aucun nom de dépôt. La référence précise reste ici. Clé : constante de `src/dossiers.ts` quand il y en a une, sinon le projet.
+
+| Libellé affiché | Fichier ou document d'origine |
+|---|---|
+| Google Search Console, 28 jours glissants, relevés du 3 juin et du 2 nov. 2026, notés dans la stratégie SEO de Padel Snipe (`GSC`) | dépôt padel-snipe, `docs/seo/SEO_STRATEGY.md`, section 14 |
+| Google Search Console, 28 jours au 2 nov. 2026, relevé du 3 nov. | dépôt padel-snipe, `GSC_SNAPSHOT.md` du 03/11/2026 |
+| Journal des mentions par les IA, relevé chaque semaine dans Brave Search sur 12 puis 18 recherches commerciales, de mai à déc. 2026 (`BRAVE`) | dépôt padel-snipe, `AI_MENTIONS_LOG.md` |
+| SEObserver, relevés du 1er juil. et du 3 nov. 2026 | dépôt padel-snipe, `docs/seo/SEO_STRATEGY.md` |
+| Comptage des articles du blog de Padel Snipe, 8 déc. 2026 | fichiers MDX de `apps/web/src/content/blog/*` |
+| padelsnipe.com, consignes aux robots, pages pour les IA et code de l'accueil, lus le 8 déc. 2026 | `padelsnipe.com/robots.txt`, `/llms.txt`, `/llms-full.txt` et code de la page d'accueil |
+| Lighthouse 12 sur padelsnipe.com/fr, mesuré le 8 déc. 2026 (`LH`) | rapport Lighthouse lancé depuis le conteneur de travail |
+| Historique GitHub de Padel Snipe et comptage dans le code, 8 déc. 2026 (`GH`) ; « … médiane publiée sur padelsnipe.com (relevé du 22 oct. 2026) » | API GitHub (`Link: rel="last"`, `per_page=1`) ; comptage des `*.test.ts(x)` ; `llms.txt` pour les 0,43 s |
+| Comptage dans le code de Padel Snipe, 8 déc. 2026 (schéma de l'architecture) | dépôt padel-snipe : `apps/`, `packages/`, `supabase/migrations` |
+| Guide de lancement des pubs Meta de Padel Snipe, 20 sept. 2026 (et « section 6 ») | dépôt padel-snipe, `docs/growth/ADS_LAUNCH_2026-09.md` |
+| Comptage du code JavaScript du jeu, 8 déc. 2026 | dépôt padel-snipe, `apps/web/public/jeu` |
+| Code du serveur de jeu ; Code du jeu et du serveur de jeu (8 déc. 2026) | dépôt padel-snipe, `apps/game-server` et `apps/web/public/jeu` |
+| Journal de développement du jeu, « Où on en est », du 26 sept. au 19 oct. 2026 (`SMASH_DOC`) | dépôt padel-snipe, `docs/padel-pixel/README.md` |
+| Journal de développement du jeu, section « Plan », et grille des niveaux tirée des chiffres pros | même fichier, section « Plan », et `docs/NIVEAUX_STATS.md` |
+| Bilan chiffré d'Écho (tests, score, coûts), 3 déc. 2026 (`ECHO`) ; Bilan chiffré d'Écho, 3 déc. 2026 (section IA, « Valider ») | dépôt ia-week-biped, `docs/CHIFFRES.md` |
+| Rapport de tests d'Écho, 3 déc. 2026 (section IA, « Mesurer ») | dépôt ia-week-biped, `docs/CHIFFRES.md`, jeu de test séparé et série des versions |
+| Deck de présentation de Post-it campus ; Deck Post-it campus | deck « Post-it campus », dépôt entraide-campus |
+| Comptage du code Java de Village Vivant, 9 déc. 2026 (`VV_CODE`) | fichiers `.java` du dépôt simscraft (`src/`) |
+| Notes de conception de Village Vivant, le téléphone INoiz | dépôt simscraft, `NARRATIF_INOIZ.md` |
+| Plan de conception de Village Vivant, partie 1 (et « Règle d'or ») | dépôt simscraft, `PLAN.md` |
+| Journal de chantier de Village Vivant (et « étape 1 ») | dépôt simscraft, `ETAT_NUIT.md` (commit ec5c80e) |
+| Notes sur les filières de Village Vivant et capture d'une chaîne à trois maillons | dépôt simscraft, `FILIERES.md` et `captures-filieres/chaine_trois_maillons.png` |
+| Guide d'installation de Village Vivant, partie IA ; « Combien ça coûte ? » (pages projet et section IA, « Plafonner ») | dépôt simscraft, `LISEZMOI.txt` |
+| Livrables de Nexta : inventaire des sources, liste des Skills et feuille de route, rendus le 21 mai 2026 (`NX`) | dépôt Nexta, `data/sources.json`, `data/skills.json`, `data/roadmap.json` |
+| Inventaire des sources de Nexta, regroupé par plateforme | dépôt Nexta, `data/sources.json` |
+| Présentation de Nexta (conformité) et description de la chaîne de traitement | dépôt Nexta, `README` (conformité) et `data/pipeline.json` |
+| Présentation technique de Nexta | dépôt Nexta, `README` (stack technique) |
+| Présentation de Nexta et pages du cockpit | dépôt Nexta, `README` et dossier `dashboard/` |
+| Feuille de route de Nexta | dépôt Nexta, `data/roadmap.json` |
+| Cockpit Nexta, page Roadmap | dépôt Nexta, `dashboard/roadmap.html` |
+| Consignes de travail de Claude pour Nexta, la chaîne de bout en bout | dépôt Nexta, `CLAUDE.md`, « Pipeline E2E » |
+| Consignes des routines et liste des Skills de Nexta ; Liste des Skills de Nexta et consignes des routines (section IA, « Automatiser ») | dépôt Nexta, `CLAUDE.md` (routines) et `data/skills.json` |
+| Prototype de la jauge de dons, grille des paliers (`OAE_J`) | dépôt lp-oae, `jaugedons.html` (tableau des paliers, `LAYER_LABELS`) |
+| Page de la campagne de dons d'Orchestre à l'École (`OAE_L`) | dépôt lp-oae, `index.html` |
+| Prototype du menu d'Orchestre à l'École | dépôt menu-oae, `index.html` (`NAV_ITEMS`) |
+| Récap de recette de la refonte, suivi tenu par Hadriel, 4 juin 2026 (`RH_RECETTE`) | feuille Drive « Recap_recette_rebranding » |
+| Grille « KPIs rebranding » écrite par Hadriel, 4 juin 2026 (`RH_KPI`) | fichier Drive « KPIs_rebranding_Rhinov.xlsx » |
+| E-mail d'Hadriel à l'équipe, « Nouveau blog : 2 décisions à prendre », 25 nov. 2026 (`RH_BLOG`) | Gmail professionnel, e-mail du 25/11/2026 |
+| Plan de marquage V2 du diagnostic déco de Noël… validé le 23 nov. 2026 (`RH_NOEL`) | deck Drive « Plan marquage - Diagnostic Déco NOEL - V2 » et fil Gmail de validation |
+| Coach Cadeaux, retours de recette du partenaire triés par Hadriel, 3 nov. 2026 (`RH_COACH`) | feuille Drive « Coach Cadeaux - Retours MDM recette (MVP / Lot 2) » |
+| Deck « Évolutions IA 05/26, cahier des charges », 17 juin 2026 (`RH_EVOL`) | deck Drive « Évolutions IA rhinov » |
+| Étude « Insights ads » de Rhinov | document « Insights ads » (livrables Rhinov) |
+
+Règle d'écriture : le jour reste collé à son mois à l'affichage (`srcHTML` dans `src/charts.ts`).
+

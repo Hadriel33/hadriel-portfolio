@@ -4,6 +4,8 @@
 import type { Chart, Kpi } from './dossiers'
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
+/** Une source lisible : le jour reste collé à son mois (« 4 juin 2026 » ne se coupe pas après le 4). */
+export const srcHTML = (s: string) => esc(s).replace(/(\d) (?=(?:janv\.|févr\.|mars|avr\.|mai|juin|juil\.|août|sept\.|oct\.|nov\.|déc\.))/g, '$1\u00a0')
 const fr = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/[  ]/g, ' ')
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s)
@@ -11,7 +13,7 @@ const dLabel = (s: string) => { const [, m, d] = s.split('-').map(Number); retur
 
 /** Largeur d'un panneau dans la grille de 6 colonnes : les graphiques larges prennent la rangée. */
 export function baseSpan(c: Chart): number {
-  if (c.type === 'line' || c.type === 'flow') return 6
+  if (c.type === 'line' || c.type === 'flow' || (c.type === 'rule' && c.compact)) return 6
   if (c.type === 'pair') return 2
   return 3
 }
@@ -96,7 +98,9 @@ function rule(c: Extract<Chart, { type: 'rule' }>) {
   const max = c.zones[c.zones.length - 1].upTo
   let from = 0
   const segs = c.zones.map((z) => { const w = ((z.upTo - from) / max) * 100; from = z.upTo; return `<span class="rz t-${z.tone}" style="--w:${w.toFixed(2)}%"></span>` }).join('')
-  const ticks = [0, ...c.zones.slice(0, -1).map((z) => z.upTo)].map((v) => `<span style="left:${((v / max) * 100).toFixed(2)}%">${v} ${esc(c.unit)}</span>`).join('')
+  // la borne de droite n'est écrite que si elle est réelle (100 %) ; une échelle en euros s'arrête au dernier seuil
+  const marks = [0, ...c.zones.slice(0, -1).map((z) => z.upTo), ...(c.unit === '%' && max === 100 ? [100] : [])]
+  const ticks = marks.map((v) => `<span style="left:${((v / max) * 100).toFixed(2)}%"${v === max ? ' class="end"' : ''}>${v} ${esc(c.unit)}</span>`).join('')
   const legend = c.zones.map((z) => `<li class="t-${z.tone}"><i aria-hidden="true"></i>${esc(z.label)}</li>`).join('')
   return `<div class="rule"><div class="rz-ticks">${ticks}</div><div class="rz-row">${segs}</div><ul class="rz-leg">${legend}</ul></div>`
 }
@@ -111,11 +115,11 @@ export function chartHTML(c: Chart, span: number): string {
   else if (c.type === 'funnel') body = funnel(c)
   else if (c.type === 'flow') body = flow(c)
   else if (c.type === 'rule') body = rule(c)
-  return `<figure class="ch ch-${c.type}" style="--span:${span}">
+  return `<figure class="ch ch-${c.type}${c.type === 'rule' && c.compact ? ' ch-compact' : ''}" style="--span:${span}">
     <figcaption class="ch-h"><h4>${esc(c.title)}</h4></figcaption>
     <div class="ch-b">${body}</div>
     ${c.note ? `<p class="ch-note">${esc(c.note)}</p>` : ''}
-    <p class="ch-src"><span>Source</span>${esc(c.src)}</p>
+    <p class="ch-src"><span>Source</span>${srcHTML(c.src)}</p>
   </figure>`
 }
 
@@ -134,5 +138,5 @@ export function packSpans(charts: Chart[]): number[] {
 }
 
 export function kpiHTML(k: Kpi) {
-  return `<div class="kpi"><b>${esc(k.v)}</b><p>${esc(k.l)}</p><p class="ch-src"><span>Source</span>${esc(k.src)}</p></div>`
+  return `<div class="kpi"><b>${esc(k.v)}</b><p>${esc(k.l)}</p><p class="ch-src"><span>Source</span>${srcHTML(k.src)}</p></div>`
 }
