@@ -66,7 +66,7 @@ Chaque projet a sa DA (`bg`, `ink`, `accent` dans `content.ts`) pour sa carte, s
 
 ## La salle des projets
 - Neuf projets : Padel Snipe (projet phare, au centre en arrivant), Padel Snipe Smash, Écho, Post-it campus, Village Vivant, Nexta, Orchestre à l'École, Rhinov, Audit MaCoque. Pas de numéro.
-- Cartes sobres : une scène animée en glyphes (la plus grande partie de la carte), le titre, une seule ligne (un fait sourcé). Rien d'autre sur la face : pas de surtitre, pas de chiffres en liste, pas de tags, pas de bouton. Titre de la salle : « Projets », rien d'autre.
+- Cartes sobres : un diorama 3D du projet rendu par le moteur de glyphes (src/dioramas.ts ; seule la carte du centre tourne, les autres sont des images fixes), le titre, une seule ligne (un fait sourcé). Rien d'autre sur la face : pas de surtitre, pas de chiffres en liste, pas de tags, pas de bouton. Titre de la salle : « Projets », rien d'autre.
 
 ## Page projet
 `#projet/<id>`. En-tête, ce qu'il a fait, chiffres clés sourcés, dashboard (un onglet par thème, graphiques SVG faits main, source sous chaque panneau), galerie, projet suivant. Pas de requête SQL, pas de touche affichée.
