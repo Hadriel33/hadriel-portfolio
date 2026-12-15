@@ -43,11 +43,18 @@ type Station = { piece: Piece; skill: string; name: string; line: string; z: num
 // Une ligne par étape : un fait réel, déjà sourcé dans le site (content.ts, dossiers.ts).
 const STATIONS: Station[] = [
   { piece: 'lanterne', skill: 'Data', name: 'la lanterne', line: '64 388 conversations du Compagnon IA analysées, chez Rhinov.', z: -13, side: 1 },
-  { piece: 'bottes', skill: 'UX/UI', name: 'les bottes', line: 'Refonte de Rhinov : 127 tickets de recette suivis page par page, 115 validés.', z: -30, side: -1 },
-  { piece: 'lame', skill: 'Tech', name: 'la lame', line: 'Padel Snipe : 2 992 commits et environ 10 100 cas de test, seul.', z: -47, side: 1 },
-  { piece: 'cape', skill: 'Marketing', name: 'la cape', line: 'Blog de Rhinov migré : 2 109 anciennes adresses testées une à une.', z: -64, side: -1 },
+  { piece: 'bottes', skill: 'UX/UI', name: 'les bottes', line: 'Orchestre à l’École : la jauge de don et le parcours d’un élève en 5 étapes, prototypés en code.', z: -30, side: -1 },
+  { piece: 'lame', skill: 'Tech', name: 'la lame', line: 'Village Vivant : 117 820 lignes de Java, dans 471 fichiers.', z: -47, side: 1 },
+  { piece: 'cape', skill: 'Marketing', name: 'la cape', line: 'Padel Snipe : ×11 impressions Google en 5 mois.', z: -64, side: -1 },
   { piece: 'serpent', skill: 'IA', name: 'le serpent', line: 'Écho : 93 % de cas réussis sur un jeu de test séparé (28 sur 30).', z: -81, side: 1 },
 ]
+
+// les glyphes et la couleur de chaque pièce (éclats, lumière, symbole gravé)
+const PIECE_GLYPH: Record<Piece, string> = { lanterne: '*~^', bottes: '=-:', lame: '@%/', cape: '(%&', serpent: 'vVA' }
+const PIECE_COL: Record<Piece, THREE.Color> = {
+  lanterne: new THREE.Color(1.5, 0.9, 0.3), bottes: new THREE.Color(1.0, 0.7, 0.45), lame: new THREE.Color(0.95, 1.15, 0.45),
+  cape: new THREE.Color(1.3, 0.3, 1.1), serpent: new THREE.Color(0.4, 1.2, 0.5),
+}
 
 // Le voyage en « temps de scroll » (dive 0..1) : marche, halte à chaque stèle, marche, ... puis la porte.
 const WALK = 0.105, HOLD = 0.062
@@ -78,6 +85,55 @@ function stele(seed: number) {
   g.computeVertexNormals()
   return new THREE.Mesh(g, lit('pierre', { grain: 0.8, grainScale: 6 }))
 }
+/** Le symbole de la pièce, gravé sur la face de la stèle et éclairé de sa couleur : on lit la stèle de loin. */
+function rune(piece: Piece, col: THREE.Color) {
+  let g: THREE.BufferGeometry
+  const ext = (sh: THREE.Shape) => new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false, curveSegments: 24 })
+  if (piece === 'serpent') {
+    const c = new THREE.CatmullRomCurve3([[0.12, 0.2], [-0.02, 0.22], [-0.11, 0.12], [0.0, 0.0], [0.11, -0.12], [0.02, -0.22], [-0.12, -0.2]].map(([x, y]) => new THREE.Vector3(x, y, 0)))
+    g = new THREE.TubeGeometry(c, 40, 0.028, 6, false)
+    g.scale(1, 1, 0.4)
+  } else {
+    const sh = new THREE.Shape()
+    if (piece === 'lanterne') {
+      sh.absarc(0, -0.02, 0.15, 0, Math.PI * 2, false)
+      const h = new THREE.Path(); h.absarc(0, -0.02, 0.09, 0, Math.PI * 2, true); sh.holes.push(h)
+      const top = new THREE.Shape(); top.moveTo(-0.05, 0.13); top.lineTo(0.05, 0.13); top.lineTo(0.03, 0.22); top.lineTo(-0.03, 0.22); top.closePath()
+      g = mergeTwo(ext(sh), ext(top))
+    } else if (piece === 'bottes') {
+      // une botte : tige évasée, revers, pied arrondi, talon
+      sh.moveTo(-0.1, 0.24); sh.lineTo(0.06, 0.24); sh.lineTo(0.05, 0.17); sh.lineTo(0.03, 0.17); sh.lineTo(0.035, -0.04)
+      sh.quadraticCurveTo(0.08, -0.08, 0.16, -0.1); sh.quadraticCurveTo(0.2, -0.12, 0.19, -0.17); sh.lineTo(0.19, -0.2)
+      sh.lineTo(-0.02, -0.2); sh.lineTo(-0.02, -0.23); sh.lineTo(-0.09, -0.23); sh.lineTo(-0.09, -0.2)
+      sh.lineTo(-0.085, 0.17); sh.lineTo(-0.11, 0.17); sh.closePath()
+      g = ext(sh)
+    } else if (piece === 'lame') {
+      sh.moveTo(-0.025, -0.06); sh.lineTo(0.025, -0.06); sh.lineTo(0.025, 0.2); sh.lineTo(0, 0.26); sh.lineTo(-0.025, 0.2); sh.closePath()
+      const guard = new THREE.Shape(); guard.moveTo(-0.11, -0.1); guard.lineTo(0.11, -0.1); guard.lineTo(0.11, -0.06); guard.lineTo(-0.11, -0.06); guard.closePath()
+      const grip = new THREE.Shape(); grip.moveTo(-0.018, -0.24); grip.lineTo(0.018, -0.24); grip.lineTo(0.018, -0.1); grip.lineTo(-0.018, -0.1); grip.closePath()
+      g = mergeTwo(mergeTwo(ext(sh), ext(guard)), ext(grip))
+    } else {
+      sh.moveTo(-0.07, 0.2); sh.lineTo(0.07, 0.2); sh.lineTo(0.17, -0.2); sh.lineTo(-0.17, -0.2); sh.closePath()
+      const h = new THREE.Path(); h.absarc(0, 0.12, 0.035, 0, Math.PI * 2, true); sh.holes.push(h)
+      g = ext(sh)
+    }
+  }
+  const n = g.attributes.position.count, c = new Float32Array(n * 3)
+  for (let i = 0; i < n; i++) c.set([col.r, col.g, col.b], i * 3)
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3))
+  return new THREE.Mesh(g, lit('lune', { vertexColors: true, emitBoost: 0.55, grain: 0.1 }))
+}
+function mergeTwo(a: THREE.BufferGeometry, b: THREE.BufferGeometry) {
+  const ai = a.index ? a.toNonIndexed() : a, bi = b.index ? b.toNonIndexed() : b
+  const pa = ai.attributes.position.array as Float32Array, pb = bi.attributes.position.array as Float32Array
+  const na = ai.attributes.normal.array as Float32Array, nb = bi.attributes.normal.array as Float32Array
+  const g = new THREE.BufferGeometry()
+  const pos = new Float32Array(pa.length + pb.length); pos.set(pa); pos.set(pb, pa.length)
+  const nor = new Float32Array(na.length + nb.length); nor.set(na); nor.set(nb, na.length)
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3))
+  return g
+}
+
 function willow(seed: number, h: number, trunk: THREE.Object3D[], fronds: { x: number; y: number; z: number; h: number; tint: THREE.Color }[]) {
   const R = rng(seed)
   const grp = new THREE.Group()
@@ -115,7 +171,6 @@ function willow(seed: number, h: number, trunk: THREE.Object3D[], fronds: { x: n
       const dome = 1 - (rr / 2.9) ** 2
       const y = top.y + 0.1 + dome * 0.9 + (R() - 0.5) * 0.35
       const clump = 0.5 + 0.5 * Math.sin(a * 5 + seed) * Math.sin(a * 3.3 + seed * 2)
-      if (clump < 0.42 && rr > 1.2) continue // des trouées entre les touffes : on voit le tronc et la nuit au travers
       const k = 0.5 + R() * 0.5
       out.push({ x, y, z, h: -(0.8 + R() * 2.2 + (rr / 2.9) * 1.6) * (0.7 + 0.5 * clump), tint: new THREE.Color(0.3 * k, 0.5 * k, 0.32 * k) })
     }
@@ -352,6 +407,11 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     st.position.set(x, H(x, s.z) - 0.05, s.z)
     st.rotation.y = -s.side * 0.5
     scene.add(st)
+    // le symbole gravé, sur la face tournée vers le sentier
+    const rc = PIECE_COL[s.piece].clone().multiplyScalar(1 / Math.max(PIECE_COL[s.piece].r, PIECE_COL[s.piece].g, PIECE_COL[s.piece].b))
+    const rn = rune(s.piece, rc)
+    rn.position.set(0, 1.12, 0.15)
+    st.add(rn)
     const el = labelEl(s)
     host.appendChild(el)
     // la pièce attend au-dessus de la stèle, elle tourne lentement dans sa propre lumière
@@ -457,11 +517,6 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   gr.overlay.add(sparks.points)
   const FIRE = "^*'.`"
   const fireC = [new THREE.Color(2.2, 0.9, 0.25), new THREE.Color(2.4, 1.5, 0.5), new THREE.Color(1.6, 0.45, 0.12)]
-  const PIECE_GLYPH: Record<Piece, string> = { lanterne: '*~^', bottes: '=-:', lame: '@%/', cape: '(%&', serpent: 'vVA' }
-  const PIECE_COL: Record<Piece, THREE.Color> = {
-    lanterne: new THREE.Color(1.5, 0.9, 0.3), bottes: new THREE.Color(1.0, 0.7, 0.45), lame: new THREE.Color(0.95, 1.15, 0.45),
-    cape: new THREE.Color(1.3, 0.3, 1.1), serpent: new THREE.Color(0.4, 1.2, 0.5),
-  }
 
   // --- état ---
   const S: WorldState = { open: 0, leave: 0, dive: 0, u: 0, dash: 0, tint: '#6f6c66', tintK: 0 }
@@ -483,6 +538,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   let t = 0, heroZ = START_Z, heroYaw = Math.PI, acc = 0
   const cam = V(), look = V(), camS = V(), lookS = V()
   let first = true
+  let flashT = -9
+  const flashCol = new THREE.Color()
   let snakeLeft = false
   let viewShift = 0
   const tmp = V(), proj = V()
@@ -543,7 +600,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
         const before = heroZ > hold + 1.2
         if (!o.done && (o.dwell > 0.45 || passed)) {
           o.done = true
-          if (!reduced && !passed) hero.gesture('PickUp_Table', 0.35)
+          if (!reduced && !passed) { hero.gesture('PickUp_Table', 0.35); flashT = t; flashCol.copy(PIECE_COL[o.s.piece]) }
           if (!reduced) for (let i = 0; i < 45; i++) {
             const a = Math.random() * Math.PI * 2, r = Math.random() * 0.5
             const g = PIECE_GLYPH[o.s.piece]
@@ -582,21 +639,26 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // la caméra ne quitte vraiment le portrait qu'une fois le titre parti (sinon le voyageur glisse sous le nom)
     const k = sss(clamp(open * 0.1 + leave * 0.9))
     // angle autour du voyageur, mesuré depuis +z (derrière lui quand il regarde le sentier)
-    const az = mix(Math.PI - 0.42, 0.32, k)
+    const az = mix(Math.PI - 0.42, nw ? 0.1 : 0.32, k)
     const dist = mix(nw ? 6.4 : 5.2, nw ? 5.6 : 4.4, k)
     const camH = mix(1.25, nw ? 3.0 : 2.3, k)
     cam.set(hp.x + Math.sin(az) * dist, hp.y + camH, hp.z + Math.cos(az) * dist)
     // derrière l'épaule : on regarde loin devant, le sentier s'enfonce vers la lune
     // sur mobile, le voyageur se tient plus bas, entre le titre et l'accroche
-    look.set(hp.x - 0.3 * k, hp.y + mix(nw ? 1.75 : 1.0, 1.25, k), hp.z - 5 * k)
+    // sur mobile, on regarde moins loin : le voyageur reste au centre de l'écran, pas au bord
+    look.set(hp.x - (nw ? 0 : 0.3) * k, hp.y + mix(nw ? 1.75 : 1.0, nw ? 1.0 : 1.25, k), hp.z - (nw ? 2.2 : 5) * k)
     // à l'accueil, le voyageur passe dans le tiers droit (le titre occupe la gauche)
     viewShift = mix(nw ? 0 : -0.2, 0, sss(leave))
     // l'arrêt : la caméra se rapproche et cadre le voyageur avec la stèle (de l'autre côté du sentier)
     const stop = stationObjs.reduce((b, o) => (o.hk > b.hk ? o : b), stationObjs[0])
     if (stop.hk > 0.001 && hero) {
       const sp = stop.stele.position, sd = stop.s.side
-      const mid = V((hp.x + sp.x) / 2, hp.y + 1.35, (hp.z + sp.z) / 2)
-      const stopCam = V(hp.x - sd * 1.7, hp.y + 1.95, hp.z + 3.7)
+      // chaque arrêt a son plan : contre-plongée sur la lanterne, plongée sur les bottes, profil pour la lame,
+      // plan large pour la cape (le vent), gros plan sur l'épaule pour le serpent
+      const SHOT = [[-1.2, 1.15, 3.0, 1.3], [-1.0, 2.7, 3.0, 0.7], [0.9, 1.35, 3.6, 1.3], [0.5, 1.9, 4.2, 1.2], [-0.8, 1.75, 2.1, 1.45]][STATIONS.indexOf(stop.s)]
+      const mx = nw ? 0.25 : 0.5
+      const mid = V(hp.x + (sp.x - hp.x) * mx, hp.y + SHOT[3], hp.z + (sp.z - hp.z) * mx)
+      const stopCam = V(hp.x + sd * SHOT[0] * (nw ? 0.5 : 1), hp.y + SHOT[1], hp.z + SHOT[2] * (nw ? 1.35 : 1))
       const kk = sss(stop.hk) * (1 - sss((d - 0.86) / 0.04))
       cam.lerp(stopCam, kk)
       look.lerp(mid, kk)
@@ -605,8 +667,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const gx = pathX(GATE_Z)
     const gate = sss((d - 0.88) / 0.05)
     if (gate > 0) {
-      cam.lerp(V(gx + 0.8, 2.0, GATE_Z + 9.5), gate)
-      look.lerp(V(gx, 5.2, GATE_Z), gate)
+      cam.lerp(V(gx + 0.6, 2.4, GATE_Z + (nw ? 18 : 12.5)), gate)
+      look.lerp(V(gx, 5.9, GATE_Z), gate)
     }
     const hall = sss((d - 0.93) / 0.07)
     if (hall > 0) {
@@ -641,7 +703,10 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       o.item.position.y = o.top.y + Math.sin(t * 1.4 + o.s.z) * 0.08
     }
     // une lumière froide accompagne le voyageur (au-dessus, côté caméra) : il reste lisible dans la nuit
-    setPoint(6, V(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 6, '#a9bcff', 1.5) // à mi-hauteur : le buste et les jambes
+    // à mi-hauteur : le buste et les jambes ; à la prise d'une pièce, un éclair de sa couleur l'enveloppe
+    const fk = reduced ? 0 : Math.max(0, 1 - (t - flashT) / 1.4)
+    const fill = new THREE.Color('#a9bcff').lerp(flashCol, fk * 0.85)
+    setPoint(6, V(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 6 + fk * 2, fill, 1.5 + fk * 2.2)
     // la prochaine pièce flotte au-dessus de sa stèle, dans sa lumière
     const next = stationObjs.find((o) => !o.done)
     if (next && gate < 0.01) {

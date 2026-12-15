@@ -430,6 +430,7 @@ export class Hero {
     snake.position.copy(ua.getWorldPosition(V())).add(V(-0.02, -0.06, 0))
     scene.add(snake)
     ua.attach(snake)
+    snake.userData.base = 1.55 // assez grand pour se lire sur l'épaule
     this.pieces.serpent = [snake]
 
     // animations : la base (repos / marche) sans le bras gauche, et le bras gauche à part (il tient la lanterne)
@@ -459,7 +460,7 @@ export class Hero {
     for (const o of this.pieces[p] ?? []) {
       o.visible = vis
       if (o.userData.hideWhenOn) (o.userData.hideWhenOn as THREE.Object3D).visible = !vis
-      if ((p === 'lanterne' || p === 'lame' || p === 'serpent') && o !== this.strap) o.scale.setScalar(0.3 + 0.7 * k)
+      if ((p === 'lanterne' || p === 'lame' || p === 'serpent') && o !== this.strap) o.scale.setScalar((0.3 + 0.7 * k) * (o.userData.base ?? 1))
     }
     if (p === 'cape') this.cloth.fringe.visible = vis
   }
