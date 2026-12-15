@@ -414,7 +414,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'Enter' && !tgt.closest('button, a')) { e.preventDefault(); openProject(ORDER[Math.round(curU)], true) }
 })
 
-// ---------- section IA : le cerveau d'Écho (src/ia.ts) ----------
+// ---------- section IA : cinq systèmes en fiches (src/ia.ts) ----------
 initIA($('#ia'), { reduced, typo: frTypo })
 
 // ---------- boîte à outils ----------

@@ -1,93 +1,59 @@
-/* Section #ia : cinq systèmes d'IA, dessinés en glyphes dans une fenêtre de jeu collée à l'écran, et leurs fiches.
-   VOICE   ce qu'il a monté, dit simplement, chaque chiffre avec sa source
-   IDEA    la nuit continue : une fenêtre de jeu collée à l'écran, les fiches défilent à côté
-   COLOUR  nuit et traits gris de 1 px ; les couleurs des matières du voyage : vert du serpent = IA, bleu de lune =
-           outil, lime = humain, magenta = signal, ambre = attente
-   TYPE    Anybody pour les titres de fiche, Ronzino pour le texte, Departure Mono 11 px pour l'interface
-   LAYOUT  bureau : fenêtre collée à gauche, fiches à droite ; mobile : fenêtre collée en haut, fiches dessous */
-.ia { background: var(--night); color: var(--ink); padding-bottom: var(--s9); }
-.ia .sec-head { margin-bottom: var(--s5); }
+/* Section #ia : cinq systèmes d'IA, en fiches posées dans une grille éditoriale.
+   VOICE   ce qu'il a monté, dit simplement ; un chiffre par fiche, avec sa source
+   IDEA    la nuit continue : chaque fiche est un panneau d'interface, avec un petit schéma en glyphes
+   COLOUR  nuit et traits gris de 1 px ; dans les schémas seulement, les couleurs des matières du voyage : vert du
+           serpent = IA, bleu de lune = outil, lime = humain, ambre = attente, magenta = signal
+   TYPE    Anybody pour le verbe et le chiffre, Ronzino pour le texte, Departure Mono 11 px pour le projet et la source
+   LAYOUT  bureau : 2 fiches larges puis 3 ; tablette : 2 colonnes ; mobile : une colonne. Les lignes de chaque rangée
+           sont alignées (sous-grille) : schémas, verbes, phrases, chiffres et sources à la même hauteur */
+.ia { background: var(--night); color: var(--ink); }
 .ia .lead { color: #d9d5e0; }
 
-/* ---------- le monde : la fenêtre et les fiches, dans la nuit ---------- */
-.ia-run { --fr: #4b4757; position: relative; margin: 0 calc(-1 * var(--gut)); padding: var(--s7) var(--gut) var(--s10);
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: var(--s8); align-items: start;
-  color: var(--ink); isolation: isolate; }
-/* un clair de lune très doux derrière la fenêtre, sans couleur */
-.ia-run::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
-  background: radial-gradient(60% 50% at 30% 30%, #14111f 0%, transparent 70%), radial-gradient(40% 40% at 80% 75%, #100e18 0%, transparent 70%); }
+.ia-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s5); }
+.ia-card { grid-column: span 2; grid-row: span 5; display: grid; grid-template-rows: subgrid; row-gap: 0; position: relative;
+  background: #0d0b14; border: 1px solid var(--line); outline-offset: 4px;
+  opacity: 0; transform: translateY(24px);
+  transition: opacity .9s var(--ease), transform .9s var(--ease), border-color .4s var(--ease);
+  transition-delay: calc(var(--k, 0) * 110ms), calc(var(--k, 0) * 110ms), 0s; }
+.ia-card:nth-child(-n + 2) { grid-column: span 3; }
+.ia-card.in { opacity: 1; transform: none; }
+.ia-card:hover, .ia-card:focus-within { border-color: #625c78; }
 
-/* ---------- la fenêtre ---------- */
-.ia-view { position: sticky; top: 88px; height: calc(100svh - 112px); min-height: 480px; max-height: 860px; }
-.ia-win { position: relative; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #07060b; border: 1px solid #b9b5c3;
-  box-shadow: 0 48px 96px -40px #000; }
-/* le second cadre, à 6 px : des équerres aux quatre coins */
-.ia-win::before { content: ''; position: absolute; inset: -7px; pointer-events: none; border: 1px solid var(--fr);
-  -webkit-mask: linear-gradient(#000 0 0) top left / 24px 24px no-repeat, linear-gradient(#000 0 0) top right / 24px 24px no-repeat, linear-gradient(#000 0 0) bottom left / 24px 24px no-repeat, linear-gradient(#000 0 0) bottom right / 24px 24px no-repeat;
-  mask: linear-gradient(#000 0 0) top left / 24px 24px no-repeat, linear-gradient(#000 0 0) top right / 24px 24px no-repeat, linear-gradient(#000 0 0) bottom left / 24px 24px no-repeat, linear-gradient(#000 0 0) bottom right / 24px 24px no-repeat; }
-.ia-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: 0 var(--s2) 0 var(--s4); border-bottom: 1px solid #b9b5c3; min-height: 44px; }
-.ia-now { font: 400 11px/1 var(--mono); color: var(--ink); white-space: nowrap; -webkit-font-smoothing: none; }
-.ia-now::before { content: '■'; color: var(--lime); margin-right: var(--s2); }
-.ia-tabs { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; }
-.ia-tabs::-webkit-scrollbar { display: none; }
-.ia-tabs a { position: relative; display: inline-flex; align-items: center; min-height: 43px; padding: 0 var(--s3); font: 400 11px/1 var(--mono); color: var(--dim); text-decoration: none; white-space: nowrap; -webkit-font-smoothing: none; transition: color .3s; }
-.ia-tabs a::after { content: ''; position: absolute; left: var(--s3); right: var(--s3); bottom: -1px; height: 1px; background: var(--ink); transform: scaleX(0); transition: transform .5s var(--ease); }
-.ia-tabs a:hover { color: var(--ink); }
-.ia-tabs a[aria-current] { color: var(--ink); }
-.ia-tabs a[aria-current]::after { transform: none; }
-.ia-tabs a[aria-current]::before { content: '>'; position: absolute; left: 2px; color: var(--hot); }
-.ia-tabs a:focus-visible { outline-offset: -2px; }
-.ia-cv { width: 100%; height: 100%; display: block; }
-.ia-key { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); padding: var(--s3) var(--s4); border-top: 1px solid var(--fr); font: 400 11px/1 var(--mono); color: var(--dim); -webkit-font-smoothing: none; }
-.ia-key span::before { content: '■ '; }
-.k-ai::before { color: #59c96b; } .k-tool::before { color: #9fb4ff; } .k-human::before { color: var(--lime); } .k-hot::before { color: var(--hot); }
+/* le schéma : une fenêtre de nuit en haut de la fiche, sa hauteur posée par ia.ts */
+.ia-fig { position: relative; height: 252px; background: var(--night); border-bottom: 1px solid var(--line); }
+.ia-fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-/* ---------- les fiches ---------- */
-.ia-steps { list-style: none; margin: 0; padding: 0; }
-/* chaque fiche passe au centre de l'écran : une hauteur d'écran par fiche */
-.ia-step { position: relative; min-height: 84svh; display: flex; align-items: center; }
-.ia-step:first-child { min-height: 64svh; align-items: flex-start; padding-top: 16svh; }
-.ia-step:last-child { min-height: 70svh; align-items: flex-end; padding-bottom: 22svh; }
-.ia-anchor { position: absolute; left: 0; top: calc(50% - 50svh); }
-.ia-card { position: relative; width: 100%; background: #0d0b14; border: 1px solid var(--fr); padding: 0 var(--s5) var(--s5);
-  opacity: .5; transform: translateX(16px); transition: opacity .6s var(--ease), transform .8s var(--ease), border-color .6s; }
-.ia-card.on { opacity: 1; transform: none; border-color: #b9b5c3; }
-.ia-proj { display: flex; justify-content: space-between; gap: var(--s3); margin: 0 calc(-1 * var(--s5)) var(--s5); padding: var(--s3) var(--s5); border-bottom: 1px solid var(--fr);
-  font: 400 11px/1.4 var(--mono); color: var(--ink); -webkit-font-smoothing: none; }
-.ia-proj i { font-style: normal; color: var(--dim); }
-.ia-card.on .ia-proj i { color: var(--lime); }
-.ia-card h3 { font-size: var(--t4); line-height: .95; font-weight: 850; margin-bottom: var(--s4); }
-.ia-txt { font-size: var(--t6); line-height: 1.55; color: #d9d5e0; }
-.ia-facts { margin: var(--s5) 0 0; display: grid; }
-.ia-facts div { display: grid; grid-template-columns: minmax(7.5em, 1fr) minmax(0, 1.5fr); align-items: baseline; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid #24212f; }
-.ia-facts dt { font: 400 var(--t7)/1.35 var(--text); color: var(--dim); }
-.ia-facts dd { margin: 0; font: italic 800 var(--t5)/1.15 var(--title); font-stretch: var(--tw2); word-spacing: .12em; text-align: right; color: var(--ink); }
-.ia-src { margin-top: var(--s4); font: 400 11px/1.5 var(--mono); color: var(--dim); -webkit-font-smoothing: none; }
+.ia-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s4); flex-wrap: wrap; padding: var(--s5) var(--s5) 0; }
+.ia-head h3 { font-size: var(--t4); font-stretch: var(--tw2); font-weight: 900; line-height: 1; }
+.ia-proj { font: 400 11px/1.4 var(--mono); color: var(--dim); -webkit-font-smoothing: none; }
+.ia-txt { padding: var(--s3) var(--s5) 0; font: 400 var(--t6)/1.55 var(--text); color: #d9d5e0; max-width: 46ch; }
 
-/* ---------- l'inventaire : les outils d'IA ---------- */
-.ia-inv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s4) var(--s6); align-items: center; padding-top: var(--s7); border-top: 1px solid var(--line); }
-.ia-inv-l { font: 400 11px/1 var(--mono); color: var(--dim); -webkit-font-smoothing: none; }
-.ia-inv-l::before { content: '■'; margin-right: var(--s2); color: #59c96b; }
-.ia-inv ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
-.ia-inv li { font: 400 11px/1 var(--mono); padding: var(--s2) var(--s3); border: 1px solid #3a3746; background: #0d0b14; color: var(--ink); -webkit-font-smoothing: none; }
+/* le chiffre : grand, penché, serré ; son libellé dessous */
+.ia-num { display: grid; align-content: end; gap: var(--s2); padding: var(--s6) var(--s5) 0; }
+.ia-num b { font: italic 900 var(--t3)/.9 var(--title); font-stretch: var(--tw2); word-spacing: .12em; color: var(--ink); white-space: nowrap; }
+.ia-num span { font: 400 var(--t7)/1.4 var(--text); color: var(--dim); }
 
-@media (max-width: 900px) {
-  .ia-run { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: var(--s5); padding-bottom: var(--s8); }
-  .ia-view { top: 64px; height: min(50svh, 440px); min-height: 0; z-index: 2; }
-  .ia-view::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: var(--s5); background: linear-gradient(var(--night), transparent); pointer-events: none; }
-  .ia-now { display: none; }
-  .ia-bar { padding-left: 0; }
-  .ia-tabs { flex: 1; -webkit-mask: linear-gradient(90deg, #000 85%, transparent); mask: linear-gradient(90deg, #000 85%, transparent); }
-  .ia-tabs a { padding: 0 var(--s2) 0 var(--s3); }
-  .ia-key { padding: var(--s2) var(--s3); gap: var(--s2) var(--s3); }
-  .ia-step, .ia-step:first-child, .ia-step:last-child { min-height: 0; padding: var(--s7) 0 var(--s8); align-items: flex-start; }
-  .ia-step:first-child { padding-top: var(--s8); }
-  .ia-step:last-child { padding-bottom: 30svh; }
-  .ia-anchor { top: calc(var(--s7) - 56svh - 64px); }
-  .ia-card { padding: 0 var(--s4) var(--s4); transform: none; }
-  .ia-proj { margin: 0 calc(-1 * var(--s4)) var(--s4); padding: var(--s3) var(--s4); }
-  .ia-inv { grid-template-columns: minmax(0, 1fr); padding-top: var(--s7); }
+.ia-src { align-self: end; margin: var(--s5) var(--s5) 0; padding: var(--s3) 0 var(--s5); border-top: 1px solid var(--line); font: 400 11px/1.5 var(--mono); color: var(--dim); -webkit-font-smoothing: none; }
+
+/* la légende des couleurs des schémas */
+.ia-key { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin-top: var(--s5); font: 400 11px/1 var(--mono); color: var(--dim); -webkit-font-smoothing: none; }
+.ia-key span::before { content: '■'; margin-right: var(--s2); }
+.k-ai::before { color: #59c96b; } .k-tool::before { color: #9fb4ff; } .k-human::before { color: var(--lime); }
+.k-wait::before { color: #ffb347; } .k-hot::before { color: var(--hot); }
+
+@media (max-width: 1100px) {
+  .ia-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ia-card, .ia-card:nth-child(-n + 2) { grid-column: span 1; }
+  .ia-card:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .ia-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+  .ia-card:last-child { grid-column: auto; }
+  .ia-head { padding: var(--s4) var(--s4) 0; }
+  .ia-txt { padding: var(--s2) var(--s4) 0; }
+  .ia-num { padding: var(--s5) var(--s4) 0; }
+  .ia-src { margin: var(--s4) var(--s4) 0; padding-bottom: var(--s4); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ia-card { transform: none; transition: opacity .3s; }
+  .ia-card { opacity: 1; transform: none; transition: none; }
 }
