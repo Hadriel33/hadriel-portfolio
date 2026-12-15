@@ -604,6 +604,7 @@ type Inst = {
   id: string; el: HTMLElement; slot: HTMLElement | null; layers: LI[]
   cols: number; rows: number; cw: number; chh: number; W: number; H: number; s: S
   visible: boolean; ready: boolean; last: number; active: boolean
+  lx: number; ly: number; lk: number; lt: number; lit: boolean // la lumière du pointeur : position (0 à 1), force, cible
   lum: Float32Array; jit: Float32Array; dith: Float32Array // un tirage fixe par cellule : grain des aplats, tramage des zones sombres
 }
 const all = new Set<Inst>()
@@ -680,6 +681,7 @@ function render(I: Inst, li: LI, t: number, fx: boolean) {
   const A = atlasFor(cw, chh), aw = A.w, ah = A.h, atl = A.cv
   const ramp = L.ramp ?? RAMP, n = ramp.length, cut = L.cut ?? 0.05, gate = L.gate ?? 0.6
   const sweep = fx && L.sweep, flick = fx ? L.flick ?? 0 : 0
+  const lk = fx ? I.lk : 0, lx = I.lx * s.A, ly = I.ly
   const edges = L.edge ?? !L.pick
   // 1. l'intensité de chaque cellule : entre la luminance et le canal le plus fort, pour que les couleurs
   //    saturées (rouge de rideau, bleu de nuit) ne disparaissent pas
@@ -701,6 +703,9 @@ function render(I: Inst, li: LI, t: number, fx: boolean) {
       const x = ((i + 0.5) / cols) * s.A
       let wb = 0
       if (sweep) { const e = x - y * 0.45 - band; wb = Math.exp(-e * e * 30); v *= 1 + 0.4 * wb }
+      // la lumière du pointeur : un disque doux qui éclaire et fait sortir des glyphes de l'ombre, là où il passe
+      let lb = 0
+      if (lk > 0.003) { const dx = x - lx, dy = y - ly; lb = lk * Math.exp(-(dx * dx + dy * dy) * 12); v *= 1 + lb; wb += lb * 0.6 }
       // sous le seuil, rien ; dans les zones sombres, une cellule sur deux, trois, quatre (tramage fixe) : le noir
       // reste noir, les dégradés deviennent des semis de glyphes
       if (v < cut || (v < DITH && I.dith[o] * DITH > v * 1.15)) { li.ch[o] = ''; continue }
@@ -717,7 +722,7 @@ function render(I: Inst, li: LI, t: number, fx: boolean) {
           c = ax > ay * 2.2 ? '|' : ay > ax * 2.2 ? (gy > 0 ? '_' : '-') : gx * gy > 0 ? '/' : '\\'
         }
       }
-      if (flick && Math.random() < flick) c = ramp[1 + Math.floor(Math.random() * (n - 1))] || c
+      if ((flick || lb > 0.35) && Math.random() < flick + lb * 0.06) c = ramp[1 + Math.floor(Math.random() * (n - 1))] || c
       // couleur : celle de la peinture, portée à une intensité qui suit la luminance
       let r = d[k], gg = d[k + 1], b = d[k + 2]
       const m = Math.max(r, gg, b, 1), q = (78 + 177 * Math.sqrt(Math.min(1, v * 1.2 + edge * 0.25))) / m
@@ -757,7 +762,13 @@ function tick(now: number) {
     if (!on) { if (I.active) { I.active = false; renderAll(I, now / 1000, false) } continue }
     if (now - I.last < 50) continue
     I.last = now
-    renderAll(I, now / 1000, true, I.active)
+    // la lumière du pointeur glisse vers sa cible ; tant qu'elle est là, tous les plans sont repeints, puis une
+    // dernière fois sans elle
+    I.lk += (I.lt - I.lk) * 0.3
+    if (I.lt === 0 && I.lk < 0.003) I.lk = 0
+    const lit = I.lk > 0
+    renderAll(I, now / 1000, true, I.active && !lit && !I.lit)
+    I.lit = lit
     I.active = true
   }
   looping = any
@@ -778,13 +789,24 @@ export function mountScenes(root: ParentNode) {
       if ('filter' in gbg) gbg.filter = 'blur(1px)'
       return { L, cv, g: cv.getContext('2d')!, lo, lg: lo.getContext('2d', { willReadFrequently: true })!, gl, gg: gl.getContext('2d')!, gi: new ImageData(1, 1), gb, gbg, ch: [], ck: new Uint16Array(0) }
     })
-    const I: Inst = { id, el, slot: el.closest('.slot'), layers, cols: 0, rows: 0, cw: 0, chh: 0, W: 0, H: 0, s: { A: 1, t: 0, kx: 0, ky: 0 }, visible: false, ready: false, last: 0, active: false, lum: new Float32Array(0), jit: new Float32Array(0), dith: new Float32Array(0) }
+    const I: Inst = { id, el, slot: el.closest('.slot'), layers, cols: 0, rows: 0, cw: 0, chh: 0, W: 0, H: 0, s: { A: 1, t: 0, kx: 0, ky: 0 }, visible: false, ready: false, last: 0, active: false, lx: 0.5, ly: 0.5, lk: 0, lt: 0, lit: false, lum: new Float32Array(0), jit: new Float32Array(0), dith: new Float32Array(0) }
     const fit = () => { if (size(I)) renderAll(I, reduced ? 2.2 : performance.now() / 1000, false) }
     document.fonts.load(`10px ${MONO}`).catch(() => null).then(() => { new ResizeObserver(fit).observe(el); fit() })
     new IntersectionObserver(([en]) => { I.visible = en.isIntersecting; if (I.visible) wake() }).observe(el)
     all.add(I)
     byEl.set(el, I)
   })
+}
+
+/** La lumière du pointeur sur une scène (x, y de 0 à 1 dans sa fenêtre), ou null pour l'éteindre. Visible sur la
+ *  carte du centre seulement, qui est la seule animée. */
+export function sceneLight(el: HTMLElement, x: number | null, y = 0.5) {
+  const I = byEl.get(el)
+  if (!I || reduced) return
+  if (x === null) { I.lt = 0; return }
+  // les plans débordent de 5 % de chaque côté de la fenêtre (.lyr, matrix.css)
+  I.lx = (x + 0.05) / 1.1; I.ly = (y + 0.05) / 1.1; I.lt = 1
+  wake()
 }
 
 // ---------- grossissement de la scène, pour entrer dans une carte ----------

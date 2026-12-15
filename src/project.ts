@@ -22,6 +22,9 @@ function hero(p: Project, d: Dossier) {
   const img = d.hero
   const wide = img && !/echo|campus/.test(p.id) // captures de bureau ou de jeu : cadre de navigateur ; sinon téléphone
   const alt = esc(d.gallery.find((g) => g.src === img)?.alt ?? 'Capture de ' + p.title)
+  // les chiffres de content.ts qui ne sont pas déjà dans les chiffres clés de la page : ils restent dans l'en-tête
+  const kv = new Set(d.kpis.map((k) => k.v))
+  const facts = p.figures.filter((f) => !kv.has(f.v))
   const media = !img
     ? `<div class="pj-media typo poster"><div class="pst-box">${posterCanvas(p.id, 'top')}${typoCover(p, d, true)}</div></div>`
     : wide
@@ -36,6 +39,7 @@ function hero(p: Project, d: Dossier) {
       <dl class="pj-meta">
         <div><dt>Rôle</dt><dd>${esc(d.role)}</dd></div>
         <div><dt>Quand</dt><dd>${esc(d.year)}</dd></div>
+        ${facts.length ? `<div class="pj-facts"><dt>En chiffres</dt><dd>${facts.map((f) => `<span><b>${esc(f.v)}</b> ${esc(f.l)}</span>`).join('')}</dd></div>` : ''}
       </dl>
       <ul class="pj-skills" aria-label="Compétences montrées">${d.skills.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
     </div>

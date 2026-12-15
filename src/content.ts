@@ -31,9 +31,9 @@ export type Project = {
   did: string[]
   stack: string[]
   figures: { v: string; l: string }[]
-  // les trois lignes de la carte de la matrice (src/matrix.ts) : des chiffres déjà dans figures ou dans
-  // dossiers.ts, avec un libellé court
-  card: { v: string; l: string }[]
+  // la ligne de la carte de la matrice (src/matrix.ts), sous le titre : le fait le plus fort du projet, repris
+  // de figures, de pitch ou de dossiers.ts (moins de 60 signes). Les chiffres détaillés vont dans la page.
+  line: string
   link?: { href: string; label: string }
   bg: string
   ink: string
@@ -63,7 +63,7 @@ export const PROJECTS: Project[] = [
       { v: '93 %', l: 'réponses justes sur un jeu de test séparé (28 sur 30)' },
       { v: '59 vs 18 %', l: 'retour client, suivi ou non' },
     ],
-    card: [{ v: '0,84', l: 'AUC du score de risque' }, { v: '93 %', l: 'cas réussis, test séparé' }, { v: '59 vs 18 %', l: 'retour client, suivi ou non' }],
+    line: '93 % de cas réussis sur un jeu de test séparé',
     link: { href: 'https://snipe-biped.vercel.app', label: 'snipe-biped.vercel.app' },
     bg: '#471ec6', ink: '#f7f5fc', accent: '#d9ef3a', visual: 'echo', shot: './shots/echo.webp',
   },
@@ -86,7 +86,7 @@ export const PROJECTS: Project[] = [
       { v: '94 %', l: 'de bonnes décisions de modération' },
       { v: '10 / 10', l: 'arnaques bloquées en test' },
     ],
-    card: [{ v: '97 %', l: 'tri « Pour moi » juste' }, { v: '94 %', l: 'modération juste' }, { v: '10 / 10', l: 'arnaques bloquées en test' }],
+    line: 'Tri « Pour moi » juste à 97 % (73 % par mots-clés)',
     link: { href: 'https://entraide-campus.vercel.app', label: 'entraide-campus.vercel.app' },
     bg: '#f3e54a', ink: '#111111', accent: '#d7141a', visual: 'campus', shot: './shots/campus.webp',
   },
@@ -109,7 +109,7 @@ export const PROJECTS: Project[] = [
       { v: '5', l: 'langues' },
       { v: '81', l: 'articles SEO' },
     ],
-    card: [{ v: '~190', l: 'comptes créés' }, { v: '81', l: 'articles SEO, 5 langues' }, { v: '2 992', l: 'commits depuis mars, seul' }],
+    line: '×11 impressions Google en 5 mois',
     link: { href: 'https://padelsnipe.com', label: 'padelsnipe.com' },
     bg: '#0e1130', ink: '#f5f0e8', accent: '#6edaff', visual: 'snipe', shot: './shots/snipe.webp',
   },
@@ -133,7 +133,7 @@ export const PROJECTS: Project[] = [
       { v: '60 i/s', l: 'moteur serveur' },
       { v: 'Glicko-2', l: 'classement' },
     ],
-    card: [{ v: '55 000', l: 'lignes de code' }, { v: '60 i/s', l: 'moteur serveur' }, { v: 'Glicko-2', l: 'classement' }],
+    line: '55 000 lignes de code, moteur serveur à 60 i/s',
     bg: '#0b1430', ink: '#fdfcf6', accent: '#fff200', visual: 'smash', shot: './shots/smash.webp', wide: true,
   },
   {
@@ -155,7 +155,7 @@ export const PROJECTS: Project[] = [
       { v: '7,06 %', l: 'conversion du Compagnon IA' },
       { v: '×4,8', l: 'un visiteur récurrent achète plus' },
     ],
-    card: [{ v: '64 388', l: 'conversations analysées' }, { v: '7,06 %', l: 'conversion du Compagnon IA' }, { v: '×4,8', l: 'achats, visiteur récurrent' }],
+    line: '64 388 conversations du Compagnon IA analysées',
     bg: '#e9e3d6', ink: '#1b1a17', accent: '#c4472d', visual: 'rhinov',
   },
   {
@@ -176,7 +176,7 @@ export const PROJECTS: Project[] = [
       { v: '8', l: 'axes notés' },
       { v: '6', l: 'constats' },
     ],
-    card: [{ v: '15 000', l: 'commandes par mois' }, { v: '8', l: 'axes notés' }, { v: '6', l: 'constats, 1 recommandation' }],
+    line: '8 axes notés, du tunnel d’achat au SAV',
     bg: '#d9dde6', ink: '#14161c', accent: '#2a2f8f', visual: 'audit',
   },
   {
@@ -198,7 +198,7 @@ export const PROJECTS: Project[] = [
       { v: '15', l: 'applis dans le téléphone du jeu' },
       { v: '10', l: 'caractères de villageois' },
     ],
-    card: [{ v: '117 820', l: 'lignes de Java' }, { v: '15', l: 'applis du téléphone en jeu' }, { v: '10', l: 'caractères de villageois' }],
+    line: '117 820 lignes de Java, dans 471 fichiers',
     bg: '#1e3519', ink: '#f4efdf', accent: '#ff8fb8', visual: 'village',
   },
   {
@@ -219,7 +219,7 @@ export const PROJECTS: Project[] = [
       { v: '12', l: 'Skills Claude' },
       { v: '28', l: 'actions sur 90 jours' },
     ],
-    card: [{ v: '27', l: 'sources croisées' }, { v: '28', l: 'actions sur 90 jours' }, { v: '12', l: 'Skills Claude' }],
+    line: 'Un cockpit que le DG lit en quatre minutes le lundi',
     bg: '#123f3a', ink: '#f5f1ec', accent: '#ff6b4a', visual: 'nexta',
   },
   {
@@ -240,7 +240,7 @@ export const PROJECTS: Project[] = [
       { v: '34 €', l: 'coût réel d’un don de 100 €' },
       { v: '6', l: 'instruments qui entrent un à un' },
     ],
-    card: [{ v: '6', l: 'paliers, de 30 € à 1 500 €' }, { v: '34 €', l: 'don de 100 €, coût réel' }, { v: '6', l: 'instruments, un par palier' }],
+    line: '6 paliers de don, chaque palier ajoute un instrument',
     bg: '#363532', ink: '#fffde6', accent: '#ffc108', visual: 'oae',
   },
 ]
