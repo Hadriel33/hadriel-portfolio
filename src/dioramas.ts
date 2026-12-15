@@ -118,19 +118,21 @@ const snipe: Def = { yaw: -0.42, swing: 0.28, elev: 0.34, margin: 0.93, build(c)
   for (const [x, z] of [[-0.79, -0.74], [0, -0.74], [0.79, -0.74], [-0.79, 0]]) put(r, mesh(box(0.05, 0.56, 0.05), 'socle', '#9aa3b8'), x, 0.28, z)
   for (let i = 1; i <= 4; i++) put(r, mesh(box(0.012, 0.46, 0.012), 'socle', '#9aa3b8'), -0.79, 0.23, i / 5 * 0.74)
   for (let j = 1; j <= 2; j++) put(r, mesh(box(0.012, 0.012, 0.74), 'socle', '#9aa3b8'), -0.79, j * 0.18, 0.37)
-  // la raquette, debout contre la vitre : face blanche percée, cadre cyan, manche gainé
-  const rk = put(r, new THREE.Group(), 0.04, 0.0, -0.52, -0.12, 0.18, 0.05)
+  // la raquette, penchée contre la vitre : face sombre en carbone percée de trous (une face blanche se lisait
+  // comme une tête), cadre cyan lumineux, manche gainé et dragonne
+  const rk = put(r, new THREE.Group(), 0.04, 0.0, -0.5, -0.2, 0.32, 0.16)
   rk.scale.setScalar(1.55)
   const face = new THREE.ExtrudeGeometry(racketShape(true), { depth: 0.03, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 2, curveSegments: 10 })
   face.translate(0, 0, -0.015)
-  put(rk, mesh(face, 'plastique', '#eef2f8'))
+  put(rk, mesh(face, 'socle', '#2a3a70')) // mat : il ne renvoie pas la lumière en blanc
   const rim = new THREE.Shape(), hole = new THREE.Path()
   rim.absellipse(0, 0.62, 0.264, 0.324, 0, TAU, false, 0)
   hole.absellipse(0, 0.62, 0.232, 0.292, 0, TAU, true, 0)
   rim.holes.push(hole)
   const rg = new THREE.ExtrudeGeometry(rim, { depth: 0.054, bevelEnabled: false, curveSegments: 48 }); rg.translate(0, 0, -0.027)
-  put(rk, mesh(rg, 'plastique', '#6edaff'))
-  put(rk, mesh(cyl(0.034, 0.038, 0.25, 12), 'cuir', '#2b3554'), 0, 0.125, 0)
+  put(rk, mesh(rg, 'émail', '#6edaff', { emitBoost: 0.55 }))
+  put(rk, mesh(cyl(0.034, 0.038, 0.25, 12), 'cuir', '#d9ef3a'), 0, 0.125, 0)
+  put(rk, mesh(new THREE.TorusGeometry(0.05, 0.008, 6, 18), 'cuir', '#d9ef3a'), 0, -0.02, 0.02, 1.2, 0, 0)
   // une balle au pied de la raquette, une autre qui rebondit
   put(r, mesh(sph(0.068, 18), 'balle'), -0.3, 0.068, -0.3)
   const ball = put(r, mesh(sph(0.075, 18), 'balle'), 0.5, 0.075, 0.35)

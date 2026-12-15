@@ -279,17 +279,9 @@ export const CV = {
     { d: 'produit', k: 'Produit', v: 'Specs, cahier des charges, recette, roadmap · Agile (Scrum, Kanban) · Redmine, Trello' },
     { d: 'ux', k: 'UX / UI', v: 'Figma, wireframes, design system, Suite Adobe, Canva, DA et mascottes' },
     { d: 'data', k: 'Data', v: 'SQL, Python, Power BI, Tableau, GA4, GTM, Excel · scoring, analyse de conversion' },
-    { d: 'tech', k: 'Tech', v: 'HTML, CSS, JS, TypeScript, Next.js, Supabase, Vercel, Three.js, API Claude, Stripe' },
     { d: 'marketing', k: 'Marketing', v: 'CRM, HubSpot, e-mails de cycle de vie, paid, SEO, réseaux sociaux, PAO' },
     { d: 'ia', k: 'IA', v: 'Claude Code au quotidien, API Claude (Haiku), Vercel AI SDK, MCP, n8n · bancs d’évaluation, humain dans la boucle' },
     { d: 'jeu', k: 'Sport et gaming', v: 'Padel (Padel Snipe), jeu vidéo en WebGL (Padel Snipe Smash), mod Minecraft en Java (Village Vivant)' },
-  ],
-  // la ligne de « matériaux » de la fiche : des outils déjà cités dans `skills`, chacun relié à son domaine
-  tools: [
-    { n: 'Figma', d: 'ux' }, { n: 'Trello', d: 'produit' }, { n: 'SQL', d: 'data' }, { n: 'Python', d: 'data' },
-    { n: 'Power BI', d: 'data' }, { n: 'GA4', d: 'data' }, { n: 'TypeScript', d: 'tech' }, { n: 'Next.js', d: 'tech' },
-    { n: 'Supabase', d: 'tech' }, { n: 'Three.js', d: 'tech' }, { n: 'HubSpot', d: 'marketing' }, { n: 'SEO', d: 'marketing' },
-    { n: 'Claude Code', d: 'ia' }, { n: 'MCP', d: 'ia' }, { n: 'WebGL', d: 'jeu' },
   ],
   certs: [
     { v: 'B2', l: 'Anglais' },
@@ -297,7 +289,7 @@ export const CV = {
     { v: 'ANSSI', l: 'MOOC cybersécurité' },
     { v: 'B', l: 'Permis' },
   ],
-  interests: ['Padel', 'Jeu vidéo', 'Pixel art', 'Graphisme rétro'],
+  interests: ['Padel', 'Jeu vidéo'],
 }
 
 // Section #ia : comment Hadriel construit et encadre l'IA, projet par projet (src/ia.ts dessine chaque système en

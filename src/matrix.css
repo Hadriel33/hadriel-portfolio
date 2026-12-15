@@ -21,7 +21,7 @@
 .card { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; width: 100%; height: 100%; padding: 0; border: 0; margin: 0; font: inherit; text-align: left; cursor: pointer; pointer-events: auto;
   background: var(--pb); color: var(--ink); border-radius: var(--r); overflow: hidden;
   box-shadow: inset 0 0 0 1px var(--pl);
-  -webkit-box-reflect: below 16px linear-gradient(to bottom, transparent 70%, rgba(255, 255, 255, .12)); transition: box-shadow .5s var(--ease); }
+  -webkit-box-reflect: below 16px linear-gradient(to bottom, transparent 88%, rgba(255, 255, 255, .07)); transition: box-shadow .5s var(--ease); }
 .slot.center .card { box-shadow: inset 0 0 0 1px var(--pl2); }
 /* les coins : huit traits de 8 px sur le filet */
 .card .pc-cm { position: absolute; inset: 0; z-index: 3; pointer-events: none; --c: var(--pt);

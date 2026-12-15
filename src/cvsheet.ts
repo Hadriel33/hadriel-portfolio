@@ -13,7 +13,7 @@ import { initHeroPortrait } from './cvhero'
 import './cvsheet.css'
 import { CV, PERSON } from './content'
 import { esc } from './charts'
-import { DOMAINS, domain, playerStats, initPlayerCard } from './player'
+import { DOMAINS, domain } from './player'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const NB = ' '
@@ -23,7 +23,6 @@ const TABS = [
   { id: 'exp', k: 'Expérience' },
   { id: 'edu', k: 'Formation' },
   { id: 'skl', k: 'Compétences' },
-  { id: 'card', k: 'Carte de joueur' },
 ] as const
 
 // ---------- les dates : « sept. 2024 – auj. », « mai 2024 · 4 mois », « 2025 – 2027 », « 2019 » ----------
@@ -70,7 +69,7 @@ function panel(id: string) {
       const d = domain(s.d)
       return `<li data-d="${d.id}" style="--c:${d.col}"><p class="cvs-sk"><i aria-hidden="true">${esc(d.glyph)}</i>${esc(s.k)}</p><p class="cvs-txt">${esc(s.v)}</p></li>`
     }).join('')}</ul>`
-    default: return `<div class="pc" id="pcard"></div>`
+    default: return ''
   }
 }
 
@@ -79,30 +78,28 @@ export function initCvSheet(sec: HTMLElement) {
   const lead = sec.querySelector<HTMLElement>('#cv-lead')
   // le statut en tête, en gras ce qu'un recruteur cherche d'abord (l'école et le poste)
   if (lead) lead.innerHTML = esc(CV.about).replace(/(M2 Data Marketing à l’ESD Bordeaux|product owner chez Rhinov)/g, '<b>$1</b>')
-  const st = playerStats()
-  const statOf = (id: string) => st.stats.find((s) => s.id === id)!
   const skillOf = (id: string) => CV.skills.find((s) => s.d === id)
-  // l'équipement : quatre emplacements à gauche du portrait, trois à droite
-  const slot = (d: (typeof DOMAINS)[number]) => `<button type="button" class="cvs-slot" data-d="${d.id}" style="--c:${d.col}" aria-pressed="false" aria-describedby="cvs-tip"><span aria-hidden="true">${esc(d.glyph)}</span><em>${esc(d.k)}</em></button>`
+  // les domaines : une ligne de mots sous le nom (sans la tech : la fiche parle produit, data, design, marketing, IA)
+  const SHOWN = DOMAINS.filter((d) => d.id !== 'tech')
+  const slot = (d: (typeof DOMAINS)[number]) => `<button type="button" class="cvs-slot" data-d="${d.id}" style="--c:${d.col}" aria-pressed="false" aria-describedby="cvs-tip"><i aria-hidden="true"></i>${esc(d.k)}</button>`
   const status = CV.status
 
   root.innerHTML = `
   <div class="cvs-win">
     <div class="cvs-bar">
-      <p class="cvs-title">${esc(PERSON.name)}<span aria-hidden="true">·</span><small>fiche de personnage</small></p>
+      <p class="cvs-title">${esc(PERSON.name)}<span aria-hidden="true">·</span><small>CV</small></p>
       <a class="cvs-cmd" href="./cv.html">CV imprimable</a>
     </div>
     <div class="cvs-body">
       <section class="cvs-char" aria-label="Le personnage">
         <div class="cvs-doll">
-          <div class="cvs-slots l" role="group" aria-label="Domaines">${DOMAINS.slice(0, 4).map(slot).join('')}</div>
           <div class="cvs-por">
-            <canvas class="cvs-emb" aria-label="Le voyageur, équipé de ses cinq pièces : lanterne, bottes, lame, cape et serpent" role="img"></canvas>
+            <canvas class="cvs-emb" aria-label="Le voyageur, équipé de ses pièces : lanterne, bottes, lame, cape et serpent" role="img"></canvas>
             <p class="cvs-name">${esc(PERSON.name)}</p>
-            <p class="cvs-cls">${esc(PERSON.role)} · IA</p>
+            <p class="cvs-cls">${esc(CV.title)}</p>
           </div>
-          <div class="cvs-slots r" role="group" aria-label="Domaines, suite">${DOMAINS.slice(4).map(slot).join('')}</div>
-          <div class="cvs-tip" id="cvs-tip" role="tooltip" hidden></div>
+          <div class="cvs-slots" role="group" aria-label="Domaines">${SHOWN.map(slot).join('')}</div>
+          <p class="cvs-tip" id="cvs-tip" role="tooltip" aria-live="polite"></p>
         </div>
         <dl class="cvs-stat">${status.map((s) => `<div><dt>${esc(s.k)}</dt><dd>${esc(s.v)}</dd></div>`).join('')}</dl>
         <div class="cvs-crt"><p class="cvs-lbl">Certifications</p><ul class="cvs-certs">${CV.certs.map((c) => `<li><b>${esc(c.v)}</b><span>${esc(c.l)}</span></li>`).join('')}</ul></div>
@@ -113,60 +110,28 @@ export function initCvSheet(sec: HTMLElement) {
         ${TABS.map((t, i) => `<div class="cvs-panel cvs-p-${t.id}" role="tabpanel" id="cvs-p-${t.id}" aria-labelledby="cvs-t-${t.id}" tabindex="0"${i ? ' hidden' : ''}>${panel(t.id)}</div>`).join('')}
       </div>
     </div>
-    <div class="cvs-inv">
-      <p class="cvs-lbl">Outils</p>
-      <ul class="cvs-mats">${CV.tools.map((t) => { const d = domain(t.d); return `<li data-d="${d.id}" style="--c:${d.col}"><i aria-hidden="true">${esc(d.glyph)}</i>${esc(t.n)}</li>` }).join('')}</ul>
-    </div>
-    <div class="cvs-status">
-      <p class="cvs-st" aria-live="polite"></p>
-      <button type="button" class="cvs-cmd" id="dl-card">Carte PNG</button>
-    </div>
   </div>`
 
   const win = root.querySelector<HTMLElement>('.cvs-win')!
-  const stLine = root.querySelector<HTMLElement>('.cvs-st')!
   const tip = root.querySelector<HTMLElement>('#cvs-tip')!
-  const doll = root.querySelector<HTMLElement>('.cvs-doll')!
   const slots = [...root.querySelectorAll<HTMLButtonElement>('.cvs-slot')]
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('.cvs-tab')]
   const panels = [...root.querySelectorAll<HTMLElement>('.cvs-panel')]
 
-  // ---------- ligne d'état ----------
-  const IDLE = 'Fiche à jour en décembre 2026'
+  // ---------- la ligne du domaine : sous les mots, ce qu'il recouvre (ou rien) ----------
   let sel = '', hover = ''
-  const statLine = (id: string) => {
-    const s = statOf(id)
-    return `${s.k}${NB}: cité dans ${s.n} projet${s.n > 1 ? 's' : ''} sur ${st.total}`
+  const refresh = () => {
+    const id = hover || sel, sk = id ? skillOf(id) : undefined
+    tip.textContent = sk ? sk.v : ''
+    if (id) tip.style.setProperty('--c', domain(id).col)
   }
-  const refresh = () => { const id = hover || sel; stLine.textContent = id ? statLine(id) : IDLE }
-
-  // ---------- info-bulle d'un emplacement ----------
-  const showTip = (b: HTMLButtonElement | null) => {
-    if (!b) { tip.hidden = true; return }
-    const d = domain(b.dataset.d!), s = statOf(d.id), sk = skillOf(d.id)
-    tip.style.setProperty('--c', d.col)
-    tip.innerHTML = `<p class="t-h"><i aria-hidden="true">${esc(d.glyph)}</i>${esc(d.k)}</p>
-      ${sk ? `<p class="t-v">${esc(sk.v)}</p>` : ''}
-      <p class="t-n">Cité dans ${s.n} projet${s.n > 1 ? 's' : ''} sur ${st.total}${s.n ? `${NB}: ${esc(s.hits.join(', '))}` : ''}</p>`
-    tip.hidden = false
-    // à côté de l'emplacement sur bureau ; sous le portrait quand la place manque
-    const dr = doll.getBoundingClientRect(), br = b.getBoundingClientRect()
-    const wide = dr.width > 520
-    tip.classList.toggle('below', !wide)
-    if (wide) {
-      const left = b.closest('.l') != null
-      const x = left ? br.right - dr.left + 12 : br.left - dr.left - 12
-      tip.style.left = x + 'px'
-      tip.style.top = Math.max(0, br.top - dr.top) + 'px'
-      tip.classList.toggle('to-l', !left)
-    } else { tip.style.left = ''; tip.style.top = ''; tip.classList.remove('to-l') }
-  }
+  const showTip = (_b: HTMLButtonElement | null) => refresh()
 
   // ---------- domaines ----------
   const apply = () => {
     const id = hover || sel
     win.dataset.d = id
-    root.querySelectorAll<HTMLElement>('.cvs-mats li, .cvs-skills li').forEach((el) => el.classList.toggle('on', !!id && el.dataset.d === id))
+    root.querySelectorAll<HTMLElement>('.cvs-skills li').forEach((el) => el.classList.toggle('on', !!id && el.dataset.d === id))
     slots.forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.d === sel)); b.classList.toggle('on', b.dataset.d === id) })
     emblem.tint(id ? domain(id).col : '')
     emblem.focus(id)
@@ -194,7 +159,6 @@ export function initCvSheet(sec: HTMLElement) {
       if (to >= 0) { e.preventDefault(); show(to, true) }
     })
   })
-  initPlayerCard(root.querySelector<HTMLElement>('#pcard')!, root.querySelector<HTMLButtonElement>('#dl-card')!)
 
   // ---------- frises : une ligne du CV et sa barre s'allument ensemble ----------
   root.querySelectorAll<HTMLElement>('.cvs-list').forEach((ol) => {
