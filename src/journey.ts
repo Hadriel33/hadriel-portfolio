@@ -439,7 +439,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   let hero: Hero | null = null
   Hero.load(new URL('./models/voyageur.json', document.baseURI).href, 0).then((h) => {
     hero = h
-    h.addTo(scene)
+    h.addTo(scene, gr.overlay)
     h.root.position.set(pathX(START_Z), H(pathX(START_Z), START_Z), START_Z)
     h.root.rotation.y = Math.PI // il regarde le sentier (vers -z)
     // l'emblème de la cape : le logo HD

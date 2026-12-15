@@ -108,7 +108,13 @@ export class Cloth {
   geo: THREE.BufferGeometry
   mesh: THREE.Mesh
   ready = false
+  /** la frange : deux fils par point du bord bas, en traits fins (pas en glyphes), comme le crin chez Ansenjeo */
+  fringe: THREE.LineSegments
   constructor(public width = 0.56, public length = 1.2, mat = 'cape') {
+    const fg = new THREE.BufferGeometry()
+    fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.W * 2 * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage))
+    this.fringe = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: '#b0258f', transparent: true, opacity: 0.85 }))
+    this.fringe.frustumCulled = false
     this.rest = length / (this.H - 1)
     this.geo = new THREE.PlaneGeometry(width, length, this.W - 1, this.H - 1)
     this.mesh = new THREE.Mesh(this.geo, lit(mat, { side: THREE.DoubleSide, grain: 0.5, grainScale: 14 }))
@@ -158,6 +164,19 @@ export class Cloth {
     a.needsUpdate = true
     this.geo.computeVertexNormals()
     this.geo.computeBoundingSphere()
+    // la frange suit le bord bas, dans le prolongement du tissu
+    const fp = this.fringe.geometry.attributes.position as THREE.BufferAttribute
+    const last = (this.H - 1) * W, d = V()
+    for (let i = 0; i < W; i++) {
+      const p = this.pos[last + i], q = this.pos[last - W + i]
+      d.copy(p).sub(q).normalize()
+      for (let k = 0; k < 2; k++) {
+        const sx = (k - 0.5) * (this.width / W) * 0.5, len = 0.07 + ((i * 7 + k * 3) % 5) * 0.012
+        fp.setXYZ((i * 2 + k) * 2, p.x + sx, p.y, p.z)
+        fp.setXYZ((i * 2 + k) * 2 + 1, p.x + sx + d.x * len, p.y + d.y * len - 0.01, p.z + d.z * len)
+      }
+    }
+    fp.needsUpdate = true
   }
   private solve(a: number, b: number, rest: number) {
     const W = this.W
@@ -288,6 +307,9 @@ export async function loadModel(url: string) {
   return new GLTFLoader().parseAsync(text, url.replace(/[^/]*$/, ''))
 }
 
+/** réglage de la ceinture (rayon en x, en z, hauteur et avance par rapport au bassin) */
+export const BELT = { rx: 0.205, rz: 0.175, y: 0.08, z: 0.03 }
+
 export class Hero {
   root = new THREE.Group()
   model!: THREE.Object3D
@@ -299,6 +321,7 @@ export class Hero {
   level = { lanterne: 0, bottes: 0, lame: 0, cape: 0, serpent: 0 } as Record<Piece, number>
   cloth = new Cloth()
   emblem!: THREE.Mesh
+  strap?: THREE.Mesh
   lanternLight = V()
   walk = 0
   speed = 1.25
@@ -312,7 +335,11 @@ export class Hero {
     return h
   }
 
-  addTo(scene: THREE.Object3D) { scene.add(this.root, this.cloth.mesh) }
+  addTo(scene: THREE.Object3D, overlay?: THREE.Object3D) {
+    scene.add(this.root, this.cloth.mesh)
+    // la frange est une couche fine : dans la couche de dessus si on en a une, sinon dans la scène
+    ;(overlay ?? scene).add(this.cloth.fringe)
+  }
 
   private build(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.model = scene
@@ -348,6 +375,27 @@ export class Hero {
     boots.userData.hideWhenOn = feet
     this.pieces.bottes = [boots]
 
+    // ceinture de cuir à boucle dorée, bourse à la hanche, baudrier en travers du buste (il porte la lame)
+    {
+      const hips = this.bones['hips'], hp = hips.getWorldPosition(V())
+      const belt = mesh(new THREE.TorusGeometry(1, 0.3, 8, 40), 'cuir', { grain: 0.4, grainScale: 20 })
+      belt.scale.set(BELT.rx, BELT.rx, BELT.rz); belt.rotation.x = Math.PI / 2
+      belt.position.set(hp.x, hp.y + BELT.y, hp.z + BELT.z)
+      const buckle = mesh(new THREE.BoxGeometry(0.1, 0.08, 0.03), 'or', { emitBoost: 1 })
+      buckle.position.set(hp.x, hp.y + BELT.y, hp.z + BELT.z + BELT.rz * 1.15)
+      const pouch = mesh(new THREE.BoxGeometry(0.08, 0.1, 0.05), 'cuir')
+      pouch.position.set(hp.x - 0.15, hp.y + 0.0, hp.z + 0.07); pouch.rotation.y = -0.6
+      for (const o of [belt, buckle, pouch]) { scene.add(o); hips.attach(o) }
+      const sp = this.bones['spine003'], s3 = sp.getWorldPosition(V())
+      const strap = new THREE.CatmullRomCurve3([
+        V(s3.x + 0.14, s3.y + 0.1, s3.z + 0.13), V(s3.x - 0.02, s3.y - 0.1, s3.z + 0.17), V(hp.x - 0.15, hp.y + 0.12, hp.z + 0.12),
+        V(hp.x - 0.17, hp.y + 0.12, hp.z - 0.1), V(s3.x - 0.02, s3.y - 0.05, s3.z - 0.19), V(s3.x + 0.14, s3.y + 0.12, s3.z - 0.1),
+      ], true)
+      const st = mesh(new THREE.TubeGeometry(strap, 60, 0.034, 6, true), 'cuir', { grain: 0.4, grainScale: 20 })
+      scene.add(st); sp.attach(st)
+      this.strap = st
+    }
+
     // capuche sur la tête
     const head = this.bones['head']
     const hood = mesh(hoodGeo(), 'tissu', { side: THREE.DoubleSide, grain: 0.6, grainScale: 16 })
@@ -368,7 +416,7 @@ export class Hero {
     bl.rotation.set(0, 0, Math.PI + 0.55)
     scene.add(bl)
     spine.attach(bl)
-    this.pieces.lame = [bl]
+    this.pieces.lame = this.strap ? [bl, this.strap] : [bl] // le baudrier vient avec la lame
 
     // cape et emblème
     this.emblem = mesh(new THREE.CircleGeometry(0.1, 28), 'or', { side: THREE.DoubleSide })
@@ -411,8 +459,9 @@ export class Hero {
     for (const o of this.pieces[p] ?? []) {
       o.visible = vis
       if (o.userData.hideWhenOn) (o.userData.hideWhenOn as THREE.Object3D).visible = !vis
-      if (p === 'lanterne' || p === 'lame' || p === 'serpent') o.scale.setScalar(0.3 + 0.7 * k)
+      if ((p === 'lanterne' || p === 'lame' || p === 'serpent') && o !== this.strap) o.scale.setScalar(0.3 + 0.7 * k)
     }
+    if (p === 'cape') this.cloth.fringe.visible = vis
   }
 
   /** Joue un geste une fois (ramasser, interagir), puis revient à la marche ou au repos. */
@@ -460,15 +509,15 @@ export class Hero {
         const p = sR.clone().lerp(sL, 0.08 + u * 0.84)
         const arch = Math.sin(u * Math.PI)
         p.y = THREE.MathUtils.lerp(p.y, neck.y - 0.02, arch * 0.5) + 0.03
-        p.addScaledVector(back, 0.07 + arch * 0.05)
+        p.addScaledVector(back, 0.1 + arch * 0.06) // au-dessus de la tunique (elle est gonflée et évasée)
         return p
       }
       const sp = this.bones['spine002'].getWorldPosition(V()), hips = this.bones['hips'].getWorldPosition(V())
       const body = [
-        { c: sp.clone().addScaledVector(back, 0.02), r: 0.21 },
-        { c: hips.clone(), r: 0.22 },
-        { c: hips.clone().add(V(0, -0.35, 0)), r: 0.2 },
-        { c: hips.clone().add(V(0, -0.7, 0)), r: 0.17 },
+        { c: sp.clone().addScaledVector(back, 0.02), r: 0.27 },
+        { c: hips.clone(), r: 0.28 },
+        { c: hips.clone().add(V(0, -0.35, 0)), r: 0.28 },
+        { c: hips.clone().add(V(0, -0.7, 0)), r: 0.22 },
       ]
       const wd = wind.clone().addScaledVector(back, this.speed * w * 3)
       this.cloth.step(Math.min(dt, 1 / 30) || 1 / 60, pin, wd, body, this.t)

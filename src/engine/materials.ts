@@ -24,8 +24,8 @@ export const MATS: Mat[] = [
   { name: 'pierre', ramp: ' .:-=+#%', color: '#7d7f88', shine: 0.1, grain: 0.7, grainScale: 3, patch: 0.3, bright: 0.58 },
   { name: 'bois', ramp: ' .:;!|#8', color: '#7a5a3c', bright: 0.75 },
   { name: 'eau', ramp: '  .-~~=~', edge: '    ', color: '#2f6d7c', shine: 0.8, bright: 0.45, dither: 1.4 },
-  { name: 'tissu', ramp: ' .:(x%&@', color: '#6f7486', shine: 0.12, dither: 1.3 },
-  { name: 'cuir', ramp: ' .:-=x&8', color: '#8a5d3b', shine: 0.3, dither: 1.2 },
+  { name: 'tissu', ramp: ' .:(x%&@', color: '#3d6a9e', shine: 0.12, dither: 1.3 },
+  { name: 'cuir', ramp: ' .:-=x&8', color: '#a0612e', shine: 0.3, dither: 1.2 },
   { name: 'acier', ramp: ' .,:%@@@', color: '#d9dde3', shine: 0.9, bright: 1.25 },
   { name: 'braise', ramp: ' .*~^*#@', color: '#ffb347', emit: 1.4 },
   { name: 'cape', ramp: ' .,((%&8', color: '#d61fae', shine: 0.15, bright: 0.85 },
@@ -37,7 +37,7 @@ export const MATS: Mat[] = [
   { name: 'lune', ramp: ' .oO0@@@', color: '#f2efe8', emit: 1.6 },
   { name: 'terre', ramp: ' .,-:=+#', edge: '    ', color: '#7d6a55', grain: 0.7, patch: 0.4, dither: 1.6, bright: 0.55 },
   { name: 'blason', ramp: ' .:oO0@@', color: '#ffcf5c', emit: 0.9, bright: 1.15, dither: 0.6 },
-  { name: 'toile', ramp: ' .:;=+x%', color: '#5c5b6b', grain: 0.45, dither: 1.3 },
+  { name: 'toile', ramp: ' .:;=+x%', color: '#3a3848', grain: 0.45, dither: 1.3 },
   { name: 'ombre', ramp: '  ..::;;', color: '#0b0a10', grain: 0.2 },
   // matières des dioramas de la salle des projets (src/dioramas.ts) ; « peint » et « émail » sont blancs : la
   // couleur de l'objet vient de ses sommets (une coque, un post-it, une barre de graphique)

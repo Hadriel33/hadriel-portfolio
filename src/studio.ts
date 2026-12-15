@@ -59,7 +59,7 @@ async function main() {
 
   // ---------- le voyageur ----------
   const hero = await Hero.load('/models/voyageur.json', 0)
-  hero.addTo(scene)
+  hero.addTo(scene, gr.overlay)
 
   // ---------- réglages ----------
   const S = {

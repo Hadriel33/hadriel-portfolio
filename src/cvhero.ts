@@ -46,7 +46,7 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
     gr.overlay.add(sparks.points)
     resize()
     hero = await Hero.load(new URL('./models/voyageur.json', document.baseURI).href, 0)
-    hero.addTo(scene)
+    hero.addTo(scene, gr.overlay)
     for (const p of PIECES) hero.equip(p, 1)
     logoGeometry(0.26, 0.02, 56).then((g) => { if (g && hero) hero.emblem.geometry = g })
     hero.walk = 0
