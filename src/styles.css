@@ -249,7 +249,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 /* la salle des projets : deux flèches pour parcourir les cartes (on peut aussi cliquer une carte de côté ou glisser) */
 .mx-nav { position: absolute; left: 50%; bottom: max(28px, 5vh); transform: translateX(-50%); display: flex; gap: 14px; pointer-events: auto; z-index: 3; }
 .mx-nav button { width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(242, 239, 232, .34); background: rgba(5, 4, 9, .6); color: var(--ink);
-  font: 400 20px/1 var(--mono); display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(4px); transition: border-color .25s, background .25s, opacity .25s; }
+  font: 400 22px/1 var(--mono); display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(4px); transition: border-color .25s, background .25s, opacity .25s; }
 .mx-nav button:hover, .mx-nav button:focus-visible { border-color: var(--ink); background: rgba(242, 239, 232, .08); }
 .mx-nav button:disabled { opacity: .3; cursor: default; }
 @media (max-width: 760px) { .mx-nav { bottom: 18px; } .mx-nav button { width: 46px; height: 46px; } }
