@@ -508,16 +508,18 @@ export function initWorld(host: HTMLElement): WorldAPI {
     // --- caméra : elle tourne autour du voyageur, du portrait de face (accueil) à la vue de jeu (derrière, en hauteur) ---
     const hp = hero ? hero.root.position : V(pathX(START_Z), 0, START_Z)
     const nw = narrow()
-    const k = sss(clamp(open * 0.3 + leave * 0.7))
+    // la caméra ne quitte vraiment le portrait qu'une fois le titre parti (sinon le voyageur glisse sous le nom)
+    const k = sss(clamp(open * 0.1 + leave * 0.9))
     // angle autour du voyageur, mesuré depuis +z (derrière lui quand il regarde le sentier)
     const az = mix(Math.PI - 0.42, 0.32, k)
     const dist = mix(nw ? 6.4 : 5.2, nw ? 5.6 : 4.4, k)
     const camH = mix(1.25, nw ? 3.0 : 2.3, k)
     cam.set(hp.x + Math.sin(az) * dist, hp.y + camH, hp.z + Math.cos(az) * dist)
     // derrière l'épaule : on regarde loin devant, le sentier s'enfonce vers la lune
-    look.set(hp.x - 0.3 * k, hp.y + mix(1.0, 1.25, k), hp.z - 5 * k)
+    // sur mobile, le voyageur se tient plus bas, entre le titre et l'accroche
+    look.set(hp.x - 0.3 * k, hp.y + mix(nw ? 1.75 : 1.0, 1.25, k), hp.z - 5 * k)
     // à l'accueil, le voyageur passe dans le tiers droit (le titre occupe la gauche)
-    viewShift = mix(nw ? 0 : -0.2, 0, k)
+    viewShift = mix(nw ? 0 : -0.2, 0, sss(leave))
     // la porte : la caméra lève les yeux vers le linteau et le logo, puis passe sous l'arche et entre dans la salle
     const gx = pathX(GATE_Z)
     const gate = sss((d - 0.88) / 0.05)
