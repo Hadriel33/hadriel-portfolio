@@ -3,7 +3,7 @@
 //   accueil (l'objet HD se démonte) → voyage de nuit sur le sentier jusqu'à la porte → salle des projets (les
 //   cartes arrivent de la droite et partent à gauche). Rien n'y dépend du temps, sauf la vie ambiante.
 // Au clic sur la carte du centre : on entre dans la carte, entre les glyphes de son affiche, et la page projet
-// apparaît à sa couleur (src/matrix.ts). Entre les parties, la précédente se défait en caractères (src/curtain.ts).
+// apparaît dans la nuit, son diorama en grand dans l'en-tête (src/matrix.ts, src/dioramas.ts). Entre les parties, la précédente se défait en caractères (src/curtain.ts).
 import Lenis from 'lenis'
 import '@fontsource-variable/anybody/wdth.css'
 import '@fontsource-variable/anybody/wdth-italic.css'
@@ -16,9 +16,9 @@ import { initMascot, type Dock } from './mascot'
 import { initCursor } from './cursor'
 import { initToolbox } from './toolbox'
 import { initCvSheet } from './cvsheet'
-import { ORDER, proj, projectHTML } from './project'
+import { ORDER, proj, projectHTML, accOf, NIGHT } from './project'
 import { buildCards, diveIn, diveOut, fadeThrough, diveBusy } from './matrix'
-import { mountPosters } from './posters'
+import { mountScenes } from './scenes'
 import { esc } from './charts'
 
 const $ = <E extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<E>(s)!
@@ -159,7 +159,7 @@ function frame() {
   hall?.update(mk > 0.001 && !openId && !diveBusy(), Math.abs(u - nearest) < 0.35 ? nearest : -1)
   // Zéro : un perchoir sans texte autour (voir mascot.ts)
   mascot.setDock(dockFor(W, H, narrow, leave, mk, nearest))
-  mascot.setTint(openId ? proj(openId).accent : matrixOn ? P.accent : null)
+  mascot.setTint(openId ? accOf(openId) : matrixOn ? P.accent : null)
   navTone()
   setAct(openId ? 'projet:' + openId : p < T.leave[1] ? 'rise' : p < T.matrix[0] ? 'dive' : p < 0.995 ? 'matrix' : '')
 }
@@ -275,8 +275,21 @@ function render(id: string) {
   pj.scrollTop = 0
   frTypo(pj)
   wirePage(id)
-  mountPosters(pj)
+  mountHero(id)
   pjBar = { bar: $('.pj-bar', pj), close: $('.pj-close', pj), path: pj.querySelector<HTMLElement>('.pj-path'), link: pj.querySelector<HTMLElement>('.pj-link') }
+}
+
+// l'en-tête : le diorama du projet, rendu par le moteur de la salle (src/dioramas.ts) ; sans WebGL 2, ou si le
+// diorama ne peut pas se construire, la scène 2D de la carte (src/scenes.ts). Le projet suivant montre l'image
+// fixe de sa carte.
+function mountHero(id: string) {
+  const win = pj.querySelector<HTMLElement>('.pj-win'), art = pj.querySelector<HTMLElement>('.pj-art')
+  if (!win || !art) return
+  const nx = pj.querySelector<HTMLCanvasElement>('.pj-next-art canvas')
+  const next = ORDER[(ORDER.indexOf(id) + 1) % ORDER.length]
+  const flat = () => { if (art.isConnected) { win.classList.add('flat'); mountScenes(win) } }
+  if (!hall) { flat(); return }
+  hall.page(id, art, nx ? { id: next, canvas: nx } : undefined).then((ok) => { if (!ok) flat() }, flat)
 }
 
 // la matrice se cale sur un projet : en fermant sa page, on retrouve sa carte au centre
@@ -299,14 +312,13 @@ function showPage(id: string) {
   dispatchEvent(new CustomEvent('act', { detail: 'projet:' + id }))
 }
 
-/** Ouvre un projet. fromCard : on entre par sa carte, au centre de la matrice ; sinon un fondu à sa couleur. */
+/** Ouvre un projet. fromCard : on entre par sa carte, au centre de la matrice ; sinon un fondu par la nuit. */
 function openProject(id: string, fromCard = false, push = true) {
   if (diveBusy() || openId === id) return
-  const p = proj(id)
   mascot.say('On entre !', 1200)
   const hooks = { onCovered: () => { if (!fromCard) syncMatrix(id); showPage(id) }, onDone: () => pj.focus({ preventScroll: true }) }
-  if (fromCard) { animateDash(1, 1050); diveIn(slots[ORDER.indexOf(id)], p.bg, hooks) }
-  else fadeThrough(p.bg, hooks)
+  if (fromCard) { animateDash(1, 1050); diveIn(slots[ORDER.indexOf(id)], NIGHT, hooks) }
+  else fadeThrough(NIGHT, hooks)
   if (push) { history.pushState({ pj: id }, '', `#projet/${id}`); pushed = true }
 }
 
@@ -321,8 +333,9 @@ function closeProject(fromPop = false) {
     // le chemin inverse seulement si la carte du projet est bien au centre de la matrice
     const r = stage.getBoundingClientRect()
     return r.top <= 1 && r.bottom >= innerHeight - 1 && Math.abs(curU - i) < 0.05 ? slots[i] : null
-  }, proj(id).bg, {
+  }, NIGHT, {
     onCovered: () => {
+      hall?.unpage()
       world.pause(false)
       pj.hidden = true
       pj.innerHTML = ''
@@ -335,7 +348,7 @@ function closeProject(fromPop = false) {
 
 function nextProject(id: string) {
   if (diveBusy()) return
-  fadeThrough(proj(id).bg, {
+  fadeThrough(NIGHT, {
     onCovered: () => {
       render(id)
       openId = id
