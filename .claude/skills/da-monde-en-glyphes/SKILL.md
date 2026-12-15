@@ -6,7 +6,7 @@ description: Règles de direction artistique du portfolio d'Hadriel Dié (v6, «
 # Le voyage de nuit
 
 ## L'idée en une phrase
-Un MMORPG en ASCII, de nuit : un voyageur traverse le marais, chaque compétence devient une pièce de son équipement, il passe la porte de pierre et entre dans la salle où les projets sont exposés ; au clic, on entre dans une carte jusqu'à la page du projet. Sa fiche de personnage est le CV.
+Un MMORPG en ASCII, de nuit : un voyageur traverse le marais, chaque compétence devient une pièce de son équipement, il passe la porte de pierre et entre dans la salle où les projets sont exposés ; au clic, on entre dans une carte jusqu'à la page du projet..  Le CV montre le voyageur équipé, sobre : pas de carte de joueur, pas de liste d'outils, pas d'emplacements de jeu.
 
 Référence principale : le jeu ASCII d'Ansenjeo (décor peint puis converti en caractères, personnages en glyphes éclairés, interface en panneaux sombres à filets gris). Secondaire : les ouvertures ASCII d'Omalauncher (caractères brouillés qui se fixent). On reprend la méthode, jamais l'image.
 
@@ -47,7 +47,7 @@ Interdits : Inter, Space Grotesk, Instrument Serif, Geist, serif italique d'acce
 | `--lime` | `#d9ef3a` | l'état ; les lucioles |
 
 Décor : verts de marais, bleus de nuit, ocre des roseaux secs, orange des torches, crème de la lune. Les couleurs du décor sont données en hexa sRGB et converties en linéaire par three.js : une teinte sombre disparaît, il faut l'éclaircir et la vérifier à la capture.
-Chaque projet a sa DA (`bg`, `ink`, `accent` dans `content.ts`) pour sa carte, son affiche et sa page.
+Chaque projet a un accent de nuit (le plus proche de la palette des matières) pour sa page ; sa carte porte son diorama.
 
 ## Espacements
 Échelle unique, en px : 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192. Marge de page `max(5vw, 20px)`, lecture 1 280 px au plus, une bordure fait 1 px.
@@ -55,21 +55,24 @@ Chaque projet a sa DA (`bg`, `ink`, `accent` dans `content.ts`) pour sa carte, s
 ## Le monde et le voyageur (src/journey.ts, src/engine/)
 - Un seul moteur de rendu pour tout le site (`src/engine/`) : la scène est rendue en vrais volumes, puis chaque case de la grille reçoit le glyphe de sa **matière** selon la lumière (rampe par matière dans `materials.ts` : sol, pierre, bois, eau, tissu, cuir, acier, braise, cape, écailles...). Contours orientés, tramage, éclat propre à chaque matière : le décor reste en retrait, le personnage ressort. Herbe, rameaux, braises et lucioles en couche fine par-dessus. Réglages à l'œil dans `studio.html` (hors publication), jamais à la valeur par défaut.
 - L'histoire : un voyageur part d'un feu de camp au bord du marais (accueil, portrait de trois quarts à droite du titre), puis la caméra passe derrière son épaule et il suit le sentier au rythme du scroll. Cinq stèles, dans l'ordre du titre : Data = la lanterne (vraie lumière), UX/UI = les bottes, Tech = la lame, Marketing = la cape à l'emblème, IA = le serpent (son compagnon). Une ligne sourcée par stèle, rien d'autre. Pas de dialogue, pas de points de vie, pas de quête.
-- Les couleurs des domaines (fiche du CV, `player.ts`) suivent les pièces : ambre, cuir, lime, magenta, vert.
+- Les couleurs des domaines (CV, `player.ts`) suivent les pièces : ambre, cuir, lime, magenta, vert.
+- L'arrêt à chaque stèle : le voyageur s'arrête, se tourne, ramasse la pièce ; la caméra cadre la scène, l'étiquette arrive ligne par ligne ; un aimant doux cale la page sur l'arrêt quand le scroll se pose.
+- Boîte à outils : tuiles colorées selon le thème de chaque outil (choix d'Hadriel), sur la nuit.
 - Le corps du voyageur : mannequin animé CC0 de Quaternius (voir `docs/SOURCES.md`), habillé d'enveloppes moulées sur le corps.
 - Perf : le monde ne se dessine pas hors de l'écran, densité de pixels plafonnée à 1,5, qualité qui baisse d'elle-même si les images ralentissent. Aucune allocation lourde par image.
 
 ## Les transitions
 - Entre deux parties de la page, la précédente se défait en caractères dans la suivante, au rythme du scroll (`src/curtain.ts`). Rien ne joue tout seul.
-- Entrer dans une carte : la carte vient vers la caméra, on passe entre les caractères de son affiche, la page apparaît à sa couleur.
+- Entrer dans une carte : la carte vient vers la caméra, on passe entre les caractères de son diorama, la page apparaît dans la nuit.
 - Mouvement réduit : pas de rideau, des fondus courts.
 
 ## La salle des projets
+- On n'impose pas de faire défiler les neuf cartes au scroll : la salle est un temps de scroll, on parcourt les cartes au clic, au glissé, aux deux flèches ou au clavier.
 - Neuf projets : Padel Snipe (projet phare, au centre en arrivant), Padel Snipe Smash, Écho, Post-it campus, Village Vivant, Nexta, Orchestre à l'École, Rhinov, Audit MaCoque. Pas de numéro.
 - Cartes sobres : un diorama 3D du projet rendu par le moteur de glyphes (src/dioramas.ts ; seule la carte du centre tourne, les autres sont des images fixes), le titre, une seule ligne (un fait sourcé). Rien d'autre sur la face : pas de surtitre, pas de chiffres en liste, pas de tags, pas de bouton. Titre de la salle : « Projets », rien d'autre.
 
 ## Page projet
-`#projet/<id>`. En-tête, ce qu'il a fait, chiffres clés sourcés, dashboard (un onglet par thème, graphiques SVG faits main, source sous chaque panneau), galerie, projet suivant. Pas de requête SQL, pas de touche affichée.
+`#projet/<id>`. Page de nuit comme le reste du site (`src/projet.css`) : en-tête avec le diorama 3D du projet en grand, ce qu'il a fait, chiffres clés sourcés, dashboard (un onglet par thème, graphiques SVG faits main, source sous chaque panneau), galerie, projet suivant. L'accent du projet reste discret (chiffre clé, onglet actif, traits des graphiques), pris dans la palette des matières. Pas de requête SQL, pas de touche affichée.
 
 ## Le serpent
 La mascotte : un serpent en glyphes, en volume (ombré, écailles, reflet), qui ondule, suit le pointeur, sort la langue. Il a ses perchoirs : **il ne passe jamais sur un texte ni sur un chiffre**, sa bulle non plus.
