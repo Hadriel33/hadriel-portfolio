@@ -1,6 +1,6 @@
 // Cartes de la matrice et entrée dans un projet.
 //
-// Une carte est un objet : une face (le panneau, avec la scène en glyphes du projet dans sa fenêtre, src/scenes.ts),
+// Une carte est un objet : une face (la scène en glyphes du projet, src/scenes.ts, puis un titre et une ligne),
 // une tranche faite de fines couches empilées en profondeur (on la voit quand la carte tourne), une ombre au sol et
 // un reflet. La lumière reste neutre : aucun halo de couleur autour de la carte.
 //
@@ -9,9 +9,8 @@
 // chemin inverse quand la carte est au centre de la matrice, un fondu sinon. Mouvement réduit : un fondu court.
 // Le tout est dessiné sur un seul canvas posé au-dessus de la page, le temps de la transition.
 // ?slow=N dans l'adresse ralentit les transitions N fois (pour les vérifier image par image).
-import { DOSSIERS } from './dossiers'
 import { proj } from './project'
-import { mountScenes, zoomSource, drawZoom, type ZoomSrc } from './scenes'
+import { mountScenes, sceneLight, zoomSource, drawZoom, type ZoomSrc } from './scenes'
 import { esc } from './charts'
 import './matrix.css'
 
@@ -22,28 +21,21 @@ const ss = (t: number) => { t = clamp(t); return t * t * (3 - 2 * t) }
 const SLAB = 9 // couches de la tranche
 
 // ---------- les cartes ----------
-// Une carte est un panneau d'inspection, comme dans un jeu de rôle en ligne dessiné en caractères : un corps
-// sombre, des filets de 1 px aux coins marqués, une barre d'en-tête (ce que c'est), la scène en glyphes du projet,
-// le titre, trois chiffres vrais (libellé à gauche, valeur à droite), les compétences, et « Entrer ».
+// Une carte sobre, comme les cartes tramées de seanaiux et d'Eliza Ognyanova : la scène en glyphes du projet occupe
+// presque toute la face, puis le titre et une ligne (le fait le plus fort, `line` dans content.ts). Rien d'autre :
+// ce que c'est, les chiffres et les compétences sont dans la page du projet. Toute la carte est un bouton.
 export function buildCards(root: HTMLElement, order: string[]) {
   root.innerHTML = order.map((id, i) => {
-    const p = proj(id), d = DOSSIERS[id]
-    // « ce que c'est » : le début dans la barre, la suite (et un nom entre guillemets) sous le titre
-    const cut = p.kind.indexOf(' · ')
-    let kind = cut > 0 ? p.kind.slice(0, cut) : p.kind, sub = cut > 0 ? p.kind.slice(cut + 3) : ''
-    const q = kind.match(/^(.*?) (« .* »)$/)
-    if (q) { kind = q[1]; sub = sub ? `${q[2]} · ${sub}` : q[2] }
+    const p = proj(id)
     return `<div class="slot" data-i="${i}">
     <div class="c3d">
       <span class="slab" aria-hidden="true">${'<i></i>'.repeat(SLAB)}</span>
-      <button class="card" type="button" data-id="${id}" aria-label="${esc(p.title)}, ${esc(p.kind)}">
-        <span class="pc-bar"><span class="pc-kind">${esc(kind)}</span>${i === 0 ? '<span class="pc-flag">Projet phare</span>' : ''}</span>
+      <button class="card" type="button" data-id="${id}" aria-label="Ouvrir le projet ${esc(p.title)}">
         <span class="pc-win" aria-hidden="true"><span class="pc-art" data-scene="${id}"></span></span>
         <span class="pc-body">
-          <span class="pc-ttl">${esc(p.title)}</span>${sub ? `<span class="pc-sub">${esc(sub)}</span>` : ''}
-          <span class="pc-stats">${p.card.map((s) => `<span class="pc-st"><span class="pc-sl">${esc(s.l)}</span><span class="pc-sv">${esc(s.v)}</span></span>`).join('')}</span>
+          <span class="pc-ttl">${esc(p.title)}</span>
+          <span class="pc-line">${esc(p.line)}</span>
         </span>
-        <span class="pc-foot"><span class="pc-tags">${d.skills.map((s) => `<i>${esc(s)}</i>`).join('')}</span><span class="pc-go" aria-hidden="true">Entrer<i>→</i></span></span>
         <span class="pc-cm" aria-hidden="true"></span><span class="veil" aria-hidden="true"></span>
       </button>
     </div>
@@ -54,19 +46,25 @@ export function buildCards(root: HTMLElement, order: string[]) {
   mountScenes(root)
   const slots = [...root.querySelectorAll<HTMLElement>('.slot')]
   const cards = [...root.querySelectorAll<HTMLButtonElement>('.card')]
-  // au survol de la carte du centre (souris seulement) : elle s'incline, l'affiche glisse derrière la face
+  // sur la carte du centre : au pointeur (souris), elle s'incline, les plans de la scène glissent, et une lumière
+  // suit le pointeur dans la scène ; au focus clavier, la même lumière se pose au milieu de la scène
   slots.forEach((s, i) => {
-    const c = cards[i], box = s.querySelector<HTMLElement>('.c3d')!
+    const c = cards[i], box = s.querySelector<HTMLElement>('.c3d')!, art = s.querySelector<HTMLElement>('.pc-art')!
+    const rest = () => { box.style.setProperty('--rx', '0deg'); box.style.setProperty('--ry', '0deg'); s.style.setProperty('--px', '0'); s.style.setProperty('--py', '0') }
     c.addEventListener('pointermove', (e) => {
       if (!c.classList.contains('center') || e.pointerType !== 'mouse' || reduced) return
       const r = c.getBoundingClientRect()
       const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
-      box.style.setProperty('--rx', ((0.5 - y) * 9).toFixed(2) + 'deg')
-      box.style.setProperty('--ry', ((x - 0.5) * 13).toFixed(2) + 'deg')
+      box.style.setProperty('--rx', ((0.5 - y) * 7).toFixed(2) + 'deg')
+      box.style.setProperty('--ry', ((x - 0.5) * 10).toFixed(2) + 'deg')
       s.style.setProperty('--px', (x - 0.5).toFixed(3))
       s.style.setProperty('--py', (y - 0.5).toFixed(3))
+      const a = art.getBoundingClientRect()
+      sceneLight(art, (e.clientX - a.left) / a.width, (e.clientY - a.top) / a.height)
     })
-    c.addEventListener('pointerleave', () => { box.style.setProperty('--rx', '0deg'); box.style.setProperty('--ry', '0deg'); s.style.setProperty('--px', '0'); s.style.setProperty('--py', '0') })
+    c.addEventListener('pointerleave', () => { rest(); if (!c.matches(':focus-visible')) sceneLight(art, null) })
+    c.addEventListener('focus', () => { if (c.matches(':focus-visible')) sceneLight(art, 0.5, 0.5) })
+    c.addEventListener('blur', () => sceneLight(art, null))
   })
   return { slots, cards }
 }
