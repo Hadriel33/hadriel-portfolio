@@ -101,19 +101,20 @@ function willow(seed: number, h: number, trunk: THREE.Object3D[], fronds: { x: n
   const top = curve.getPoint(1)
   for (let i = 0; i < 5; i++) {
     const a = R() * Math.PI * 2, rr = 0.4 + R() * 1.2
-    const blob = makeRock(0.9 + R() * 0.7, seed * 10 + i, 'feuillage')
-    blob.scale.set(1.3, 0.55, 1.3)
+    const blob = makeRock(0.7 + R() * 0.5, seed * 10 + i, 'feuillage')
+    blob.scale.set(1.15, 0.7, 1.15)
     blob.position.set(top.x + Math.cos(a) * rr, top.y - 0.1 + R() * 0.5, top.z + Math.sin(a) * rr)
     grp.add(blob)
   }
   grp.userData.fronds = () => {
     const out: typeof fronds = []
-    for (let i = 0; i < 900; i++) {
-      const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 2.6
+    for (let i = 0; i < 1500; i++) {
+      const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 2.8
       const x = top.x + Math.cos(a) * rr, z = top.z + Math.sin(a) * rr
       const y = top.y + 0.2 - rr * 0.35 + R() * 0.3
       const k = 0.55 + R() * 0.45
-      out.push({ x, y, z, h: -(1.4 + R() * 2.4) * (1 - rr / 4), tint: new THREE.Color(0.28 * k, 0.46 * k, 0.3 * k) })
+      // les rameaux du bord pendent le plus bas (la silhouette du saule)
+      out.push({ x, y, z, h: -(1.8 + R() * 2.6) * (0.45 + 0.55 * rr / 2.8), tint: new THREE.Color(0.3 * k, 0.5 * k, 0.32 * k) })
     }
     return out
   }
