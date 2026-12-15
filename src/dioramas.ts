@@ -24,6 +24,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { GlyphRenderer } from './engine/renderer'
 import { LIGHTS, setPoint, lit, MAX_PTS, type LitOpts } from './engine/lit'
+import { canRender3D } from './journey'
 import { makeRock } from './engine/props'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -520,7 +521,8 @@ export type Hall = {
 /** Monte les dioramas dans les cartes de `root`. Renvoie null si le navigateur n'a pas WebGL 2 ;
  *  `fallback(el)` remonte la scène 2D d'une carte (son .pc-win) quand son diorama ne peut pas se construire. */
 export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => void): Hall | null {
-  if (typeof WebGL2RenderingContext === 'undefined') return null
+  // le type peut exister sans qu'on obtienne de contexte (3D désactivée, pilote bloqué) : on essaie pour de vrai
+  if (!canRender3D()) return null
   const cards: Card[] = [...root.querySelectorAll<HTMLElement>('.pc-art[data-scene]')].map((art, i) => {
     const snap = document.createElement('canvas')
     snap.className = 'dio'

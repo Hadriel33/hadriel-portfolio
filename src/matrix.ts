@@ -152,18 +152,24 @@ function run(ms: number, step: (t: number) => void) {
 type Hooks = { onCovered: () => void; onDone?: () => void }
 
 /** Fondu par la couleur du projet : pour le projet suivant, une arrivée directe, ou en mouvement réduit. */
+/** Une erreur dans la page qui s'ouvre ne doit jamais laisser le voile de transition posé. */
+const safe = (f: () => void) => { try { f() } catch (e) { console.error(e) } }
+
 export async function fadeThrough(bg: string, h: Hooks) {
   if (busy) return
   busy = true
   show()
   const half = reduced ? 140 : 300
   ov.style.opacity = '1'
-  await run(half, (t) => { g.clearRect(0, 0, W, H); g.globalAlpha = ss(t); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1 })
-  h.onCovered()
-  await new Promise((r) => requestAnimationFrame(r))
-  await run(half, (t) => { ov.style.opacity = String(1 - ss(t)) })
-  hide()
-  busy = false
+  try {
+    await run(half, (t) => { g.clearRect(0, 0, W, H); g.globalAlpha = ss(t); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1 })
+    safe(h.onCovered) // une erreur dans la page ne doit jamais laisser le voile posé
+    await new Promise((r) => requestAnimationFrame(r))
+    await run(half, (t) => { ov.style.opacity = String(1 - ss(t)) })
+  } finally {
+    hide()
+    busy = false
+  }
   h.onDone?.()
 }
 
@@ -181,9 +187,9 @@ export async function diveIn(slot: HTMLElement, bg: string, h: Hooks) {
   await run(1050, (t) => {
     ov.style.opacity = String(ss(t / 0.08)) // le texte de la carte s'efface, l'affiche prend le relais
     const full = paint(G, curve(t))
-    if (full && !done) { done = true; h.onCovered() }
+    if (full && !done) { done = true; safe(h.onCovered) }
   })
-  if (!done) { g.fillStyle = bg; g.fillRect(0, 0, W, H); h.onCovered() }
+  if (!done) { g.fillStyle = bg; g.fillRect(0, 0, W, H); safe(h.onCovered) }
   slot.classList.remove('diving')
   // 1050 à 1350 ms : la page, déjà dessous, apparaît
   await run(300, (t) => { ov.style.opacity = String(1 - ss(t)) })
@@ -199,7 +205,7 @@ export async function diveOut(getSlot: () => HTMLElement | null, bg: string, h: 
   busy = true
   show()
   await run(200, (t) => { g.clearRect(0, 0, W, H); g.globalAlpha = ss(t); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1 })
-  h.onCovered()
+  safe(h.onCovered)
   // deux images : la matrice se recale sur la carte avant de la mesurer
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
   const slot = getSlot()

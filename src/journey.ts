@@ -152,7 +152,53 @@ function labelEl(s: Station) {
   return el
 }
 
+/** Le moteur a-t-il ce qu'il lui faut (WebGL 2) ? Sinon, le voyage passe en version texte (voir `textJourney`). */
+export function canRender3D() {
+  try {
+    const c = document.createElement('canvas')
+    const gl = c.getContext('webgl2')
+    if (!gl) return false
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return true
+  } catch { return false }
+}
+
+/** Le voyage sans 3D : la même histoire, en texte. Un ciel de nuit en dégradé, puis les cinq étapes, une à la fois,
+ *  au rythme du scroll (le même découpage que la marche du voyageur). Rien ne casse ailleurs : les cartes ont leurs
+ *  scènes 2D, le CV se passe du portrait. */
+function textJourney(host: HTMLElement): WorldAPI {
+  host.classList.add('jfb')
+  const box = document.createElement('div')
+  box.className = 'jfb-steps'
+  box.innerHTML = `<p class="jfb-k">Le voyage</p>` + STATIONS.map((s, i) =>
+    `<div class="jfb-step" data-i="${i}"><span class="st-skill">${s.skill}</span><span class="st-piece">${s.name}</span><span class="st-line">${s.line}</span></div>`).join('')
+  host.appendChild(box)
+  const steps = [...box.querySelectorAll<HTMLElement>('.jfb-step')]
+  return {
+    set: (st) => {
+      if (st.dive == null) return
+      const d = clamp(st.dive)
+      const i = Math.min(STATIONS.length - 1, Math.floor(d / (WALK + HOLD)))
+      const on = d > 0.02 && d < 0.9
+      box.style.opacity = on ? '1' : '0'
+      steps.forEach((el, k) => el.classList.toggle('on', on && k === i))
+    },
+    layout: () => {},
+    pause: () => {},
+    pulse: () => {},
+  }
+}
+
 export function initWorld(host: HTMLElement): WorldAPI {
+  if (!canRender3D()) return textJourney(host)
+  try { return initWorld3D(host) } catch (e) {
+    console.error(e)
+    host.querySelectorAll('canvas').forEach((c) => c.remove())
+    return textJourney(host)
+  }
+}
+
+function initWorld3D(host: HTMLElement): WorldAPI {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const narrow = () => innerWidth < 760
   const lite = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4

@@ -25,3 +25,16 @@
 .st-label.on > .st-line { transition-delay: .26s; }
 @media (min-width: 761px) { .st-skill { font-size: 46px; } }
 @media (prefers-reduced-motion: reduce) { .st-label > span { transition: none; transform: none; } }
+
+/* ---------- le voyage sans 3D (navigateur sans WebGL 2) : un ciel de nuit, les étapes en texte ---------- */
+.jfb { background:
+  radial-gradient(circle at 78% 18%, rgba(242, 239, 232, .16) 0, rgba(242, 239, 232, .05) 6%, transparent 22%),
+  radial-gradient(ellipse 120% 60% at 50% 110%, rgba(62, 97, 70, .35), transparent 70%),
+  linear-gradient(180deg, #05050b 0%, #0a0c16 60%, #0c1410 100%); }
+.jfb-steps { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 86vw); display: grid; opacity: 0; transition: opacity .4s; }
+.jfb-k { grid-area: 1 / 1; align-self: start; margin: 0 0 var(--s4); font: 400 11px/1 var(--mono); color: #a9a6b5; transform: translateY(-48px); }
+.jfb-step { grid-area: 1 / 1; display: grid; gap: 8px; padding-left: 16px; border-left: 1px solid rgba(242, 239, 232, .32); opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .4s; }
+.jfb-step.on { opacity: 1; transform: none; }
+.jfb-step .st-skill { font-size: clamp(38px, 6vw, 64px); }
+.jfb-step .st-line { font-size: 17px; }
+@media (prefers-reduced-motion: reduce) { .jfb-step, .jfb-steps { transition: none; } }

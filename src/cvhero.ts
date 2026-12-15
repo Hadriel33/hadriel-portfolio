@@ -7,11 +7,17 @@ import { GlyphRenderer } from './engine/renderer'
 import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
 import { makeRock, Sparks, logoGeometry } from './engine/props'
 import { Hero, PIECES, type Piece } from './engine/hero'
+import { canRender3D } from './journey'
 
 const PIECE_OF: Record<string, Piece | undefined> = { data: 'lanterne', ux: 'bottes', tech: 'lame', marketing: 'cape', ia: 'serpent' }
 const GLYPHS: Record<Piece, string> = { lanterne: '*~^', bottes: '=-:', lame: '@%/', cape: '(%&', serpent: 'vVA' }
 
 export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
+  // sans WebGL 2, pas de portrait : la fiche garde le nom, le titre et les domaines, sans cadre vide
+  if (!canRender3D()) {
+    canvas.remove()
+    return { open() {}, tint(_c: string) {}, focus(_id: string) {} }
+  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 60)
@@ -36,7 +42,7 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
 
   async function ensure() {
     if (gr) return
-    gr = new GlyphRenderer(canvas, scene, camera, { cell: 9, ss: 2, bloom: 0.32, bloomThreshold: 0.95 })
+    try { gr = new GlyphRenderer(canvas, scene, camera, { cell: 9, ss: 2, bloom: 0.32, bloomThreshold: 0.95 })
     gr.overlay.add(sparks.points)
     resize()
     hero = await Hero.load(new URL('./models/voyageur.json', document.baseURI).href, 0)
@@ -45,6 +51,12 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
     logoGeometry(0.26, 0.02, 56).then((g) => { if (g && hero) hero.emblem.geometry = g })
     hero.walk = 0
     if (!raf && visible) loop()
+    } catch (e) {
+      // le portrait est un plus : s'il échoue, la fiche reste complète sans lui
+      console.error(e)
+      gr = null
+      canvas.remove()
+    }
   }
   function resize() {
     if (!gr) return
