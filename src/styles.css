@@ -425,13 +425,14 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 
 /* la section #cv (fiche de personnage) a sa feuille : src/cvsheet.css */
 
-.contact { background: var(--hot); color: var(--night); }
+.contact { background: var(--night); color: var(--ink); border-top: 1px solid rgba(242, 239, 232, .12); }
+.contact h2 em, .contact h2 .hot { color: var(--hot); }
 .contact h2 { font-size: var(--t1); line-height: .86; }
 .contact .lead { font-size: var(--t5); margin: var(--s5) 0 var(--s8); }
-.contact-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); border-top: 2px solid var(--night); }
-.big-link { font: italic 850 var(--t4)/1.1 var(--title); word-spacing: .12em; font-stretch: var(--tw); text-decoration: none; padding: var(--s5) 0; border-bottom: 2px solid var(--night); display: grid; gap: var(--s2); transition: padding .3s var(--ease); }
-.big-link small { font: 500 var(--t7)/1 var(--text); font-stretch: 100%; }
-.big-link:hover { padding-left: var(--s3); }
+.contact-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); border-top: 1px solid rgba(242, 239, 232, .28); }
+.big-link { font: italic 850 var(--t4)/1.1 var(--title); word-spacing: .12em; font-stretch: var(--tw); text-decoration: none; color: var(--ink); padding: var(--s5) 0; border-bottom: 1px solid rgba(242, 239, 232, .28); display: grid; gap: var(--s2); transition: padding .3s var(--ease), color .3s var(--ease); }
+.big-link small { font: 500 var(--t7)/1 var(--text); font-stretch: 100%; color: #b9b6c4; }
+.big-link:hover, .big-link:focus-visible { padding-left: var(--s3); color: var(--hot); }
 .foot-s p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s5); padding: var(--s5) var(--gut); margin: 0; font: 400 11px/1.4 var(--mono); color: var(--dim); }
 @media (max-width: 900px) {
   .sec-head { grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s7); }
