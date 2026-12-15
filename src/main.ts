@@ -108,6 +108,7 @@ cards.forEach((c, i) => c.addEventListener('click', () => {
 
 // ---------- pilotage au scroll ----------
 const stage = $('#stage')
+const cvSec = $('#cv')
 const aHero = $('#a-hero'), aMatrix = $('#a-matrix')
 let curU = 0, centerI = 0, matrixOn = false
 const stageP = () => { const r = stage.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)) }
@@ -219,6 +220,9 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
     const dd = id === secDock ? -1 : Math.abs(y - H * 0.6)
     if (dd < bestD) { bestD = dd; B.id = id; B.x1 = x1; B.x2 = x2; B.y = y; B.top = top }
   }
+  // dans le CV, le serpent est sur l'épaule du voyageur (le portrait 3D) : il ne se montre pas deux fois
+  const cvR = cvSec.getBoundingClientRect()
+  if (cvR.top < H && cvR.bottom > 0 && cvSec.querySelector('.cvs-emb')) return null
   for (const s of SECS) {
     const r = s.sec.getBoundingClientRect()
     if (r.bottom < 0 || r.top > H) continue

@@ -483,6 +483,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   let t = 0, heroZ = START_Z, heroYaw = Math.PI, acc = 0
   const cam = V(), look = V(), camS = V(), lookS = V()
   let first = true
+  let snakeLeft = false
   let viewShift = 0
   const tmp = V(), proj = V()
 
@@ -557,7 +558,19 @@ function initWorld3D(host: HTMLElement): WorldAPI {
         o.hk += (nearStop - o.hk) * Math.min(1, dt * (nearStop ? 2.2 : 3.5))
         // la pièce se forme sur lui pendant que les éclats arrivent
         o.level += ((o.done ? 1 : 0) - o.level) * Math.min(1, dt * (reduced ? 20 : 2.6))
-        hero.equip(o.s.piece, o.level)
+        // à la porte, le serpent quitte l'épaule du voyageur : il devient le guide du reste du site (mascot.ts)
+        if (o.s.piece === 'serpent') {
+          const gone = sss((d - 0.9) / 0.03)
+          if (gone > 0.5 && !snakeLeft) {
+            snakeLeft = true
+            const sn = hero.pieces.serpent[0]
+            if (!reduced && sn && o.level > 0.5) {
+              const p0 = sn.getWorldPosition(V())
+              for (let i = 0; i < 40; i++) sparks.emit(p0.x, p0.y, p0.z, (Math.random() - 0.5) * 1.2, 1.2 + Math.random() * 1.6, 1.4 + Math.random(), 0.8 + Math.random() * 0.4, 'vVA<>'[Math.floor(Math.random() * 5)], PIECE_COL.serpent, 0.18)
+            }
+          } else if (gone < 0.5) snakeLeft = false
+          hero.equip('serpent', o.level * (1 - gone))
+        } else hero.equip(o.s.piece, o.level)
       }
       hero.update(dt)
       grass.mat.uniforms.uPush.value.copy(hero.root.position)

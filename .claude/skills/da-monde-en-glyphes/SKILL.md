@@ -75,7 +75,7 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 `#projet/<id>`. Page de nuit comme le reste du site (`src/projet.css`) : en-tête avec le diorama 3D du projet en grand, ce qu'il a fait, chiffres clés sourcés, dashboard (un onglet par thème, graphiques SVG faits main, source sous chaque panneau), galerie, projet suivant. L'accent du projet reste discret (chiffre clé, onglet actif, traits des graphiques), pris dans la palette des matières. Pas de requête SQL, pas de touche affichée.
 
 ## Le serpent
-La mascotte : un serpent en glyphes, en volume (ombré, écailles, reflet), qui ondule, suit le pointeur, sort la langue. Il a ses perchoirs : **il ne passe jamais sur un texte ni sur un chiffre**, sa bulle non plus.
+Un seul serpent, un seul personnage. Pendant le voyage, c'est la pièce IA : il s'enroule sur l'épaule du voyageur (3D). À la porte, il quitte l'épaule dans une gerbe de glyphes verts et devient le guide du reste du site (`src/mascot.ts`, en glyphes, en volume, qui ondule, suit le pointeur, sort la langue). Il ne se montre jamais deux fois : caché pendant le voyage, caché quand le CV (où il est sur l'épaule du portrait) est à l'écran. Il a ses perchoirs : **il ne passe jamais sur un texte ni sur un chiffre**, sa bulle non plus.
 
 ## Textes
 - Anti-IA strict : zéro tiret cadratin, zéro emoji, pas de triade de rythme, pas de « pas X, mais Y », pas de mot creux (véritable, au cœur de, levier, booster, sublimer). Relire `docs/VEILLE.md` et `docs/QUALITE.md` avant d'écrire.

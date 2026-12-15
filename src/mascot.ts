@@ -11,7 +11,7 @@
 const LINES: Record<string, string[]> = {
   rise: ['Attrape-moi, pour voir.', 'Mes écailles sont des caractères.', 'Lance-moi !'],
   dive: ['Suis le chemin, il mène à la porte.', 'Au bout du chemin, la salle des projets.'],
-  matrix: ['Celle du milieu, on entre dedans.', 'Chaque carte est un vrai projet.'],
+  matrix: ['Je descends de son épaule : je te fais visiter.', 'Celle du milieu, on entre dedans.', 'Chaque carte est un vrai projet.'],
   projet: ['Ici, chaque chiffre a sa source.', 'Le tableau de bord, c’est en dessous.'],
   ia: ['Tu vois les influx ? C’est Écho qui travaille.', 'L’IA propose, un humain valide.'],
   cv: ['Tout est vrai, promis.'],
