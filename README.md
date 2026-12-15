@@ -1,6 +1,8 @@
-# Hadriel Dié · portfolio v4 (dans la base de données)
+# Hadriel Dié · portfolio v6 (le voyageur)
 
-Un portfolio en une page, dessiné en glyphes. On vole dans une base de données vivante : l'objet HD monte puis se démonte en 7 couches (une par compétence), on plonge entre les tables, et on arrive devant la matrice des neuf projets, Padel Snipe au centre. Chaque carte est un objet en 3D (tranche, ombre, reflet) qui porte l'affiche en glyphes de son projet. Au clic, on entre dans la carte, entre les glyphes de l'affiche, et la page du projet apparaît à sa couleur : en-tête plein écran, chiffres sourcés, dashboard en console de base de données (un onglet par table : SEO, GEO, Ads, Tech…), galerie plein écran. Zéro, une mascotte en pixels, accompagne la visite sans jamais passer sur un texte. La section « Mes outils, en vrai » montre seize outils réellement utilisés, une technique de glyphes par tuile, avec Zéro qui court dans toutes à la fois. La section CV porte une carte de joueur holographique, aux statistiques calculées, téléchargeable en PNG. Process et contrôles : `docs/QUALITE.md`, `scripts/verifier.mjs`.
+Un portfolio en une page, rendu en glyphes comme un jeu de rôle en ASCII. De nuit, un voyageur part d'un feu de camp au bord d'un marais et suit un sentier éclairé de torches. À chaque stèle, une compétence devient une pièce de son équipement : la lanterne (Data), les bottes (UX/UI), la lame (Tech), la cape à l'emblème HD (Marketing), le serpent (IA). Il marche au rythme du scroll et s'arrête à chaque stèle pour ramasser la pièce, avec une ligne sourcée. Au bout, la porte de pierre et son logo HD doré, puis la salle des projets : neuf cartes, chacune avec un diorama 3D du projet, qu'on parcourt au clic, au glissé ou aux flèches. On entre dans une carte jusqu'à la page du projet (de nuit, diorama en tête, chiffres sourcés, tableau de bord, galerie). Le serpent quitte l'épaule du voyageur à la porte et guide la suite. Puis la boîte à outils, la section IA (cinq systèmes), le CV (le voyageur équipé) et le contact.
+
+Direction artistique : `.claude/skills/da-monde-en-glyphes/SKILL.md` et `docs/BRIEF_V6.md`. Process et contrôles : `docs/QUALITE.md`, `scripts/verifier.mjs`.
 
 ## Lancer
 
@@ -9,42 +11,42 @@ npm install
 npm run dev
 ```
 
-`npm run build` produit `dist/` (deux pages : `index.html` et `cv.html`). Déploiement Vercel : `vercel.json` est déjà là.
+`npm run build` produit `dist/` (deux pages : `index.html` et `cv.html`). `studio.html` (atelier du moteur, réglages à l'œil) ne sert qu'en développement : `npm run dev` puis `/studio.html`.
 
 ## Modifier le contenu
 
-Le texte général est dans `src/content.ts` (projets, couches du hero, CV : le site et le CV A4 lisent le même fichier). Les pages projet et leurs dashboards sont dans `src/dossiers.ts`. Chaque chiffre est documenté dans `docs/SOURCES.md`.
+Le texte général est dans `src/content.ts` (projets, ligne de chaque carte, systèmes IA, CV : le site et le CV A4 lisent le même fichier). Les pages projet et leurs tableaux de bord sont dans `src/dossiers.ts`. Les lignes des cinq stèles sont dans `src/journey.ts` (`STATIONS`). Chaque chiffre est documenté dans `docs/SOURCES.md`.
 
-## Affiches en glyphes : déposer une image source
+## Le moteur de glyphes (`src/engine/`)
 
-Chaque projet a son affiche en glyphes (`src/posters.ts`), sur sa carte dans la matrice : une forme simple dessinée en canvas, à la couleur du projet, avec une partie animée sobrement. Padel Snipe : terrain vu de haut et horloge d'ouverture (points) ; Smash : joueur en pixels et balle sur la vitre (pixels) ; Écho : orbe et satellites (points) ; Post-it campus : post-it (caractères) ; Village Vivant : maison, villageois et fumée (pixels) ; Nexta : trois jauges et une courbe (caractères) ; Orchestre à l'École : violon sur une portée où passent des notes (traits) ; Rhinov : canapé dans une pièce (points) ; MaCoque : coques de téléphone (traits). Les vraies captures restent dans les pages projet. Rhinov et MaCoque, sans capture, gardent l'affiche en couverture de leur page.
+La scène est rendue en vrais volumes, puis chaque case de la grille reçoit le glyphe de sa matière selon la lumière.
 
-Pour la remplacer par une image (par exemple générée avec Gemini) :
-1. déposer l'image dans `public/sources/<id>.png` (ou `.jpg`, `.webp`), où `<id>` est l'identifiant du projet : `snipe`, `echo`, `smash`, `campus`, `rhinov`, `audit` ;
-2. relancer `npm run dev` (ou `npm run build`) : la liste des sources est lue au démarrage par le plugin de `vite.config.ts`, et le serveur de dev se recharge seul quand un fichier est ajouté ou retiré.
+| Fichier | Rôle |
+|---|---|
+| `renderer.ts` | rendu en quatre temps : G-buffer à la taille de la grille, profondeur, passe de glyphes (rampe par matière, contours orientés, tramage, éclat), couche fine, lueur |
+| `materials.ts` | le code des matières : rampe de glyphes, couleur, brillance, émission, tramage, éclat |
+| `lit.ts` | le matériau de scène (lune, contre-jour, huit lumières ponctuelles, grain de surface, ombres au sol) |
+| `props.ts` | sol, rochers, torches, herbe en traits, particules de glyphes, logo HD en relief |
+| `hero.ts` | le voyageur : mannequin animé CC0 (Quaternius), vêtements moulés sur le corps, cape en tissu simulé, pièces d'équipement |
 
-Conseils : une image carrée ou en 16:10, un sujet net et bien éclairé sur un fond uni et sombre (le sombre reste vide, le clair devient de l'encre ; sur un projet à fond clair, c'est l'inverse, le moteur s'en charge). Pas de texte dans l'image, et jamais une fausse capture d'écran. La technique (points, caractères, traits) et les couleurs restent celles du projet.
+Le modèle (`public/models/voyageur.json`, 342 Ko) est reconstruit par `scripts/build-voyageur.mjs` à partir de la bibliothèque d'animations de Quaternius (voir `docs/SOURCES.md`).
 
 ## Structure
 
 | Fichier | Rôle |
 |---|---|
-| `src/world.ts` | scène three.js : volume de glyphes en profondeur (brouillard, halo, impulsions), objet HD et sa vue éclatée, plongée au scroll |
-| `src/glyphs.ts` | atlas de glyphes Departure Mono partagé par la scène |
-| `src/main.ts` | parcours au scroll, matrice de projets (projecteur, reflet, clavier), sections IA, CV, contact, Lenis |
-| `src/project.ts` | page projet plein écran (`#projet/<id>`) : en-tête, chiffres, dashboard en console, galerie, projet suivant |
-| `src/charts.ts` | graphiques SVG faits main (courbe, barres, avant/après, jauges, liste, entonnoir, schéma, règle) |
-| `src/matrix.ts`, `src/matrix.css` | cartes de la matrice (tranche, affiche en retrait, ombre, reflet) et entrée dans un projet (zoom dans l'affiche, chemin inverse en sortant, fondu en mouvement réduit ; `?slow=N` ralentit) |
-| `src/dossiers.ts` | données des pages projet, chacune avec sa source |
-| `src/cursor.ts` | curseur en glyphes |
-| `src/toolbox.ts` | boîte à outils : grille de tuiles plein cadre, un outil par tuile et une technique de glyphes par tuile, Zéro qui court dans toutes à la fois (un seul canvas) |
-| `src/posters.ts` | affiches en glyphes animées (points, caractères, traits, pixels) à partir de `public/sources/<id>.png` ou d'une forme dessinée ; grossissement pour l'entrée dans une carte |
-| `src/player.ts` | carte de joueur holographique de la section CV : statistiques calculées depuis `content.ts` et `dossiers.ts`, export PNG |
-| `src/mascot.ts` | Zéro, la mascotte en pixels, posée sur des « perchoirs » sans texte |
-| `src/cv.ts`, `cv.html` | CV A4 imprimable (bouton PDF) |
-| `docs/DIRECTION.md` | la direction artistique |
-| `.claude/skills/da-monde-en-glyphes/` | les règles de DA (typo, couleurs, mouvement, transitions, méthode de critique) |
+| `src/journey.ts`, `src/journey.css` | le voyage : marais, sentier, stèles, porte, salle ; caméra, arrêts, étiquettes ; version texte sans WebGL 2 |
+| `src/main.ts` | parcours au scroll, salle des projets (navigation), pages projet, sections, Lenis, chargement des sections en approche |
+| `src/dioramas.ts` | les neuf dioramas des cartes et des pages projet (un seul moteur, seule la carte du centre tourne) |
+| `src/matrix.ts`, `src/matrix.css` | cartes de la salle et entrée dans un projet |
+| `src/scenes.ts` | scènes 2D en glyphes, version de secours des dioramas |
+| `src/project.ts`, `src/projet.css`, `src/charts.ts` | page projet de nuit, tableaux de bord en SVG faits main |
+| `src/toolbox.ts` | boîte à outils : seize tuiles colorées par thème |
+| `src/ia.ts`, `src/ia.css` | section IA : cinq systèmes en cases, schémas animés au survol |
+| `src/cvsheet.ts`, `src/cvhero.ts` | le CV : le voyageur équipé en 3D, domaines, frises, onglets |
+| `src/mascot.ts` | le serpent guide, posé sur des perchoirs sans texte |
+| `src/curtain.ts`, `src/cursor.ts` | transitions entre sections, curseur |
+| `src/cv.ts`, `cv.html` | CV A4 imprimable |
 | `docs/VEILLE.md`, `docs/CRITIQUES.md` | la veille et les critiques notées de chaque passe |
-| `docs/SOURCES.md` | d'où vient chaque chiffre |
 
-Accessibilité : `prefers-reduced-motion` coupe les animations (pas de zoom, fondu simple, graphiques remplis d'un coup) ; les cartes s'ouvrent au clavier (flèches, Entrée, Échap) ; le curseur personnalisé n'existe qu'avec une souris.
+Accessibilité : `prefers-reduced-motion` coupe les animations ; les cartes se parcourent au clavier (flèches, Entrée) ; un lecteur d'écran trouve la description du voyage et ses cinq étapes ; sans WebGL 2, le site reste complet (voyage en texte, scènes 2D).

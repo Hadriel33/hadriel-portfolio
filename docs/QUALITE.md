@@ -57,6 +57,18 @@ Il reprend ce qui a marché ailleurs :
 | 09/12 | « Le halo bleu, je ne suis pas fan, ni les autres couleurs » | Lumière neutre sur la matrice ; aucune ombre colorée autour d'une carte | `verifier.mjs` (couleur des ombres portées des cartes) |
 | 09/12 | « L'effet du projet Rhinov, on devrait tous l'avoir » | Une affiche en glyphes par projet, forme simple et reconnaissable, sur sa carte | relu à la revue |
 | 09/12 | « Autres travaux » pas détaillés ; Padel Snipe est le plus intéressant | Neuf projets dans l'ordre du brief v5, Padel Snipe en premier avec « Projet phare » ; plus de section « Et aussi » | `verifier.mjs` (ordre, neuf cartes, Snipe en premier, `#autres` absent) |
+| 14/12 | « Pas de délire de requête, trop geek » | Aucun vocabulaire de base de données visible (requête, table, SQL dans l'interface) | relu à la revue |
+| 14/12 | « N'indique pas les touches » | Aucune touche affichée (ni « Échap », ni flèches écrites) | relu à la revue |
+| 15/12 | Qualité et DA d'Ansenjeo, une histoire, un personnage qu'on suit | Un seul moteur de glyphes par matière pour tout le site ; le voyageur et ses cinq pièces | relu à la revue (atelier `studio.html`) |
+| 15/12 | « Je ne vois pas le voyageur » | Tester dans le vrai lecteur de l'aperçu (skill artifact-emulator) : il interdit `fetch` sur une adresse `data:` | relu à la publication |
+| 15/12 | Jambes coupées | Enveloppes du corps : chaque triangle va à la zone de la majorité de ses sommets | relu dans l'atelier |
+| 15/12 | L'arrêt à chaque stèle | Il s'arrête, se tourne, ramasse ; caméra cadrée ; étiquette à une place fixe, loin de la stèle | relu à la revue |
+| 15/12 | Ne pas forcer à parcourir tous les projets au scroll | La salle est un temps de scroll ; cartes au clic, au glissé, aux flèches | relu à la revue |
+| 15/12 | Outils : préférait la DA colorée | Tuiles colorées par thème | relu à la revue |
+| 15/12 | CV : « pixel art et graphisme rétro, c'est faux », pas de tech, pas d'outils, pas de carte, « pas trop geek » | CV sobre, intérêts vrais | relu à la revue |
+| 15/12 | Le défilé IA au scroll | Section IA en cases, sans scroll piloté | relu à la revue |
+| 15/12 | Les cartes ne ressortent pas du fond | Sol de la salle discret, voile derrière les cartes, fenêtre plus claire, halo sur la carte du centre | relu à la revue |
+| 15/12 | « Faut vraiment être carré » | Poids : modèle sous 400 Ko, sections du bas chargées en approche ; site complet sans WebGL 2 ; un seul serpent | relu à la revue (test sans WebGL) |
 | toujours | Textes | Zéro tiret cadratin, zéro emoji, pas de numéro de téléphone, pas de nom de client réel | `verifier.mjs` |
 | toujours | Typo | Departure Mono à 11 ou 22 px seulement | `verifier.mjs` (taille calculée dans le navigateur) |
 | toujours | Mise en page | 0 débordement horizontal, aucun texte coupé, 0 erreur console ni ressource en 404 | `verifier.mjs` |
