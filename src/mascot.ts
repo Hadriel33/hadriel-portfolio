@@ -30,7 +30,8 @@ const CT = Math.cos(0.7), ST = Math.sin(0.7)
 const PROF = new Float32Array(N)
 for (let i = 0; i < N; i++) {
   const f = i / (N - 1)
-  PROF[i] = i === 0 ? 0.5 : i === 1 ? 1.0 : i === 2 ? 0.94 : i === 3 ? 0.7
+  // la tête, plus large que le cou (une tête de vipère se lit de loin)
+  PROF[i] = i === 0 ? 0.58 : i === 1 ? 1.14 : i === 2 ? 1.02 : i === 3 ? 0.66
     : f < 0.28 ? 0.7 + 0.3 * smooth((i - 3) / (0.28 * (N - 1) - 3))
     : 0.08 + 0.92 * Math.pow(1 - (f - 0.28) / 0.72, 0.8)
 }
@@ -78,10 +79,12 @@ function ramp(stops: string[], tint: string | null) {
   return out
 }
 
-/** taille du serpent selon l'écran (plus petit dans la barre d'une page projet) */
-function scaleFor(pj: boolean) {
+/** taille du serpent selon l'écran (plus petit dans la barre d'une page projet, et sur le haut d'une carte de la
+ *  salle : il s'y allonge de tout son long, à l'échelle de la carte) */
+function scaleFor(pj: boolean, card = false) {
   const W = innerWidth, H = innerHeight
   if (pj) return W <= 600 ? 0.62 : 0.74
+  if (card) return W <= 600 ? 0.92 : H <= 800 ? 1.05 : 1.15
   if (W <= 600) return 1.05
   if (H <= 800) return 1.25
   return 1.45
@@ -133,8 +136,9 @@ export function initMascot(layer: HTMLElement) {
   let ramps = { back: ramp(BACK_STOPS, null), pat: ramp(PAT_STOPS, null), belly: ramp(BELLY_STOPS, null) }
   let tint: string | null = null
 
+  let dock: Dock | null = null // le perchoir (main.ts) ; null : caché
   const measure = () => {
-    const k = scaleFor(document.documentElement.classList.contains('pj-open'))
+    const k = scaleFor(document.documentElement.classList.contains('pj-open'), !!dock && dock.id.startsWith('mx'))
     const dpr = Math.min(2, devicePixelRatio || 1)
     if (k === S.k && dpr === S.dpr && zbuf.length > 1) return false
     S.k = k; S.dpr = dpr
@@ -167,6 +171,9 @@ export function initMascot(layer: HTMLElement) {
   let pauseUntil = 0
   let dir = 1, tx = 0, speed = 1, phase = 0, amp = 1, roamUntil = 0, restUntil = 0, head = 0
   let coilX = 0, coilDir = 1, rise = 0, spin = 0
+  // allongé : le corps couché en S le long du perchoir, la tête levée au bout (on lit mieux un serpent étiré
+  // qu'enroulé : enroulé, vu d'au-dessus, il ressemblait à un buisson). lieX : là où le cou quitte le sol.
+  let lie = false, lieDir = 1, lieX = 0, lieA = 0, lieL = 1, lieF = 0
   // le regard au repos : la tête change de point de mire toutes les quelques secondes
   let lookAt = 0, lkx = 0, lky = 0.86, lkz = 0
   let lift = 1 // levée du cou (en part de yM)
@@ -188,7 +195,7 @@ export function initMascot(layer: HTMLElement) {
   }
 
   // ---------- perchoir ----------
-  let dock: Dock | null = null, dockId = '', lastX = NaN, lastY = NaN, baseY = 0
+  let dockId = '', lastX = NaN, lastY = NaN, baseY = 0
   let shown = 0, lastT = 0, running = false, dirty = true, relayout = false, sizedFor = ''
   const xMin = () => dock!.x1 + S.R * 1.15
   const xMax = () => dock!.x2 - S.R * 1.15
@@ -208,9 +215,77 @@ export function initMascot(layer: HTMLElement) {
       phi += (S.sp * LENK[i]) / r
     }
   }
+  /** longueur du corps couché (de l'anneau 9 à la queue) et avancée de la tête devant lui (le cou levé, presque droit) */
+  const bodyLen = () => (N - 10) * S.sp
+  const neckReach = () => Math.sqrt(Math.max(0, (7.2 * S.sp) ** 2 - (S.yM * 0.9) ** 2))
+  /** z(x) du corps couché, x compté depuis le cou vers la queue : une onde qui part du cou à plat */
+  const lieZ = (x: number, ph: number) => lieA * smooth(x / (lieL * 0.45)) * Math.sin((x / lieL) * Math.PI * 2 + ph)
+  /** peut-il s'allonger sur ce perchoir ? */
+  const canLie = () => xMax() - xMin() - neckReach() - S.R >= bodyLen() * 0.62
+  /** prépare la pose allongée : côté de la tête, onde (amplitude et longueur) pour que le corps tienne dans la place */
+  function setupLie(dirWanted?: number) {
+    const room = xMax() - xMin(), reach = neckReach() + S.R * 1.2
+    lieDir = dirWanted ?? (Math.random() < 0.5 ? -1 : 1)
+    lieX = lieDir > 0 ? xMax() - reach : xMin() + reach
+    const E = Math.max(S.R * 4, room - reach - S.R * 0.6), Lb = bodyLen()
+    // un S couché, plat : au moins un léger serpentin ; s'il manque de place, l'onde se creuse (dans la profondeur,
+    // jamais plus que le perchoir ne le permet), puis se resserre
+    const arc = (A: number, L: number) => {
+      let acc = 0, pz = 0
+      for (let x = 1; x <= E; x += 2) { const z = A * smooth(x / (L * 0.45)) * Math.sin((x / L) * Math.PI * 2); acc += Math.hypot(2, z - pz); pz = z }
+      return acc
+    }
+    let L = Math.max(S.R * 6, E / 1.35), A = S.Zm * 0.32
+    const need = Math.max(Lb, E * 1.0)
+    for (let k = 0; k < 4; k++) {
+      let lo = S.Zm * 0.32, hi = S.Zm * 0.95
+      if (arc(hi, L) < need) { L *= 0.78; continue }
+      for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (arc(m, L) < need) lo = m; else hi = m }
+      A = hi
+      break
+    }
+    if (arc(A, L) < need) A = S.Zm * 0.95
+    lieA = A; lieL = L
+    lieF = Math.random() * 0.6
+  }
+  /** cibles de la pose allongée (anneaux 9 à la fin) : chaque anneau à sa distance le long de l'onde */
+  function lieTargets(t: number) {
+    const ph = lieF + 0.35 * Math.sin(t * 0.31)
+    TXc[9] = lieX; TYc[9] = 0; TZc[9] = 0
+    let x = 0, px = 0, pz = 0, acc = 0, i = 10, need = S.sp * LENK[9]
+    while (i < N && x < 4000) {
+      x += 1
+      const z = lieZ(x, ph)
+      const sl = Math.hypot(x - px, z - pz)
+      if (acc + sl >= need) {
+        const f = (need - acc) / sl
+        TXc[i] = lieX - lieDir * (px + (x - px) * f); TZc[i] = pz + (z - pz) * f
+        TYc[i] = 0
+        i++; need += S.sp * LENK[Math.min(N - 1, i - 1)]
+      }
+      acc += sl; px = x; pz = z
+    }
+    for (; i < N; i++) { TXc[i] = TXc[i - 1] - lieDir * S.sp; TYc[i] = 0; TZc[i] = TZc[i - 1] }
+  }
+  /** pose de départ : allongée si la place le permet, sinon enroulée ; la tête basse (elle se lève ensuite) */
+  function placeLying(d: Dock) {
+    measure()
+    baseY = baseFor(d)
+    lie = true
+    setupLie()
+    lieTargets(performance.now() / 1000)
+    for (let i = 9; i < N; i++) { X[i] = TXc[i]; Y[i] = TYc[i]; Z[i] = TZc[i] }
+    for (let i = 8; i >= 0; i--) { X[i] = X[i + 1] + lieDir * S.sp * 0.8; Y[i] = Y[i + 1] + S.sp * 0.3; Z[i] = 0 }
+    mode = 'rest'; rise = reduced ? 1 : 0; lift = 1
+    restUntil = performance.now() + 6000 + Math.random() * 5000
+    for (let i = 0; i < N; i++) { OX[i] = X[i]; OY[i] = Y[i]; OZ[i] = Z[i] }
+    ground(d, 1)
+  }
   /** pose de départ : enroulé, la tête basse (elle se lève ensuite) */
   function placeCoiled(d: Dock) {
     measure()
+    if (canLie()) { placeLying(d); return }
+    lie = false
     baseY = baseFor(d)
     const room = d.x2 - d.x1
     coilDir = Math.random() < 0.5 ? -1 : 1
@@ -278,6 +353,14 @@ export function initMascot(layer: HTMLElement) {
 
   function startRest(now: number) {
     mode = 'rest'
+    // il se couche de tout son long, la tête du côté où il allait ; enroulé seulement si la place manque
+    if (canLie()) {
+      lie = true
+      setupLie(dir)
+      restUntil = now + 6000 + Math.random() * 5000
+      return
+    }
+    lie = false
     coilDir = -dir
     // il s'enroule derrière sa tête, sans sortir du perchoir
     coilX = Math.max(xMin() + 6.2 * S.R, Math.min(xMax() - 6.2 * S.R, X[0] - dir * 1.2 * S.R))
@@ -390,9 +473,10 @@ export function initMascot(layer: HTMLElement) {
 
     if (mode === 'rest') {
       rise += (1 - rise) * (1 - Math.pow(1 - 0.03, dt))
-      // au repos, les spires tournent lentement d'un côté puis de l'autre : il se réinstalle dans son nœud
-      spin = Math.sin(t * 0.23) * 0.45
-      coilTargets()
+      // au repos, les spires tournent lentement d'un côté puis de l'autre : il se réinstalle dans son nœud ;
+      // allongé, l'onde du corps glisse à peine (il respire, il se réinstalle)
+      if (lie) lieTargets(t)
+      else { spin = Math.sin(t * 0.23) * 0.45; coilTargets() }
       // les spires rejoignent leur place (la queue d'abord, la tête en dernier : il s'enroule)
       for (let i = 9; i < N; i++) {
         const kk = kx * (0.45 + 0.55 * (i / N))
@@ -407,6 +491,15 @@ export function initMascot(layer: HTMLElement) {
       let hy = (S.yM * (lky + 0.04 * breath)) * rise
       let hz = (lkz - 0.3) * S.R + Math.cos(t * 0.53) * 0.3 * S.R
       let ax = lkx >= 0 ? 1 : -1, ay = 0.05, az = 0.3 + lkz * 0.4
+      if (lie) {
+        // allongé : la tête au bout du cou, levée à mi-hauteur, de profil (on voit l'œil et la langue) ; elle
+        // tourne un peu de temps en temps
+        const th = lkx * 0.4
+        hx = lieX + lieDir * neckReach() * (0.9 + 0.04 * breath) + lkx * 0.3 * S.R
+        hy = S.yM * (0.8 + 0.12 * lky + 0.03 * breath) * rise
+        hz = lkz * 0.45 * S.R
+        ax = lieDir * Math.cos(th); ay = -0.06 + 0.04 * Math.sin(t * 0.8); az = Math.sin(th) * 0.7 + 0.12
+      }
       if (near && !recoiling) {
         const wx = mouse.x - SX[0], wy = (baseY - mouse.y) / CT - Y[0]
         hx += Math.max(-1.2, Math.min(1.2, wx / 160)) * S.R
@@ -455,7 +548,7 @@ export function initMascot(layer: HTMLElement) {
       if (paused && !watching) aim(Math.sin(t * 0.6) * 60 + dir * 40, 6 + Math.sin(t * 0.9) * 8, 30)
       if (!paused && ((tx - X[0]) * dir < 2 || now > roamUntil)) {
         const r = Math.random()
-        if (r < 0.15) startRest(now)
+        if (r < 0.4) startRest(now)
         else if (r < 0.6) { pauseUntil = now + 1400 + Math.random() * 2200; tongueAt = now + 300; startRoam(now) }
         else startRoam(now)
       }
@@ -526,7 +619,7 @@ export function initMascot(layer: HTMLElement) {
 
     // la langue : un coup toutes les quelques secondes, plus souvent quand on s'approche
     if (tongueT < 0 && now > tongueAt) tongueT = now
-    if (tongueT >= 0 && now - tongueT > 520) { tongueT = -1; tongueAt = now + (near ? 900 : 2600) + Math.random() * 2600 }
+    if (tongueT >= 0 && now - tongueT > 520) { tongueT = -1; tongueAt = now + (near ? 900 : lie && mode === 'rest' ? 1400 : 2600) + Math.random() * 2200 }
     if (now > blinkAt + 130) blinkAt = now + 2800 + Math.random() * 4200
   }
 
@@ -826,11 +919,12 @@ export function initMascot(layer: HTMLElement) {
     // porté par son perchoir quand la page défile ou que la carte glisse
     if (lastX === lastX && mode !== 'drag') {
       const ddx = d!.x1 - lastX, ddy = d!.y - lastY
-      if (ddx || ddy) { for (let i = 0; i < N; i++) { X[i] += ddx; OX[i] += ddx }; if (ddx) for (let i = 0; i < PM; i++) PHX[i] += ddx; baseY += ddy; if (mode === 'rest') coilX += ddx; tx += ddx; tsx += ddx; ttx += ddx }
+      if (ddx || ddy) { for (let i = 0; i < N; i++) { X[i] += ddx; OX[i] += ddx }; if (ddx) for (let i = 0; i < PM; i++) PHX[i] += ddx; baseY += ddy; if (mode === 'rest') { coilX += ddx; lieX += ddx }; tx += ddx; tsx += ddx; ttx += ddx }
     }
     lastX = d!.x1; lastY = d!.y
     if (mode === 'rest' || mode === 'roam') ground(d!, reduced ? 1 : 1 - Math.pow(0.85, dtf))
     if (!reduced) step(now, dtf)
+    else if (dirty && lie) { lieTargets(0); for (let i = 9; i < N; i++) { X[i] = TXc[i]; Y[i] = TYc[i]; Z[i] = TZc[i] }; X[0] = lieX + lieDir * neckReach() * 0.9; Y[0] = S.yM * 0.6; Z[0] = S.R * 0.1; X[1] = X[0] - lieDir * S.sp * LENK[0]; Y[1] = Y[0] - 1; Z[1] = Z[0]; for (let p = 0; p < 3; p++) { for (let i = 2; i <= 8; i++) { const dx = X[i] - X[i - 1], dy = Y[i] - Y[i - 1], dz = Z[i] - Z[i - 1]; const l = Math.hypot(dx, dy, dz) || 1; X[i] = X[i - 1] + dx / l * S.sp; Y[i] = Y[i - 1] + dy / l * S.sp; Z[i] = Z[i - 1] + dz / l * S.sp } for (let i = 8; i >= 2; i--) { const dx = X[i] - X[i + 1], dy = Y[i] - Y[i + 1], dz = Z[i] - Z[i + 1]; const l = Math.hypot(dx, dy, dz) || 1; X[i] = X[i + 1] + dx / l * S.sp; Y[i] = Y[i + 1] + dy / l * S.sp; Z[i] = Z[i + 1] + dz / l * S.sp } } }
     else if (dirty) { coilTargets(); for (let i = 9; i < N; i++) { X[i] = TXc[i]; Y[i] = TYc[i]; Z[i] = TZc[i] }; X[0] = coilX + coilDir * -0.4 * S.R; Y[0] = S.yM * 0.8; Z[0] = S.R * 0.6; X[1] = X[0] + coilDir * S.sp * LENK[0]; Y[1] = Y[0] - 1; Z[1] = Z[0]; for (let p = 0; p < 3; p++) { for (let i = 2; i <= 8; i++) { const dx = X[i] - X[i - 1], dy = Y[i] - Y[i - 1], dz = Z[i] - Z[i - 1]; const l = Math.hypot(dx, dy, dz) || 1; X[i] = X[i - 1] + dx / l * S.sp; Y[i] = Y[i - 1] + dy / l * S.sp; Z[i] = Z[i - 1] + dz / l * S.sp } for (let i = 8; i >= 2; i--) { const dx = X[i] - X[i + 1], dy = Y[i] - Y[i + 1], dz = Z[i] - Z[i + 1]; const l = Math.hypot(dx, dy, dz) || 1; X[i] = X[i + 1] + dx / l * S.sp; Y[i] = Y[i + 1] + dy / l * S.sp; Z[i] = Z[i + 1] + dz / l * S.sp } } }
     project()
     bbox()

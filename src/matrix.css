@@ -8,7 +8,7 @@
 .slot { --px: 0; --py: 0; --ty: 0; position: absolute; left: 50%; top: 53%; width: 0; height: 0; transform-style: preserve-3d; will-change: transform, opacity; }
 .c3d { --rx: 0deg; --ry: 0deg; position: absolute; left: calc(var(--w) / -2); top: 0; width: var(--w); aspect-ratio: 5 / 7; transform-style: preserve-3d;
   transform: translateY(-50%) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .5s var(--ease), opacity .1s linear; }
-.slot.center .c3d:hover { transition: transform .12s linear, opacity .1s linear; }
+@media (hover: hover) { .slot.center .c3d:hover { transition: transform .12s linear, opacity .1s linear; } }
 
 /* la tranche : des couches empilées vers l'arrière, gris neutres, la première éclairée comme un chant */
 .slab { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
@@ -20,8 +20,14 @@
 /* la face : une scène qui prend presque toute la carte, un titre, une ligne. Un filet de 1 px et ses coins. */
 .card { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; width: 100%; height: 100%; padding: 0; border: 0; margin: 0; font: inherit; text-align: left; cursor: pointer; pointer-events: auto;
   background: var(--pb); color: var(--ink); border-radius: var(--r); overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--pl);
-  -webkit-box-reflect: below 16px linear-gradient(to bottom, transparent 88%, rgba(255, 255, 255, .07)); transition: box-shadow .5s var(--ease); }
+  box-shadow: inset 0 0 0 1px var(--pl); transition: box-shadow .5s var(--ease); }
+/* le reflet au sol : celui du panneau seul, sans son texte (un -webkit-box-reflect recopiait le titre et la ligne à
+   l'envers sous la carte). À la souris seulement ; au doigt et sur petit écran, pas de reflet. */
+@media (hover: hover) and (min-width: 761px) {
+  .c3d::after { content: ''; position: absolute; left: 2%; right: 2%; top: calc(100% + 16px); height: 9%; pointer-events: none; border-radius: var(--r);
+    background: linear-gradient(rgba(180, 176, 192, .07), rgba(180, 176, 192, 0)); box-shadow: inset 0 1px 0 rgba(180, 176, 192, .1); }
+  .slot.diving .c3d::after { opacity: 0; }
+}
 .slot.center .card { box-shadow: inset 0 0 0 1px var(--pl2), 0 30px 70px -20px #000, 0 0 70px -12px rgba(169, 188, 255, .2); }
 /* les cartes de côté restent lisibles : on les voile moins, on les détache par leur filet */
 .slot:not(.center) .card { box-shadow: inset 0 0 0 1px var(--pl), 0 24px 50px -24px #000; }
@@ -45,7 +51,7 @@
 .dio { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .lyr { position: absolute; left: -5%; top: -5%; width: 110%; height: 110%; display: block; max-width: none;
   transform: translate3d(calc(var(--ty) * var(--d) * 22px + var(--px) * var(--d) * -16px), calc(var(--py) * var(--d) * -10px), 0); transition: transform .6s var(--ease); }
-.slot.center .c3d:hover .lyr { transition: transform .15s linear; }
+@media (hover: hover) { .slot.center .c3d:hover .lyr { transition: transform .15s linear; } }
 
 /* le titre et la ligne */
 .pc-body { display: grid; gap: var(--s2); padding: var(--s4) var(--s5) var(--s5); }
@@ -54,9 +60,15 @@
 .slot.center .pc-line { color: #a9a5b5; }
 
 /* la carte du centre se soulève un peu au survol et au focus */
-.slot.center .c3d:hover, .slot.center .c3d:has(.card:focus-visible) { transform: translateY(-50%) translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)); }
-.slot.center .card:hover, .slot.center .card:focus-visible { box-shadow: inset 0 0 0 1px #8a86a0, 0 30px 70px -20px #000, 0 0 80px -10px rgba(169, 188, 255, .28); }
-.slot.center .card:hover .pc-cm, .slot.center .card:focus-visible .pc-cm { --c: var(--paper); }
+.slot.center .c3d:has(.card:focus-visible) { transform: translateY(-50%) translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)); }
+.slot.center .card:focus-visible { box-shadow: inset 0 0 0 1px #8a86a0, 0 30px 70px -20px #000, 0 0 80px -10px rgba(169, 188, 255, .28); }
+.slot.center .card:focus-visible .pc-cm { --c: var(--paper); }
+/* survol à la souris seulement (au doigt, la carte resterait soulevée après le tap) */
+@media (hover: hover) {
+  .slot.center .c3d:hover { transform: translateY(-50%) translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)); }
+  .slot.center .card:hover { box-shadow: inset 0 0 0 1px #8a86a0, 0 30px 70px -20px #000, 0 0 80px -10px rgba(169, 188, 255, .28); }
+  .slot.center .card:hover .pc-cm { --c: var(--paper); }
+}
 
 .card .veil { position: absolute; inset: 0; z-index: 5; background: var(--night); opacity: var(--dim, 0); pointer-events: none; }
 .card:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
