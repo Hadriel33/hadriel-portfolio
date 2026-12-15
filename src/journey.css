@@ -4,12 +4,15 @@
   position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity;
   display: grid; gap: 6px; width: min(300px, 70vw); padding: 0 0 12px 14px;
   border-left: 1px solid rgba(242, 239, 232, .32);
+  /* un voile sombre derrière le texte : il reste lisible devant une torche */
+  background: linear-gradient(90deg, rgba(5, 4, 9, .72), rgba(5, 4, 9, .45) 70%, transparent);
+  padding-right: 18px; padding-top: 10px;
   transition: opacity .25s linear;
 }
-.st-label.left { padding: 0 14px 12px 0; border-left: 0; border-right: 1px solid rgba(242, 239, 232, .32); text-align: right; }
+.st-label.left { padding: 10px 14px 12px 18px; border-left: 0; border-right: 1px solid rgba(242, 239, 232, .32); text-align: right; background: linear-gradient(270deg, rgba(5, 4, 9, .72), rgba(5, 4, 9, .45) 70%, transparent); }
 .st-skill { font: 900 italic 38px/.9 var(--title); font-stretch: var(--tw); color: var(--ink); }
-.st-piece { font: 400 11px/1.2 var(--mono); color: var(--dim); text-transform: lowercase; }
-.st-line { font: 400 15px/1.45 var(--text); color: rgba(242, 239, 232, .78); text-wrap: pretty; }
+.st-piece { font: 400 11px/1.2 var(--mono); color: #a9a6b5; text-transform: lowercase; }
+.st-line { font: 400 15px/1.45 var(--text); color: rgba(242, 239, 232, .86); text-wrap: pretty; }
 @media (max-width: 760px) {
   .st-skill { font-size: 30px; }
   .st-line { font-size: 14px; }

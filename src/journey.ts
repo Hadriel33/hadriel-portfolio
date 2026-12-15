@@ -553,7 +553,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
       o.item.position.y = o.top.y + Math.sin(t * 1.4 + o.s.z) * 0.08
     }
     // une lumière froide accompagne le voyageur (au-dessus, côté caméra) : il reste lisible dans la nuit
-    setPoint(6, V(hp.x + 0.8, hp.y + 2.6, hp.z + 1.6), 4.5, '#9fb4ff', 0.55)
+    setPoint(6, V(hp.x + 0.6, hp.y + 2.3, hp.z + 1.3), 6, '#a9bcff', 1.5)
     // la prochaine pièce flotte au-dessus de sa stèle, dans sa lumière
     const next = stationObjs.find((o) => !o.done)
     if (next && gate < 0.01) {

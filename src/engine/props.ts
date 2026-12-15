@@ -147,7 +147,7 @@ void main() {
   }
   vec4 mv = viewMatrix * vec4(p, 1.0);
   // trop près de la caméra, un brin couvrirait l'écran : il s'efface
-  float nearK = smoothstep(1.2, 3.2, -(viewMatrix * vec4(base, 1.0)).z);
+  float nearK = smoothstep(2.0, 6.0, -(viewMatrix * vec4(base, 1.0)).z);
   if (nearK <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vA = 0.0; return; }
   float f = smoothstep(uFog.x, uFog.y, -mv.z);
   vC = mix(aTint * light * (0.55 + 0.6 * t), uFogCol, f);

@@ -33,7 +33,7 @@ export type GlyphParams = {
 
 export const DEFAULT_PARAMS: GlyphParams = {
   cell: 12, aspect: 0.62, gain: 1.7, gamma: 0.95, boost: 2.1, fill: 0.0, edge: 0.04, edgeK: 1.25,
-  bg: new THREE.Color('#030306'), bloom: 0.7, bloomRadius: 0.5, bloomThreshold: 0.8, ss: 2, dither: 0.9, sat: 0.75, jitter: 0.5,
+  bg: new THREE.Color('#030306'), bloom: 0.7, bloomRadius: 0.5, bloomThreshold: 0.8, ss: 2, dither: 0.9, sat: 0.75, jitter: 0.35,
 }
 
 const QUAD_V = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
