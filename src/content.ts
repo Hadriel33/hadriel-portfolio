@@ -247,7 +247,7 @@ export const PROJECTS: Project[] = [
 
 // Le CV : section #cv (fiche de personnage, src/cvsheet.ts), cv.html (CV A4) et tables du monde (world.ts).
 // `d` relie une ligne à un domaine de la fiche (src/player.ts, DOMAINS). Rien n'y figure qui ne soit dans le CV
-// fourni par Hadriel ou ailleurs dans ce fichier (piles des projets, AI_SYSTEMS, AI_STACK).
+// fourni par Hadriel ou ailleurs dans ce fichier (piles des projets, AI_SYSTEMS).
 export const CV = {
   title: 'Product owner en alternance chez Rhinov · M2 Data Marketing',
   about: 'Étudiant en M2 Data Marketing à l’ESD Bordeaux (diplômé en 2027), en alternance product owner chez Rhinov depuis 2024. Je conçois, je code et je mesure : maquettes Figma, specs, produits en ligne avec l’IA, et la data pour savoir si ça marche.',
@@ -293,46 +293,40 @@ export const CV = {
 }
 
 // Section #ia : comment Hadriel construit et encadre l'IA, projet par projet (src/ia.ts dessine chaque système en
-// glyphes). `k` : le verbe de l'onglet ; `proj` : le projet ; `facts` : chiffres repris de dossiers.ts ou content.ts,
-// méthode dans docs/SOURCES.md (section « Section IA »).
-export const AI_SYSTEMS: { id: string; k: string; proj: string; h: string; p: string; facts: { k: string; v: string }[]; src: string }[] = [
+// glyphes). `k` : le verbe ; `proj` : le projet ; `p` : une phrase ; `fig` et `figL` : un seul chiffre et son libellé,
+// repris de dossiers.ts ; méthode dans docs/SOURCES.md (section « Section IA »).
+export const AI_SYSTEMS: { id: string; k: string; proj: string; p: string; fig: string; figL: string; src: string }[] = [
   {
     id: 'valider', k: 'Valider', proj: 'Écho, pour Biped',
-    h: 'L’agent prépare, un humain envoie',
-    p: 'Écho lit les comptes clients de Biped, repère ceux qui risquent de ne pas revenir et rédige la relance. Le brouillon attend qu’un commercial le valide. Les données clients sont pseudonymisées.',
-    facts: [{ k: 'Outils de l’agent', v: '9' }, { k: 'Outils du connecteur Claude', v: '31' }, { k: 'Envois sans validation humaine', v: 'aucun' }],
+    p: 'Écho repère les clients de Biped qui risquent de ne pas revenir et rédige la relance ; un commercial la valide avant l’envoi.',
+    fig: 'Aucun', figL: 'envoi sans validation humaine',
     src: 'Repo ia-week-biped, docs/CHIFFRES.md (03/12/2026)',
   },
   {
-    id: 'mesurer', k: 'Mesurer', proj: 'Écho et Post-it campus',
-    h: 'Chaque version repasse le même examen',
-    p: 'Le jeu de test reste à part : l’agent ne le voit jamais pendant la mise au point. Écho a passé onze versions dessus. La v12 est tombée à 77 %, et le banc l’a signalé avant la mise en ligne. Sur Post-it campus, chaque IA est comparée à une méthode simple.',
-    facts: [{ k: 'Écho, dernière version', v: '93 % (28 cas sur 30)' }, { k: 'Tri « Pour moi »', v: '97 %, contre 73 % par mots-clés' }, { k: 'Modération', v: '94 % de bonnes décisions' }],
-    src: 'ia-week-biped, docs/CHIFFRES.md ; deck Post-it campus',
+    id: 'mesurer', k: 'Mesurer', proj: 'Écho',
+    p: 'Chaque version d’Écho repasse le même jeu de test, gardé à part ; la v12, tombée à 77 %, a été signalée avant la mise en ligne.',
+    fig: '93 %', figL: 'cas réussis sur le jeu de test séparé (28 sur 30)',
+    src: 'Repo ia-week-biped, docs/CHIFFRES.md (03/12/2026)',
   },
   {
     id: 'automatiser', k: 'Automatiser', proj: 'Nexta',
-    h: 'Des Skills rangés, des routines qui tournent seules',
-    p: 'Pour Nexta, j’ai écrit douze Skills Claude. Chacun garde son prompt, au même format que les autres, et la mémoire de la marque. Un clic dans le cockpit lance une routine, qui rend un fichier que le DG lit le lundi.',
-    facts: [{ k: 'Skills', v: '12 (data 6, SEO 3, B2B 3)' }, { k: 'Routines automatiques', v: '3' }, { k: 'Coût', v: '20 € par mois, sans clé d’API payante' }],
-    src: 'Dépôt Nexta : data/skills.json, CLAUDE.md, README',
+    p: 'Chaque Skill garde son prompt et la mémoire de la marque ; les routines rendent un fichier que le DG lit le lundi.',
+    fig: '12', figL: 'Skills Claude, répartis dans 3 routines',
+    src: 'Dépôt Nexta, data/skills.json et CLAUDE.md',
   },
   {
     id: 'plafonner', k: 'Plafonner', proj: 'Village Vivant',
-    h: 'Un plafond de dépense, et le jeu tourne sans IA',
-    p: 'Dans ce mod Minecraft, Claude écrit les lettres des villageois et leur répond quand le joueur leur parle. L’IA reste une option : sans clé, ils puisent dans des centaines de répliques écrites. Quand personne n’est connecté, aucun appel ne part.',
-    facts: [{ k: 'Lettres et intentions du jour', v: 'Claude Haiku' }, { k: 'Conversation avec le joueur', v: 'Claude Sonnet, avec mémoire' }, { k: 'Plafond', v: '0,50 $ par heure, 3 $ par jour' }],
+    p: 'Dans ce mod Minecraft, Claude écrit les lettres des villageois ; sans clé d’API, ils puisent dans des centaines de répliques écrites.',
+    fig: '3 $', figL: 'de dépense par jour au plus, et 0,50 $ par heure',
     src: 'Dépôt simscraft, LISEZMOI.txt',
   },
   {
-    id: 'construire', k: 'Construire', proj: 'Padel Snipe, et ce site',
-    h: 'Écrit avec Claude Code, vérifié par les tests',
-    p: 'Je code Padel Snipe avec Claude Code, et environ 10 100 cas de test vérifient le résultat. Sur ce site, chaque retour devient une règle écrite que Claude relit avant de toucher au code, puis un contrôle automatique quand on peut le mesurer.',
-    facts: [{ k: 'Commits sur Padel Snipe', v: '2 992' }, { k: 'Pull requests fermées', v: '1 417' }, { k: 'Cas de test', v: '≈ 10 100, dans 904 fichiers' }],
-    src: 'API GitHub et repo padel-snipe (08/12/2026) ; docs/QUALITE.md de ce site',
+    id: 'construire', k: 'Construire', proj: 'Padel Snipe',
+    p: 'Je code Padel Snipe avec Claude Code, et environ 10 100 cas de test vérifient le résultat.',
+    fig: '2 992', figL: 'commits depuis mars 2026, seul',
+    src: 'API GitHub et repo padel-snipe (08/12/2026)',
   },
 ]
-export const AI_STACK = ['Claude Code', 'API Claude (Haiku)', 'Vercel AI SDK', 'AI Gateway', 'Gemini 2.5 Flash', 'Skills Claude', 'MCP (connecteur à 31 outils)', 'n8n']
 
 // Boîte à outils (section #outils) : seulement des outils cités ailleurs dans ce fichier ou dans dossiers.ts,
 // avec le projet où chacun a servi. `use` sur bureau, `short` (24 caractères au plus) quand la tuile est étroite.
