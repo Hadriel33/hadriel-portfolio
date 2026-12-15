@@ -233,8 +233,7 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
 }
 
 // ---------- le menu reste lisible sur chaque fond ----------
-const iaRun = document.querySelector<HTMLElement>('.ia-run')
-const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], ...(iaRun ? [[iaRun, 'dark'] as [HTMLElement, string]] : []), [$('#ia'), 'light'], [$('#cv'), 'dark'], [$('#contact'), 'hot']]
+const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], [$('#ia'), 'dark'], [$('#cv'), 'dark'], [$('#contact'), 'hot']]
 let tone = ''
 function navTone() {
   let t = 'dark', sec: HTMLElement | null = null

@@ -1,10 +1,12 @@
 // Section #ia : comment Hadriel construit et encadre l'IA, en cinq systèmes réels (AI_SYSTEMS, content.ts).
 // À gauche, une fenêtre de jeu collée à l'écran : chaque système y est dessiné en glyphes sur une grille de 44 × 24
-// cases (boîtes en traits, liens, l'humain en double trait citron, l'IA en violet, les outils en cyan). À droite, les
-// fiches défilent ; la plus proche du centre choisit le système affiché.
+// cases (boîtes en traits, liens, l'humain en double trait lime, l'IA dans le vert du serpent, les outils en bleu de
+// lune, l'attente en ambre de lanterne : les couleurs des matières du voyage). À droite, les fiches défilent ; la plus
+// proche du centre choisit le système affiché.
 // Le défilement pilote l'assemblage : en arrivant sur une fiche, les caractères brouillés se fixent un à un, en
-// partant de l'endroit où lit l'œil ; entre deux fiches, le système se défait avant que le suivant se forme. Le temps
-// ne sert qu'à la vie du système : des impulsions parcourent les liens, l'humain valide, le compteur monte.
+// partant de l'endroit où lit l'œil. Entre deux fiches, la fenêtre n'est jamais vide : le système précédent reste,
+// figé et assombri, pendant que le suivant se forme par-dessus, puis s'efface. Le temps ne sert qu'à la vie du
+// système : des impulsions parcourent les liens, l'humain valide, le compteur monte.
 // Sobriété : un seul canvas 2D, une boucle suspendue hors écran, rien n'est alloué par image (grilles construites une
 // fois, glyphes et couleurs pris dans des tables). Lueur : la scène réduite puis agrandie en mode « lighter ».
 // Mouvement réduit : pas de brouillage ni d'impulsions qui courent ; chaque système s'affiche entier, dessiné au
@@ -18,7 +20,9 @@ type Opts = { reduced: boolean; typo: (n: Node) => void }
 const GW = 44, GH = 24, N = GW * GH
 // couleurs : cadre, encre, gris, lien, outil, humain, signal, attente, IA
 const BOX = 0, INK = 1, DIM = 2, LINK = 3, TOOL = 4, HUMAN = 5, HOT = 6, WAIT = 7, AI = 8
-const PAL = ['#b9b5c3', '#f2efe8', '#8d8a99', '#625c78', '#6edaff', '#d9ef3a', '#ff2bd6', '#ffb800', '#a99cf0']
+// outil : bleu de lune ; humain : lime de la lame ; signal : magenta de la cape ; attente : ambre de la lanterne ;
+// IA : vert du serpent
+const PAL = ['#b9b5c3', '#f2efe8', '#8d8a99', '#625c78', '#9fb4ff', '#d9ef3a', '#ff2bd6', '#ffb347', '#59c96b']
 const NOISE = [...'·:-=+*%#░▒<>/\\|_~^01xo']
 const SINGLE: Record<number, string> = { 1: '│', 2: '│', 3: '│', 4: '─', 8: '─', 12: '─', 10: '┌', 6: '┐', 9: '└', 5: '┘', 11: '├', 7: '┤', 14: '┬', 13: '┴', 15: '┼' }
 const DOUBLE: Record<number, string> = { 3: '║', 12: '═', 10: '╔', 6: '╗', 9: '╚', 5: '╝' }
@@ -186,14 +190,16 @@ function mesurer() {
       const x = 8 + i * 3
       const h = ((v - 60) / 40) * 12 * pen.w(a)
       const full = Math.floor(h), half = h - full >= 0.5
-      const c = v < 85 ? HOT : i === cur ? INK : HUMAN
-      for (let r = 0; r < full; r++) pen.put(x, 13 - r, r === full - 1 && !half ? '██' : '▓▓', c, i === cur ? 1 : 0.78)
-      if (half) pen.put(x, 13 - full, '▄▄', c, i === cur ? 1 : 0.78)
+      // les versions en gris clair ; celle qui passe l'examen, en lime ; la régression, en magenta
+      const c = v < 85 ? HOT : i === cur ? HUMAN : BOX
+      const al = i === cur || c === HOT ? 1 : 0.6
+      for (let r = 0; r < full; r++) pen.put(x, 13 - r, r === full - 1 && !half ? '██' : '▓▓', c, al)
+      if (half) pen.put(x, 13 - full, '▄▄', c, al)
       if (i === cur && a > 0.9) pen.put(v < 85 ? x - 1 : x, 12 - full, v < 85 ? '77 %' : String(v), c)
     })
     bars.forEach(([, v, c], j) => {
       const n = (v / 100) * BW * pen.w(a)
-      for (let k = 0; k < BW; k++) pen.put(16 + k, 19 + j * 2, k < n ? '▓' : '░', k < n ? c : LINK, k < n ? 0.85 : 0.5)
+      for (let k = 0; k < BW; k++) pen.put(16 + k, 19 + j * 2, k < n ? '▓' : '░', k < n ? (c === HUMAN ? BOX : c) : LINK, k < n ? (c === HUMAN ? 0.66 : 0.85) : 0.5)
       if (a > 0.6) pen.put(38, 19 + j * 2, `${v} %`, c === DIM ? INK : c)
     })
   }
@@ -349,7 +355,7 @@ function makeView(canvas: HTMLCanvasElement, sheets: Sheet[], reduced: boolean) 
       const r = rnd()
       if (r > 0.55 + f * 0.25) continue
       bgg.globalAlpha = 0.07 + f * 0.13
-      bgg.fillStyle = r < 0.04 ? '#a99cf0' : '#8d8a99'
+      bgg.fillStyle = r < 0.04 ? '#9fb4ff' : '#8d8a99'
       bgg.fillText(r < 0.1 ? ':' : '·', ox + x * cw, oy + y * chh + fs)
     }
     bgg.globalAlpha = 1
@@ -364,90 +370,109 @@ function makeView(canvas: HTMLCanvasElement, sheets: Sheet[], reduced: boolean) 
   const X = (x: number) => ox + (x + sx) * cw
   const Y = (y: number) => oy + (y + sy) * chh
 
-  let cur = 0, aCur = 0, time = 0, frameN = 0
+  // la planche dessinée en ce moment (pen y écrit) et l'opacité de sa couche
+  let curS = sheets[0], aCur = 0, lay = 1, frameN = 0
+  // la trace : la planche d'avant redessinée d'une seule encre, grise et basse, sous la suivante
+  let mono = false
+  const GHOST = '#8d8a99'
+  const ink = (c: number) => (mono ? GHOST : PAL[c])
+  // le temps de vie de chaque planche : il avance quand elle est entière et seule, il s'arrête quand elle s'efface
+  const times = new Float32Array(sheets.length)
+  const shown = new Uint8Array(sheets.length)
   const pen: Pen = {
     put(x, y, s, c, al = 1) {
-      g.globalAlpha = al * Math.min(1, aCur * 1.2)
-      g.fillStyle = PAL[c]
+      g.globalAlpha = al * Math.min(1, aCur * 1.2) * lay
+      g.fillStyle = ink(c)
       g.fillText(s, X(x), Y(y) + fs)
     },
     w: (a) => (reduced ? 1 : a * a * (3 - 2 * a)),
-    pulse(ref, f) { pulse(sheets[cur], ref, f, false) },
-    lit(ref, c, al) { lit(sheets[cur], ref, c, al) },
+    pulse(ref, f) { pulse(curS, ref, f, false) },
+    lit(ref, c, al) { lit(curS, ref, c, al) },
   }
   function pulse(S: Sheet, ref: number, f: number, rev: boolean) {
     const seq = S.links[ref]
     if (!seq) return
     const n = seq.length
     const head = Math.floor((rev ? 1 - f : f) * (n - 1) + 0.5)
-    g.fillStyle = PAL[HOT]
+    g.fillStyle = ink(HOT)
     for (let k = 0; k < 5; k++) {
       const j = rev ? head + k : head - k
       if (j < 0 || j >= n) continue
       const i = seq[j]
-      g.globalAlpha = (1 - k / 5) * Math.min(1, aCur)
+      g.globalAlpha = (1 - k / 5) * Math.min(1, aCur) * lay
       g.fillText(k === 0 ? '■' : S.ch[i], X(i % GW), Y((i / GW) | 0) + fs)
     }
   }
   function lit(S: Sheet, ref: number, c: number, al: number) {
     const b = S.boxes[ref]
-    g.globalAlpha = Math.max(0, Math.min(1, al)) * Math.min(1, aCur)
-    g.fillStyle = c === INK ? '#ffffff' : PAL[c]
+    g.globalAlpha = Math.max(0, Math.min(1, al)) * Math.min(1, aCur) * lay
+    g.fillStyle = mono ? GHOST : c === INK ? '#ffffff' : PAL[c]
     for (let k = 0; k < b.cells.length; k++) { const i = b.cells[k]; g.fillText(S.ch[i], X(i % GW), Y((i / GW) | 0) + fs) }
   }
 
-  function draw() {
-    if (!W) return
-    const S = sheets[cur]
+  /** Une couche : la planche S assemblée à a, d'opacité al. live : sa vie (impulsions, états) tourne. gh : trace. */
+  function layer(S: Sheet, a: number, al: number, live: boolean, time: number, gh = false) {
+    curS = S; aCur = a; lay = al; mono = gh
     place(S)
-    g.setTransform(dpr, 0, 0, dpr, 0, 0)
-    g.globalCompositeOperation = 'source-over'
-    g.globalAlpha = 1
-    g.drawImage(bg, 0, 0, W, H)
-    g.font = font
-    g.textBaseline = 'alphabetic'
-    const a = aCur
-    // le fond des boîtes : on ne voit pas la trame à travers une boîte assemblée
-    g.fillStyle = '#0d0b14'
-    for (const b of S.boxes) { g.globalAlpha = Math.min(1, a * 1.4); g.fillRect(X(b.x) + cw / 2, Y(b.y) + chh / 2, (b.w - 1) * cw, (b.h - 1) * chh) }
+    // le fond des boîtes : on ne voit pas la trame (ni la planche d'avant) à travers une boîte assemblée
+    if (!gh) {
+      g.fillStyle = '#0d0b14'
+      g.globalAlpha = Math.min(1, a * 1.4) * Math.min(1, al * 2)
+      for (const b of S.boxes) g.fillRect(X(b.x) + cw / 2, Y(b.y) + chh / 2, (b.w - 1) * cw, (b.h - 1) * chh)
+    }
     const tick = (frameN >> 2) // le brouillage change de glyphe toutes les 4 images
     for (let c = 0; c < PAL.length; c++) {
       const list = S.byCol[c]
       if (!list.length) continue
-      g.fillStyle = PAL[c]
+      g.fillStyle = ink(c)
       for (let k = 0; k < list.length; k++) {
         const i = list[k]
         const u = Math.min(1, Math.max(0, (a * 1.35 - S.thr[i]) / 0.35))
         if (u <= 0) continue
         const x = X(i % GW), y = Y((i / GW) | 0) + fs
         if (u < 1) {
-          g.globalAlpha = u * 0.7
+          g.globalAlpha = u * 0.7 * al
           g.fillText(NOISE[(i * 7 + tick * 13 + (i >> 3)) % NOISE.length], x, y)
         } else {
-          g.globalAlpha = 1
+          g.globalAlpha = al
           g.fillText(S.ch[i], x, y)
         }
       }
     }
     // la vie du système : impulsions, boîtes qui s'allument, états qui changent
+    const tt = reduced ? S.T * 0.62 : time % S.T
     if (a > 0.98) {
-      const tt = reduced ? S.T * 0.62 : time % S.T
       for (const e of S.ev) {
         if (tt < e.t0 || tt >= e.t1) continue
         const f = (tt - e.t0) / (e.t1 - e.t0)
-        if (e.k === 'go') { if (!reduced) pulse(S, e.ref, f, !!e.rev) }
-        else if (e.k === 'lit') lit(S, e.ref, e.c!, reduced ? 0.6 : 1 - f * 0.7)
+        if (e.k === 'go') { if (!reduced && live) pulse(S, e.ref, f, !!e.rev) }
+        else if (e.k === 'lit') { if (live) lit(S, e.ref, e.c!, reduced ? 0.6 : 1 - f * 0.7) }
         else {
           // un texte d'état remplace le précédent : on efface sa place
-          g.globalAlpha = 1; g.fillStyle = '#0d0b14'
-          g.fillRect(X(e.x!), Y(e.y!), 11 * cw, chh)
-          g.fillStyle = PAL[e.c!]
-          g.globalAlpha = e.blink && !reduced ? 0.55 + 0.45 * Math.round((tt * 2.5) % 1) : 1
+          if (!gh) { g.globalAlpha = Math.min(1, al * 2); g.fillStyle = '#0d0b14'; g.fillRect(X(e.x!), Y(e.y!), 11 * cw, chh) }
+          g.fillStyle = ink(e.c!)
+          g.globalAlpha = (e.blink && !reduced && live ? 0.55 + 0.45 * Math.round((tt * 2.5) % 1) : 1) * al
           g.fillText(e.s!, X(e.x!), Y(e.y!) + fs)
         }
       }
     }
     if (S.tick) S.tick(reduced ? S.T * 0.62 : time, a, pen)
+    mono = false
+  }
+
+  /** ga : la planche d'avant en couleur (elle s'éteint vite) ; gm : sa trace grise (elle reste jusqu'à la fin) */
+  function draw(main: number, a: number, ghost: number, ga: number, gm: number) {
+    if (!W) return
+    g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    g.globalCompositeOperation = 'source-over'
+    g.globalAlpha = 1
+    g.drawImage(bg, 0, 0, W, H)
+    g.font = font
+    g.textBaseline = 'alphabetic'
+    // la planche d'avant, figée et assombrie : la fenêtre n'est jamais vide entre deux systèmes
+    if (ghost >= 0 && gm > 0.01) layer(sheets[ghost], 1, gm, false, times[ghost], true)
+    if (ghost >= 0 && ga > 0.01) layer(sheets[ghost], 1, ga, false, times[ghost])
+    layer(sheets[main], a, 1, ghost < 0, times[main])
     // lueur : la scène réduite au quart puis rajoutée par-dessus, en lumière
     g.globalAlpha = 1
     gg.globalCompositeOperation = 'copy'
@@ -462,12 +487,17 @@ function makeView(canvas: HTMLCanvasElement, sheets: Sheet[], reduced: boolean) 
 
   return {
     resize,
-    frame(k: number, a: number, dt: number) {
-      if (k !== cur) { cur = k; time = 0 }
-      aCur = reduced ? 1 : a
-      time += dt
+    frame(main: number, a: number, ghost: number, ga: number, gm: number, dt: number) {
+      a = reduced ? 1 : a
+      // une planche qui sort du noir reprend son histoire au début
+      for (let k = 0; k < sheets.length; k++) {
+        const on = k === main ? a > 0 : k === ghost
+        if (on && !shown[k]) times[k] = 0
+        shown[k] = on ? 1 : 0
+      }
+      if (ghost < 0 && a > 0.98) times[main] += dt
       frameN++
-      draw()
+      draw(main, a, ghost, ga, gm)
     },
   }
 }
@@ -503,31 +533,45 @@ export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
   new ResizeObserver(() => { vw.resize(); kick() }).observe(canvas)
 
   // ---------- défilement : quelle fiche, à quel point assemblée ----------
-  let active = -1, visible = false, raf = 0, last = 0, openK = -1
-  const M = { k: 0, a: 0 } // réutilisé à chaque image
+  let active = -1, visible = false, raf = 0, last = 0
+  const M = { k: 0, main: 0, a: 0, ghost: -1, ga: 0, gm: 0 } // réutilisé à chaque image
   // le point de lecture d'une fiche : son centre (bureau) ; mobile : un peu sous son haut, là où on lit le titre
   const point = (r: DOMRect, stacked: boolean) => r.top + (stacked ? Math.min(r.height / 2, 140) : r.height / 2)
+  const pts = new Float32Array(cards.length)
+  const ease = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
   const measure = () => {
     const vr = view.getBoundingClientRect()
     // bureau : le centre de l'écran ; mobile (fenêtre en haut) : le haut de ce qui reste sous la fenêtre
     const stacked = vr.width > innerWidth * 0.8
     const focus = stacked ? vr.bottom + (innerHeight - vr.bottom) * 0.4 : innerHeight / 2
-    let best = 0, bd = 1e9, bp = 0
-    const gap = Math.max(200, point(cards[1].getBoundingClientRect(), stacked) - point(cards[0].getBoundingClientRect(), stacked))
-    for (let i = 0; i < cards.length; i++) {
-      const p = point(cards[i].getBoundingClientRect(), stacked)
-      const d = Math.abs(p - focus)
-      if (d < bd) { bd = d; best = i; bp = p }
+    let i = -1
+    for (let j = 0; j < cards.length; j++) { pts[j] = point(cards[j].getBoundingClientRect(), stacked); if (pts[j] <= focus) i = j }
+    const n = cards.length
+    M.ghost = -1; M.ga = 0; M.gm = 0
+    if (i < 0) {
+      // avant la première fiche : elle s'assemble déjà pendant qu'elle monte vers le centre
+      const gap = Math.max(200, pts[1] - pts[0])
+      M.k = 0; M.main = 0
+      M.a = Math.max(0, Math.min(1, (0.5 - (pts[0] - focus) / (gap * 2.2)) / 0.24))
+    } else if (i === n - 1) {
+      // la dernière fiche passée, le système reste entier jusqu'à la sortie
+      M.k = M.main = n - 1; M.a = 1
+    } else {
+      // entre deux fiches : la suivante se forme par-dessus la précédente, qui s'assombrit puis s'efface
+      const f = (focus - pts[i]) / Math.max(1, pts[i + 1] - pts[i])
+      const an = Math.max(0, Math.min(1, (f - 0.3) / 0.42))
+      M.k = f < 0.5 ? i : i + 1
+      if (an <= 0) { M.main = i; M.a = 1 }
+      else {
+        M.main = i + 1; M.a = an
+        M.ghost = i
+        // la couleur part dès que la suivante commence, la trace grise reste jusqu'à ce qu'elle soit presque entière
+        M.ga = 1 - ease((f - 0.3) / 0.12)
+        M.gm = 0.3 * ease((f - 0.3) / 0.08) * (1 - ease((an - 0.7) / 0.3))
+      }
     }
-    // la dernière fiche passée, le système reste entier jusqu'à la sortie
-    // la première, elle, s'assemble déjà pendant qu'elle monte vers le centre : la fenêtre n'arrive pas vide
-    const dn = best === cards.length - 1 && bp < focus ? 0 : best === 0 && bp > focus ? bd / (gap * 2.2) : bd / gap
-    M.k = best
-    M.a = Math.max(0, Math.min(1, (0.5 - dn) / 0.24))
-    // la fenêtre s'ouvre en entrant dans l'écran : du cadre de la page jusqu'aux bords
-    const rr = run.getBoundingClientRect()
-    const o = Math.max(0, Math.min(1, (innerHeight - rr.top) / (innerHeight * 0.85)))
-    if (Math.abs(o - openK) > 0.002) { openK = o; run.style.setProperty('--o', o.toFixed(3)) }
+    if (M.ga < 0.01 && M.gm < 0.01) M.ghost = -1
+    if (reduced) { M.main = M.k; M.a = 1; M.ghost = -1 }
     return M
   }
   const setActive = (k: number) => {
@@ -540,13 +584,19 @@ export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
     const tr = tabs.getBoundingClientRect(), r = t.getBoundingClientRect()
     if (r.left < tr.left || r.right > tr.right) tabs.scrollTo({ left: t.offsetLeft - 16, behavior: reduced ? 'auto' : 'smooth' })
   }
+  // budget : au défilement, chaque image ; quand seule la vie du système bouge, 30 images par seconde suffisent
+  const P = { main: -1, a: -1, ghost: -2, ga: -1, gm: -1 }
   const loop = (t: number) => {
     raf = 0
-    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0
-    last = t
     const m = measure()
     setActive(m.k)
-    vw.frame(m.k, m.a, dt)
+    const still = m.main === P.main && m.ghost === P.ghost && Math.abs(m.a - P.a) < 1e-3 && Math.abs(m.ga - P.ga) < 1e-3 && Math.abs(m.gm - P.gm) < 1e-3
+    if (!still || !last || t - last > 31) {
+      const dt = last ? Math.min(0.05, (t - last) / 1000) : 0
+      last = t
+      P.main = m.main; P.a = m.a; P.ghost = m.ghost; P.ga = m.ga; P.gm = m.gm
+      vw.frame(m.main, m.a, m.ghost, m.ga, m.gm, dt)
+    }
     if (visible && !reduced) raf = requestAnimationFrame(loop)
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop) }

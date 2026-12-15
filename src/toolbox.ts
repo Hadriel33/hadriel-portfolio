@@ -1,361 +1,328 @@
-// Boîte à outils : une grille de tuiles plein cadre, sans gouttière. Chaque tuile a sa couleur et le nom d'un outil
-// rendu dans une technique de glyphes (texte ASCII, trame de points, lignes de balayage, contour en pixels, aplat,
-// tramage, caractères Departure Mono colorés). Des marches de fond défilent lentement derrière chaque nom.
+// Boîte à outils : seize dalles de pierre sombre, jointes par un filet de 1 px. Sur chaque dalle, le nom de l'outil
+// est gravé en glyphes : la lettre est taillée (Anybody italique), éclairée par la lune en haut à gauche, et chaque
+// case prend dans la rampe le caractère de sa lumière (dense sur l'arête éclairée, léger dans l'ombre). Encre et gris
+// seulement ; une seule couleur par dalle, prise dans les matières du voyage (ambre de la lanterne, vert du serpent,
+// lime de la lame, bleu de lune, magenta de la cape, rarement). Elle n'apparaît que sur l'arête éclairée, très
+// atténuée, et dans la torche : au survol, une lumière chaude suit le pointeur et réveille les glyphes autour de lui.
 //
-// Perf : un seul canvas 2D pour toute la grille, une seule boucle. Tout ce qui est fixe (mot, marches de fond,
-// planches de sprites dans chaque technique) est dessiné une fois par taille d'écran ; à chaque image on ne fait
-// que des drawImage. Rien n'est alloué par image. Pixel ratio plafonné à 2, boucle coupée hors écran.
-// Les étiquettes (nom et usage) sont du vrai texte HTML, posé par-dessus, que Zéro ne croise jamais.
+// Perf : un seul canvas 2D sous la grille. Chaque dalle est rendue une fois par taille d'écran en deux versions
+// (au repos, sous la torche) ; ensuite on ne fait que des drawImage, et seulement sur la dalle qui change. La
+// boucle ne tourne que pendant l'allumage et tant qu'une torche bouge ou s'éteint ; elle est coupée hors écran.
+// Les dalles ne sont construites qu'à l'approche de la section. Pixel ratio plafonné à 2.
+// Les étiquettes (nom et usage) sont du vrai texte HTML posé par-dessus.
 import { TOOLS } from './content'
-import { zeroGrid, zeroBodyPath, RUN_BOB, ZERO_W, ZERO_H, ZERO_LH, type Cell } from './zero'
 import { esc } from './charts'
 
-type Tech = 'ascii' | 'dots' | 'scan' | 'outline' | 'flat' | 'dither' | 'glyph'
-/** bg fond, blk marches du fond, word couleur du mot, wa son opacité, c1 / c2 les deux encres de Zéro, fg étiquette */
-type Look = { tech: Tech; bg: string; blk: string; word: string; wa: number; c1: string; c2: string; fg: string; stairs: 'low' | 'high' | 'both' }
-
-const LOOK: Record<string, Look> = {
-  'Claude Code': { tech: 'ascii', bg: '#0b0a10', blk: '#16131d', word: '#a29d8e', wa: 1, c1: '#efe6d2', c2: '#ff7a45', fg: '#efe6d2', stairs: 'high' },
-  Supabase: { tech: 'dots', bg: '#8c1d1b', blk: '#a92a25', word: '#ff8f7d', wa: 0.9, c1: '#3fd0b6', c2: '#3fd0b6', fg: '#fdebe6', stairs: 'low' },
-  'Next.js': { tech: 'scan', bg: '#cf137c', blk: '#e03d93', word: '#ffd3ec', wa: 0.85, c1: '#3a0425', c2: '#3a0425', fg: '#ffffff', stairs: 'both' },
-  Vercel: { tech: 'outline', bg: '#07060b', blk: '#121019', word: '#b9b2a4', wa: 0.8, c1: '#ff3b30', c2: '#07060b', fg: '#f2efe8', stairs: 'low' },
-  'three.js': { tech: 'flat', bg: '#e3363a', blk: '#c8262c', word: '#ffb4a8', wa: 0.85, c1: '#f7eedb', c2: '#f7eedb', fg: '#fff7ec', stairs: 'low' },
-  Figma: { tech: 'dither', bg: '#dde4ec', blk: '#f4f7fa', word: '#5f7a4e', wa: 0.9, c1: '#141218', c2: '#71809a', fg: '#141218', stairs: 'both' },
-  HubSpot: { tech: 'glyph', bg: '#120f22', blk: '#1b1733', word: '#6edaff', wa: 0.9, c1: '#ff2bd6', c2: '#d9ef3a', fg: '#f2efe8', stairs: 'high' },
-  Stripe: { tech: 'dots', bg: '#56633f', blk: '#6a7850', word: '#d8e0b4', wa: 0.85, c1: '#0d0e09', c2: '#0d0e09', fg: '#f4f2e4', stairs: 'low' },
-  Railway: { tech: 'scan', bg: '#0b3bd6', blk: '#2350ea', word: '#b8c8ff', wa: 0.85, c1: '#ffffff', c2: '#ffffff', fg: '#ffffff', stairs: 'high' },
-  BullMQ: { tech: 'outline', bg: '#f2e24a', blk: '#e4cf2c', word: '#8a6a00', wa: 0.85, c1: '#d7141a', c2: '#15130c', fg: '#15130c', stairs: 'low' },
-  'Search Console': { tech: 'ascii', bg: '#1d6747', blk: '#257652', word: '#d9ef3a', wa: 1, c1: '#ffffff', c2: '#d9ef3a', fg: '#ffffff', stairs: 'both' },
-  GA4: { tech: 'dither', bg: '#efbd45', blk: '#f6d06a', word: '#8a4410', wa: 0.85, c1: '#2a1458', c2: '#8a5ad8', fg: '#1c1206', stairs: 'high' },
-  Meta: { tech: 'flat', bg: '#e8e1d3', blk: '#d6ccb8', word: '#c4472d', wa: 0.85, c1: '#15120e', c2: '#15120e', fg: '#15120e', stairs: 'low' },
-  Playwright: { tech: 'dots', bg: '#471ec6', blk: '#5630d8', word: '#c9baff', wa: 0.85, c1: '#d9ef3a', c2: '#d9ef3a', fg: '#ffffff', stairs: 'both' },
-  Python: { tech: 'glyph', bg: '#0e1130', blk: '#171b45', word: '#ff2bd6', wa: 0.9, c1: '#6edaff', c2: '#fff200', fg: '#f5f0e8', stairs: 'low' },
-  MCP: { tech: 'flat', bg: '#d6ec38', blk: '#c4da22', word: '#55600a', wa: 0.85, c1: '#07060b', c2: '#07060b', fg: '#07060b', stairs: 'high' },
+/** Les couleurs des matières du voyage : une par dalle, au plus. */
+const EMBER = '#ffb347', CAPE = '#ff2bd6', BLADE = '#d9ef3a', SCALE = '#59c96b', MOON = '#9fb4ff'
+const ACCENT: Record<string, string> = {
+  'Claude Code': EMBER, Supabase: SCALE, 'Next.js': MOON, Vercel: BLADE,
+  'three.js': CAPE, Figma: BLADE, HubSpot: EMBER, Stripe: MOON,
+  Railway: MOON, BullMQ: EMBER, 'Search Console': SCALE, GA4: BLADE,
+  Meta: BLADE, Playwright: SCALE, Python: EMBER, MCP: CAPE,
 }
 
-// ---------- Zéro qui court : les quatre images de course de zero.ts ----------
-// Le même Zéro en caractères que la mascotte (zero.ts est la seule source du dessin). Chaque case de sa grille a un
-// rôle (corps, bord, œil, bouche, antenne, pied) et une lumière : chaque technique de tuile les rend à sa manière.
-const NF = 4
-const RUN = Array.from({ length: NF }, (_, f) => zeroGrid({ run: f }))
-const GW = ZERO_W, GH = ZERO_H
-/** marge haute (en lignes) pour le rebond de la course */
-const TOPM = 0.4
+const SLAB = '#0a0910' // la pierre
+const JOINT = '#1d1b25' // le filet entre deux dalles
 const RAMP = ' .:-=+*#%@'
-const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
-const BAYER2 = [0.125, 0.625, 0.875, 0.375]
+const STONE = '.,:;`\'oQ80'
 const MONO = '"Departure Mono", ui-monospace, monospace'
 const DISPLAY = '"Anybody Variable", "Arial Narrow", sans-serif'
 
 const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c }
 const ctx2 = (c: HTMLCanvasElement, read = false) => c.getContext('2d', read ? { willReadFrequently: true } : undefined)!
-const light = (hex: string) => { const v = parseInt(hex.slice(1), 16); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255 > 0.55 }
-const letters = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
-function mix(a: string, b: string, k: number) {
-  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16)
-  const ch = (s: number) => Math.round(((pa >> s) & 255) * (1 - k) + ((pb >> s) & 255) * k)
-  return `rgb(${ch(16)},${ch(8)},${ch(0)})`
-}
+const rgb = (hex: string) => { const v = parseInt(hex.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255] }
+const css = (c: number[]) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`
+const lerp3 = (a: number[], b: number[], k: number) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
-/** Planche de 4 images de Zéro dans la technique de la tuile. U : largeur d'une colonne (px du canvas). */
-function zeroSheet(L: Look, name: string, U: number): HTMLCanvasElement {
-  const lh = U * ZERO_LH
-  const fw = Math.ceil(GW * U), fh = Math.ceil((GH + TOPM) * lh)
-  const c = mk(fw * NF, fh), g = ctx2(c)
-  const seq = letters(name)
-  const fs = U / 0.636
-  g.textAlign = 'center'; g.textBaseline = 'middle'
-  RUN.forEach((grid, f) => {
-    const ox = f * fw, oy = (TOPM + RUN_BOB[f]) * lh
-    // ombre au sol, plus courte quand il monte
-    g.globalAlpha = 0.2; g.fillStyle = '#000'
-    const shw = RUN_BOB[f] < 0 ? 5.4 : 6.6
-    g.beginPath(); g.ellipse(ox + 10.5 * U, (TOPM + GH - 0.2) * lh, shw * U, lh * 0.24, 0, 0, Math.PI * 2); g.fill()
-    g.globalAlpha = 1
-    // découpe : le corps et une marge au fond de la tuile, pour que Zéro se détache du mot derrière
-    // (les orbites et la bouche restent des creux au fond de la tuile)
-    g.fillStyle = L.bg
-    zeroBodyPath(g, ox, oy, U, 1, 0.9)
-    g.fill()
-    for (let r = 0; r < GH; r++) for (let q = 0; q < GW; q++) {
-      const k = grid[r][q]
-      if (k && (k.part === 'antenna' || k.part === 'foot')) g.fillRect(ox + (q - 0.6) * U, oy + (r - 0.25) * lh, U * 2.2, lh * 1.5)
-    }
-    for (let r = 0; r < GH; r++) for (let q = 0; q < GW; q++) {
-      const k: Cell = grid[r][q]
-      if (!k) continue
-      const px = ox + q * U, py = oy + r * lh
-      const lum = k.lum ?? 0.5
-      const part = k.part
-      switch (L.tech) {
-        case 'flat': {
-          // silhouette pleine ; l'œil est un pavé d'encre au fond de son orbite, la bouche un creux
-          if (part === 'mouth') { g.fillStyle = L.c1; g.fillRect(px, py + lh * 0.6, U + 0.5, lh * 0.18); break }
-          if (part === 'eye') { g.fillStyle = light(L.c1) ? mix(L.c1, '#ffffff', 0.6) : L.c1; g.fillRect(px - U * 0.1, py + lh * 0.05, U * 1.2, lh * 0.9); break }
-          g.fillStyle = L.c1; g.fillRect(px, py, U + 0.5, lh + 0.5)
-          break
-        }
-        case 'outline': {
-          // le bord et le visage à l'encre, le ventre dans la seconde couleur
-          g.fillStyle = part === 'body' ? L.c2 : L.c1
-          if (part === 'mouth') { g.fillRect(px, py + lh * 0.55, U + 0.5, lh * 0.22); break }
-          g.fillRect(px, py, U + 0.5, lh + 0.5)
-          break
-        }
-        case 'scan': {
-          // deux lignes de balayage par case, plus épaisses dans la lumière
-          g.fillStyle = L.c1
-          if (part === 'mouth') { g.fillRect(px, py + lh * 0.6, U + 0.5, Math.max(1, lh * 0.16)); break }
-          const t = Math.max(1, lh * (0.14 + 0.24 * (part === 'eye' ? 1 : lum)))
-          g.fillRect(px, py + lh * 0.1, U + 0.5, t)
-          g.fillRect(px, py + lh * 0.56, U + 0.5, t)
-          break
-        }
-        case 'dots': {
-          // trame de points : deux points par case (une case est haute), la taille suit la lumière
-          g.fillStyle = L.c1
-          if (part === 'mouth') { g.beginPath(); g.arc(px + U / 2, py + lh * 0.62, U * 0.24, 0, Math.PI * 2); g.fill(); break }
-          const kk = part === 'eye' ? 1 : part === 'edge' ? 0.85 : 0.3 + lum * 0.65
-          for (const j of [0.27, 0.73]) { g.beginPath(); g.arc(px + U / 2, py + lh * j, (U / 2) * Math.sqrt(kk) * 1.02, 0, Math.PI * 2); g.fill() }
-          break
-        }
-        case 'dither': {
-          // tramage de Bayer 2 × 3 sous-cases : la lumière dessine le volume
-          if (part === 'mouth') { g.fillStyle = L.c1; g.fillRect(px, py + lh * 0.5, U + 0.5, lh * 0.25); break }
-          const v = part === 'eye' ? 1.2 : part === 'edge' ? 0.12 : lum
-          const sw = U / 2, sh = lh / 3
-          for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) {
-            const t = BAYER2[((r * 3 + j) % 2) * 2 + ((q * 2 + i) % 2)]
-            g.fillStyle = part === 'eye' ? L.c2 : v > t ? L.c2 : L.c1
-            g.fillRect(px + i * sw, py + j * sh, sw + 0.5, sh + 0.5)
-          }
-          break
-        }
-        case 'ascii': {
-          // les lettres de l'outil font la matière ; le bord, les yeux et la bouche gardent les caractères de Zéro
-          g.font = `${(part === 'eye' ? fs * 1.5 : fs).toFixed(1)}px ${MONO}`
-          g.fillStyle = part === 'antenna' ? L.c2 : part === 'body' ? mix(L.c1, L.bg, 0.3 - lum * 0.3) : L.c1
-          const ch = part === 'body' ? seq[(q + r * 5) % seq.length] : k.ch
-          g.fillText(ch, px + U / 2, py + lh / 2 + (part === 'eye' ? lh * 0.25 : 0))
-          break
-        }
-        case 'glyph': {
-          // le vrai Zéro en caractères : sa palette d'origine, ou recoloré entre les deux encres de la tuile
-          g.font = `${(part === 'eye' ? fs * 1.5 : fs).toFixed(1)}px ${MONO}`
-          const own = L.c1 === '#ff2bd6'
-          g.fillStyle = own || part === 'eye' ? k.col : mix(L.c1, L.c2, Math.min(1, lum))
-          g.fillText(k.ch, px + U / 2, py + lh / 2 + (part === 'eye' ? lh * 0.25 : 0))
-          break
-        }
-      }
-    }
-  })
-  return c
-}
+const C_SHADOW = rgb('#3b3846'), C_DIM = rgb('#8d8a99'), C_INK = rgb('#f2efe8')
+const C_STONE0 = rgb('#14121b'), C_STONE1 = rgb('#24212e')
+const C_BLOCK0 = rgb('#2a2734'), C_BLOCK1 = rgb('#514d5f')
 
-/** Le mot, grand et net, derrière Zéro : rendu une fois dans la technique de la tuile.
- *  Capitales (pour que « BullMQ » ne se lise pas « BuIIMQ »), deux lignes pour les noms en deux mots, et une
- *  taille de cellule calée sur la graisse des lettres : le mot se lit même dans les techniques les plus grossières. */
-function wordLayer(L: Look, name: string, w: number, h: number, top: number, bottom: number): HTMLCanvasElement {
-  const m = mk(w, h), mg = ctx2(m, true)
+/** Une dalle rendue : au repos, et sous la torche (plus claire, teintée de sa couleur). */
+type Slab = { x: number; y: number; w: number; h: number; rest: HTMLCanvasElement; lit: HTMLCanvasElement; accent: string }
+
+/**
+ * Grave le nom de l'outil sur une dalle, deux fois : au repos et sous la torche.
+ * band : la bande verticale où tient le mot (au-dessus de l'étiquette), en px du canvas.
+ */
+function carve(name: string, accent: string, w: number, h: number, top: number, bottom: number, seed: number): { rest: HTMLCanvasElement; lit: HTMLCanvasElement } {
+  // ---- la silhouette du mot, à demi-résolution : on ne l'échantillonne qu'au centre des cases ----
+  const S = 2, mw = Math.ceil(w / S), mh = Math.ceil(h / S)
+  const m = mk(mw, mh), mg = ctx2(m, true)
   const lines = (name.includes(' ') ? name.split(' ') : [name]).map((l) => l.toUpperCase())
+  // un nom court s'élargit : plus de cases dans chaque trait, la lettre se lit mieux en glyphes
   const longest = Math.max(...lines.map((l) => l.length))
   const stretch = longest <= 6 ? 'expanded' : 'normal'
-  const band = bottom - top
-  let fs = band / (lines.length > 1 ? 1.85 : 1.05)
-  const setF = () => { mg.font = `italic 900 ${stretch} ${fs.toFixed(1)}px ${DISPLAY}` }
-  setF()
-  const widest = () => Math.max(...lines.map((l) => mg.measureText(l).width))
-  const fit = w * 0.88
-  if (widest() > fit) { fs *= fit / widest(); setF() }
-  mg.textAlign = 'center'; mg.textBaseline = 'middle'
-  const lh = fs * 0.92
-  const cy = top + band / 2
+  const band = (bottom - top) / S
+  let fs = band / (lines.length > 1 ? 1.62 : 0.84)
+  mg.font = `italic 900 ${stretch} ${fs.toFixed(1)}px ${DISPLAY}`
+  // la largeur dessinée (l'italique dépasse de la chasse) : le mot tient entre les marges de l'étiquette
+  mg.textAlign = 'left'
+  const fit = mw * 0.86
+  const widest = Math.max(...lines.map((l) => mg.measureText(l).actualBoundingBoxRight))
+  if (widest > fit) fs *= fit / widest
+  mg.font = `italic 900 ${stretch} ${fs.toFixed(1)}px ${DISPLAY}`
+  mg.textAlign = 'left'; mg.textBaseline = 'alphabetic'
+  // la grille de glyphes se cale sur la lettre : la ligne de capitale et la ligne de pied tombent sur un bord de
+  // case. Une lettre plate remplit ses cases ; le petit dépassement d'un O ou d'un G ne crée pas de case en trop.
+  const A = mg.measureText('H').actualBoundingBoxAscent * S
+  const rows = Math.max(3, Math.round(A / (Math.max(5, (fs * S) / 13) * 1.3)))
+  const ch = A / rows, cw = Math.max(5, Math.round(ch / 1.3))
+  const lh = (Math.round((fs * 0.86 * S) / ch) * ch) / S
+  // le bloc du mot (hauteur de capitale 0,72) centré dans sa bande, au-dessus de l'étiquette
+  const capH = 0.72 * fs + (lines.length - 1) * lh
+  const base = top / S + (band + capH) / 2 - (lines.length - 1) * lh
+  const x0 = mw * 0.07 // calé à gauche, comme l'étiquette
   const draw = (blur: number) => {
-    mg.clearRect(0, 0, w, h)
-    mg.fillStyle = '#000'; mg.fillRect(0, 0, w, h)
+    mg.filter = 'none'
+    mg.fillStyle = '#000'; mg.fillRect(0, 0, mw, mh)
     mg.filter = blur ? `blur(${blur}px)` : 'none'
     mg.fillStyle = '#fff'
-    lines.forEach((l, i) => mg.fillText(l, w / 2, cy + (i - (lines.length - 1) / 2) * lh))
+    lines.forEach((l, i) => mg.fillText(l, x0, base + i * lh))
     mg.filter = 'none'
-    return mg.getImageData(0, 0, w, h).data
+    return mg.getImageData(0, 0, mw, mh).data
   }
   const sharp = draw(0)
-  const soft = draw(Math.max(1, fs / 36))
-  const cov = (d: Uint8ClampedArray, x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[((y | 0) * w + (x | 0)) * 4] / 255)
-  // une cellule ≈ un dixième du corps : environ deux cellules dans l'épaisseur d'un trait
-  const cell = (k: number, min: number) => Math.max(min, Math.round(fs / k))
+  const soft = draw(Math.max(1, fs / 14))
+  const at = (d: Uint8ClampedArray, x: number, y: number) => {
+    const qx = (x / S) | 0, qy = (y / S) | 0
+    return qx < 0 || qy < 0 || qx >= mw || qy >= mh ? 0 : d[(qy * mw + qx) * 4] / 255
+  }
 
-  const out = mk(w, h), g = ctx2(out)
-  g.fillStyle = L.word
-  g.textAlign = 'center'; g.textBaseline = 'middle'
-  const seq = letters(name)
-  switch (L.tech) {
-    case 'flat':
-    case 'outline': {
-      const c = cell(L.tech === 'outline' ? 13 : 11, 3)
-      const on = (x: number, y: number) => cov(sharp, x * c + c / 2, y * c + c / 2) > 0.5
-      for (let y = 0; y * c < h; y++) for (let x = 0; x * c < w; x++) {
-        if (!on(x, y)) continue
-        if (L.tech === 'outline' && on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1)) continue
-        g.fillRect(x * c, y * c, c, c)
-      }
-      break
-    }
-    case 'scan': {
-      const pitch = cell(9, 3), t = Math.max(2, Math.round(pitch * 0.55))
-      for (let y = 0; y < h; y += pitch) {
-        let run = -1
-        for (let x = 0; x <= w; x++) {
-          const v = x < w && cov(sharp, x, y + t / 2) > 0.5
-          if (v && run < 0) run = x
-          if (!v && run >= 0) { g.fillRect(run, y, x - run, t); run = -1 }
-        }
-      }
-      break
-    }
-    case 'dots': {
-      const pitch = cell(10, 4)
-      for (let y = pitch / 2; y < h; y += pitch) for (let x = pitch / 2; x < w; x += pitch) {
-        const k = cov(soft, x, y)
-        if (k < 0.2) continue
-        g.beginPath(); g.arc(x, y, (pitch / 2) * Math.min(1, Math.sqrt(k) * 1.05), 0, Math.PI * 2); g.fill()
-      }
-      break
-    }
-    case 'dither': {
-      const c = cell(18, 2)
-      for (let y = 0, j = 0; y < h; y += c, j++) for (let x = 0, i = 0; x < w; x += c, i++) {
-        const k = cov(sharp, x + c / 2, y + c / 2) * 0.82 + cov(soft, x + c / 2, y + c / 2) * 0.18
-        if (k > BAYER4[(j % 4) * 4 + (i % 4)] * 0.9) g.fillRect(x, y, c, c)
-      }
-      break
-    }
-    case 'ascii': {
-      // lettres faites de lettres : la silhouette du mot est pleine (c'est elle qui se lit de loin), chaque case
-      // y est percée du caractère suivant du nom, dans la couleur du fond (le détail qui se lit de près)
-      const cw = cell(13, 4), chh = Math.round(cw * 1.25)
-      g.font = `${Math.round(cw * 1.32)}px ${MONO}`
-      const on = (x: number, y: number) => cov(sharp, x, y) > 0.42
-      const edgeC = mix(L.word, L.bg, 0.3)
-      let n = 0
-      for (let y = chh / 2; y < h; y += chh) for (let x = cw / 2; x < w; x += cw) {
-        if (!on(x, y)) continue
-        const inner = on(x - cw, y) && on(x + cw, y) && on(x, y - chh) && on(x, y + chh)
-        g.fillStyle = inner ? L.word : edgeC
-        g.fillRect(Math.round(x - cw / 2), Math.round(y - chh / 2), Math.ceil(cw), Math.ceil(chh))
-        g.fillStyle = L.bg
-        g.fillText(seq[n++ % seq.length], x, y + chh * 0.04)
-      }
-      break
-    }
-    case 'glyph': {
-      const cw = cell(11, 5), chh = Math.round(cw * 1.4)
-      g.font = `${Math.round(cw * 1.3)}px ${MONO}`
-      for (let y = chh / 2; y < h; y += chh) for (let x = cw / 2; x < w; x += cw) {
-        if (cov(sharp, x, y) <= 0.45) continue
-        const col = mix(L.word, L.c2, x / w)
-        g.fillStyle = col
-        g.globalAlpha = 0.5; g.fillRect(x - cw / 2, y - chh / 2, cw, chh); g.globalAlpha = 1
-        g.fillText(RAMP[Math.min(RAMP.length - 1, 5 + Math.floor(cov(soft, x, y) * (RAMP.length - 5)))], x, y)
-      }
-      break
+  // ---- la grille de glyphes : deux à trois cases dans l'épaisseur d'un trait ----
+  const oy = ((((base * S - A) % ch) + ch) % ch) - ch // le haut de la première rangée de cases
+  const fpx = Math.round(cw * 1.45)
+  const rest = mk(w, h), lit = mk(w, h)
+  const rg = ctx2(rest), lg = ctx2(lit)
+  const acc = rgb(accent)
+  let s = seed * 7919 + 17
+  const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
+  for (const g of [rg, lg]) {
+    g.fillStyle = SLAB; g.fillRect(0, 0, w, h)
+    g.font = `400 ${fpx}px ${MONO}`
+    g.textAlign = 'center'; g.textBaseline = 'middle'
+  }
+  // la lune en haut à gauche : la pierre y est un peu plus claire
+  const moon = (x: number, y: number) => clamp(1 - Math.hypot(x / w, y / h * 0.8) * 0.75)
+  const d = cw * 1.1
+  // les cases de la lettre ; une case seule au-dessus ou au-dessous d'un trait (le dépassement d'un O ou d'un C)
+  // est retirée : elle se lirait comme un accent
+  const nx = Math.ceil(w / cw), ny = Math.ceil((h - oy) / ch)
+  const on = new Uint8Array(nx * ny)
+  // la part de la case couverte par la lettre (cinq points) : un creux étroit (le S, le E) reste ouvert
+  const qx = cw * 0.28, qy = ch * 0.28
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const cx = (i + 0.5) * cw, cy = oy + (j + 0.5) * ch
+    const k = at(sharp, cx, cy) * 2 + at(sharp, cx - qx, cy - qy) + at(sharp, cx + qx, cy - qy) + at(sharp, cx - qx, cy + qy) + at(sharp, cx + qx, cy + qy)
+    on[j * nx + i] = k > 3.1 ? 1 : 0
+  }
+  const isOn = (i: number, j: number) => i >= 0 && j >= 0 && i < nx && j < ny && on[j * nx + i] === 1
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    if (on[j * nx + i] && !isOn(i - 1, j) && !isOn(i + 1, j) && (!isOn(i, j - 1) || !isOn(i, j + 1))) on[j * nx + i] = 0
+  }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = (i + 0.5) * cw, y = oy + (j + 0.5) * ch
+    const y0 = Math.round(oy + j * ch), y1 = Math.round(oy + (j + 1) * ch)
+    const r = rnd()
+    if (on[j * nx + i]) {
+      // l'arête qui regarde la lune s'allume, celle d'en face tombe dans l'ombre
+      const gx = at(soft, x + d, y) - at(soft, x - d, y)
+      const gy = at(soft, x, y + d) - at(soft, x, y - d)
+      const face = clamp(0.48 + (gx * 0.8 + gy) * 0.95 + (1 - y / h) * 0.1 - 0.05)
+      const ci = Math.min(RAMP.length - 2, 3 + Math.round(face * (RAMP.length - 5)))
+      // la face taillée de la case : un bloc de pierre plus claire, qui donne sa forme pleine à la lettre
+      const blk = lerp3(C_BLOCK0, C_BLOCK1, face)
+      const c = face < 0.5 ? lerp3(C_SHADOW, C_DIM, face / 0.5) : lerp3(C_DIM, C_INK, (face - 0.5) / 0.5)
+      // la couleur de la dalle ne touche que l'arête éclairée, à peine
+      const restC = face > 0.7 ? lerp3(c, acc, 0.3 * (face - 0.7) / 0.3) : c
+      rg.fillStyle = css(blk)
+      rg.fillRect(Math.round(x - cw / 2), y0, cw, y1 - y0)
+      rg.fillStyle = css(restC)
+      rg.fillText(RAMP[ci], x, y)
+      // sous la torche : plus clair, plus chaud, plus dense
+      lg.fillStyle = css(lerp3(lerp3(blk, C_DIM, 0.25), acc, 0.18))
+      lg.fillRect(Math.round(x - cw / 2), y0, cw, y1 - y0)
+      lg.fillStyle = css(lerp3(lerp3(c, C_INK, 0.5), acc, 0.35))
+      lg.fillText(RAMP[Math.min(RAMP.length - 1, ci + 1)], x, y)
+    } else {
+      // le grain de la pierre : des glyphes sombres, plus serrés au bord des lettres (l'éclat de la taille)
+      const near = at(soft, x, y)
+      if (r > 0.3 + near * 0.35) continue
+      const mo = moon(x, y)
+      const c = lerp3(C_STONE0, C_STONE1, clamp(mo * 0.8 + near * 0.25))
+      const glyph = STONE[Math.floor(rnd() * (near > 0.15 ? STONE.length : 6))]
+      rg.fillStyle = css(c)
+      rg.fillText(glyph, x, y)
+      lg.fillStyle = css(lerp3(lerp3(c, C_DIM, 0.5), acc, 0.28))
+      lg.fillText(glyph, x, y)
     }
   }
-  if (L.wa >= 1) return out
-  const fin = mk(w, h), fg = ctx2(fin)
-  fg.globalAlpha = L.wa
-  fg.drawImage(out, 0, 0)
-  return fin
+  return { rest, lit }
 }
-
-/** Marches de fond en gros pixels, sur une bande qui boucle (elle défile lentement vers la gauche). */
-function stairsStrip(L: Look, w: number, h: number, seed: number) {
-  const B = Math.max(8, Math.round(h / 7 / 2) * 2)
-  const n = Math.ceil(w / B) + 1
-  const c = mk(n * B, h), g = ctx2(c)
-  g.fillStyle = L.blk
-  const col = (i: number, k: number, ph: number) => {
-    const a = (i / n) * Math.PI * 2
-    return Math.round(1.6 + 1.5 * Math.sin(a * k + ph) + 0.9 * Math.sin(a * (k + 1) + ph * 2.3))
-  }
-  for (let i = 0; i < n; i++) {
-    if (L.stairs !== 'high') { const hb = Math.max(0, col(i, 1, seed)); g.fillRect(i * B, h - hb * B, B, hb * B) }
-    if (L.stairs !== 'low') { const ht = Math.max(0, col(i, 2, seed + 1.7) - 1); g.fillRect(i * B, 0, B, ht * B) }
-  }
-  return c
-}
-
-type Tile = { x: number; y: number; w: number; h: number; look: Look; word: HTMLCanvasElement; strip: HTMLCanvasElement; U: number; zy: number }
 
 export function initToolbox(root: HTMLElement) {
   const grid = root.querySelector<HTMLElement>('.tb-grid')!
   const cv = root.querySelector<HTMLCanvasElement>('.tb-cv')!
   const g = cv.getContext('2d')!
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  grid.innerHTML = TOOLS.map((t) => {
-    const L = LOOK[t.name]
-    return `<li style="--fg:${L.fg}"><p><b>${esc(t.name)}</b><span class="u">${esc(t.use)}</span><span class="s" aria-hidden="true">${esc(t.short)}</span></p></li>`
-  }).join('')
+  grid.innerHTML = TOOLS.map((t) => `<li style="--c:${ACCENT[t.name] ?? MOON}"><p><b>${esc(t.name)}</b><span class="u">${esc(t.use)}</span><span class="s" aria-hidden="true">${esc(t.short)}</span></p></li>`).join('')
   const lis = [...grid.children] as HTMLElement[]
-  let tiles: Tile[] = []
-  let ready = false, visible = false, running = false
+  let slabs: Slab[] = []
+  let dpr = 1
+  let built = false, near = false, visible = false, raf = 0
+
+  // la torche : une seule à la fois, qui suit le pointeur et s'éteint en douceur
+  const torch = { i: -1, x: 0, y: 0, tx: 0, ty: 0, k: 0, on: false, off: 0 }
+  // l'allumage : les dalles s'éclairent l'une après l'autre la première fois qu'on les voit
+  let ign = -1, ignDone = false // instant de départ (ms), -1 : pas encore vu
+  const IGN_STEP = 55, IGN_DUR = 520
+  const scratch = mk(1, 1), sg = ctx2(scratch)
 
   function build() {
-    const dpr = Math.min(2, devicePixelRatio || 1)
-    const W = root.clientWidth, H = grid.offsetHeight
+    dpr = Math.min(2, devicePixelRatio || 1)
+    const W = grid.clientWidth, H = grid.offsetHeight
+    if (!W || !H) return
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr)
     cv.style.height = H + 'px'
-    tiles = lis.map((li, i) => {
-      const L = LOOK[TOOLS[i].name]
-      const x0 = Math.round(li.offsetLeft * dpr), y0 = Math.round(li.offsetTop * dpr)
-      const x1 = Math.round((li.offsetLeft + li.offsetWidth) * dpr), y1 = Math.round((li.offsetTop + li.offsetHeight) * dpr)
+    let maxW = 1, maxH = 1
+    const gr = grid.getBoundingClientRect()
+    slabs = lis.map((li, i) => {
+      // bords fractionnaires arrondis de la même façon : deux dalles voisines partagent exactement leur bord
+      const r = li.getBoundingClientRect()
+      const x0 = Math.round((r.left - gr.left) * dpr), y0 = Math.round((r.top - gr.top) * dpr)
+      const x1 = Math.round((r.right - gr.left) * dpr), y1 = Math.round((r.bottom - gr.top) * dpr)
       const w = x1 - x0, h = y1 - y0
-      // Zéro court au-dessus de l'étiquette, jamais dessus
-      const label = (li.firstElementChild as HTMLElement)
-      const free = (label.offsetTop - 6) * dpr
-      // comme le coureur de la référence : environ 40 % de la hauteur de la tuile, posé sur l'étiquette
-      const SH = (GH + TOPM) * ZERO_LH
-      const U = Math.max(2, Math.floor(Math.min((h * 0.42) / SH, (free * 0.8) / SH)))
-      const zy = Math.round(free - SH * U)
-      // le mot occupe le haut de la tuile et descend un peu derrière Zéro : on le reconnaît toujours
-      const wTop = Math.round(h * 0.08), wBot = Math.round(Math.max(h * 0.5, zy + SH * U * 0.4))
-      return { x: x0, y: y0, w, h, look: L, word: wordLayer(L, TOOLS[i].name, w, h, wTop, wBot), strip: stairsStrip(L, w, h, i * 1.37), U, zy }
+      maxW = Math.max(maxW, w); maxH = Math.max(maxH, h)
+      // le mot tient au-dessus de l'étiquette, jamais dessous
+      const label = li.firstElementChild as HTMLElement
+      const top = Math.round(h * 0.08), bottom = Math.round((label.offsetTop - 16) * dpr)
+      const accent = ACCENT[TOOLS[i].name] ?? MOON
+      return { x: x0, y: y0, w, h, accent, ...carve(TOOLS[i].name, accent, w, h, top, Math.max(top + h * 0.3, bottom), i + 1) }
     })
-    ready = true
-    draw(performance.now())
+    scratch.width = maxW; scratch.height = maxH
+    built = true
+    drawAll(performance.now())
   }
 
-  const CROSS = 3.6 // secondes pour traverser une tuile
-  function draw(now: number) {
-    const t = reduced ? 0 : now / 1000
-    for (let i = 0; i < tiles.length; i++) {
-      const T = tiles[i], L = T.look
-      g.save()
-      g.beginPath(); g.rect(T.x, T.y, T.w, T.h); g.clip()
-      g.fillStyle = L.bg; g.fillRect(T.x, T.y, T.w, T.h)
-      const sw = T.strip.width
-      const off = reduced ? 0 : Math.floor((t * T.w * 0.09) % sw)
-      for (let sx = -off; sx < T.w; sx += sw) g.drawImage(T.strip, T.x + sx, T.y)
-      g.drawImage(T.word, T.x, T.y)
-      g.restore()
+  /** L'allumage d'une dalle (0 éteinte, 1 allumée). */
+  const ignite = (i: number, now: number) => (reduced ? 1 : ign < 0 ? 0 : clamp((now - ign - i * IGN_STEP) / IGN_DUR))
+
+  function drawSlab(i: number, now: number) {
+    const T = slabs[i]
+    g.globalCompositeOperation = 'source-over'
+    g.globalAlpha = 1
+    g.fillStyle = SLAB; g.fillRect(T.x, T.y, T.w, T.h)
+    const a = ignite(i, now)
+    if (a > 0) {
+      // une flamme qu'on allume : elle hésite un instant avant de tenir
+      g.globalAlpha = a >= 1 ? 1 : a * (0.75 + 0.25 * Math.sin(a * 23 + i))
+      g.drawImage(T.rest, T.x, T.y)
+      g.globalAlpha = 1
     }
+    if (torch.i === i && torch.k > 0.002 && a > 0) {
+      // sous la torche : la version éclairée, découpée par un disque de lumière qui vacille un peu
+      const fl = reduced ? 1 : 0.93 + 0.05 * Math.sin(now / 97) + 0.03 * Math.sin(now / 41 + 1.7)
+      const R = Math.max(T.w, T.h) * 0.42 * fl
+      sg.globalCompositeOperation = 'copy'
+      sg.drawImage(T.lit, 0, 0)
+      sg.globalCompositeOperation = 'destination-in'
+      const gr = sg.createRadialGradient(torch.x, torch.y, 0, torch.x, torch.y, R)
+      gr.addColorStop(0, 'rgba(0,0,0,1)')
+      gr.addColorStop(0.35, 'rgba(0,0,0,.7)')
+      gr.addColorStop(1, 'rgba(0,0,0,0)')
+      sg.fillStyle = gr
+      sg.fillRect(0, 0, T.w, T.h)
+      g.globalAlpha = torch.k * a
+      g.drawImage(scratch, 0, 0, T.w, T.h, T.x, T.y, T.w, T.h)
+      g.globalAlpha = 1
+    }
+    // le filet entre les dalles : 1 px à droite et en bas
+    g.fillStyle = JOINT
+    const px = Math.max(1, Math.round(dpr))
+    g.fillRect(T.x + T.w - px, T.y, px, T.h)
+    g.fillRect(T.x, T.y + T.h - px, T.w, px)
   }
 
-  function loop(now: number) {
-    if (!visible || reduced) { running = false; return }
-    if (ready) draw(now)
-    requestAnimationFrame(loop)
+  function drawAll(now: number) {
+    for (let i = 0; i < slabs.length; i++) drawSlab(i, now)
   }
-  new IntersectionObserver(([en]) => {
-    visible = en.isIntersecting
-    if (visible && !running && !reduced) { running = true; requestAnimationFrame(loop) }
-  }, { rootMargin: '80px 0px' }).observe(root)
 
-  let rt = 0
-  new ResizeObserver(() => { clearTimeout(rt); rt = window.setTimeout(build, ready ? 120 : 0) }).observe(grid)
-  Promise.all([
+  /** Une image : on ne redessine que ce qui bouge. Renvoie vrai s'il faut une image de plus. */
+  function step(now: number): boolean {
+    let more = false
+    // l'allumage
+    if (!reduced && ign >= 0 && !ignDone) {
+      if (now - ign >= IGN_DUR + IGN_STEP * slabs.length) { ignDone = true; drawAll(now) }
+      else { for (let i = 0; i < slabs.length; i++) { const a = ignite(i, now); if (a > 0 && a < 1) drawSlab(i, now) } more = true }
+    }
+    // la torche
+    if (torch.i >= 0) {
+      const target = torch.on ? 1 : 0
+      if (reduced) { torch.k = target; torch.x = torch.tx; torch.y = torch.ty }
+      else {
+        torch.k += (target - torch.k) * 0.14
+        torch.x += (torch.tx - torch.x) * 0.22
+        torch.y += (torch.ty - torch.y) * 0.22
+      }
+      drawSlab(torch.i, now)
+      if (!torch.on && torch.k < 0.003) { torch.k = 0; drawSlab(torch.i, now); torch.i = -1 }
+      else more = !reduced || Math.abs(target - torch.k) > 0.003
+    }
+    return more
+  }
+
+  const loop = (now: number) => {
+    raf = 0
+    if (!built || !visible) return
+    if (step(now)) raf = requestAnimationFrame(loop)
+  }
+  const kick = () => { if (!raf && built && visible) raf = requestAnimationFrame(loop) }
+
+  // ---------- la torche suit le pointeur ----------
+  const point = (e: PointerEvent) => {
+    const li = (e.target as HTMLElement).closest?.('li')
+    const i = li ? lis.indexOf(li as HTMLElement) : -1
+    if (i < 0 || !built) return
+    const r = li!.getBoundingClientRect()
+    const x = (e.clientX - r.left) * dpr, y = (e.clientY - r.top) * dpr
+    if (torch.i !== i) {
+      // une autre dalle : l'ancienne s'éteint aussitôt, la nouvelle s'allume là où entre le pointeur
+      if (torch.i >= 0) { const o = torch.i; torch.i = -1; drawSlab(o, performance.now()) }
+      torch.i = i; torch.k = 0; torch.x = x; torch.y = y
+    }
+    torch.tx = x; torch.ty = y; torch.on = true
+    clearTimeout(torch.off)
+    // au doigt, la torche reste un moment puis s'éteint seule
+    if (e.pointerType !== 'mouse') torch.off = window.setTimeout(() => { torch.on = false; kick() }, 1400)
+    kick()
+  }
+  grid.addEventListener('pointermove', point)
+  grid.addEventListener('pointerdown', point)
+  grid.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { torch.on = false; kick() } })
+
+  // ---------- construit à l'approche, anime seulement à l'écran ----------
+  const fontsReady = Promise.all([
     document.fonts.load(`italic 900 expanded 100px ${DISPLAY}`),
     document.fonts.load(`22px ${MONO}`),
-  ]).catch(() => null).then(build)
+  ]).catch(() => null)
+  new IntersectionObserver(([en]) => {
+    if (en.isIntersecting && !near) { near = true; fontsReady.then(() => { if (!built) build(); kick() }) }
+  }, { rootMargin: '900px 0px' }).observe(root)
+  new IntersectionObserver(([en]) => {
+    visible = en.isIntersecting
+    if (visible && ign < 0) ign = performance.now()
+    if (visible) kick()
+    else if (raf) { cancelAnimationFrame(raf); raf = 0; if (built && ign >= 0) { ignDone = true; ign = 0; drawAll(performance.now()) } }
+  }, { threshold: 0.08 }).observe(grid)
+
+  let rt = 0, lastW = 0
+  new ResizeObserver(() => {
+    if (!near) return
+    const w = grid.clientWidth
+    if (w === lastW && built) return
+    lastW = w
+    clearTimeout(rt); rt = window.setTimeout(() => fontsReady.then(build), built ? 140 : 0)
+  }).observe(grid)
 }
