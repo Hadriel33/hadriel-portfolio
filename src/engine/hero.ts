@@ -1,5 +1,5 @@
 // Le voyageur. Corps : le mannequin animé de Quaternius (Universal Animation Library, licence CC0), chargé
-// depuis public/models/voyageur.glb. Les vêtements sont des enveloppes du corps : on reprend sa géométrie,
+// depuis public/models/voyageur.json (glTF en JSON, données embarquées). Les vêtements sont des enveloppes du corps : on reprend sa géométrie,
 // on la gonfle le long des normales et on la découpe par zone d'os, si bien qu'ils suivent chaque mouvement.
 // Il part léger (tunique, capuche). Chaque compétence lui ajoute une pièce : lanterne (Data), bottes (UX/UI),
 // lame (Tech), cape à l'emblème (Marketing), serpent (IA). `equip(piece, k)` règle une pièce (k de 0 à 1).

@@ -335,7 +335,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
 
   // --- le voyageur ---
   let hero: Hero | null = null
-  Hero.load(new URL('./models/voyageur.glb', document.baseURI).href, 0).then((h) => {
+  Hero.load(new URL('./models/voyageur.json', document.baseURI).href, 0).then((h) => {
     hero = h
     h.addTo(scene)
     h.root.position.set(pathX(START_Z), H(pathX(START_Z), START_Z), START_Z)

@@ -58,7 +58,7 @@ async function main() {
   gr.overlay.add(sparks.points)
 
   // ---------- le voyageur ----------
-  const hero = await Hero.load('/models/voyageur.glb', 0)
+  const hero = await Hero.load('/models/voyageur.json', 0)
   hero.addTo(scene)
 
   // ---------- réglages ----------
