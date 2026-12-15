@@ -32,6 +32,12 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const T = { open: [0.018, 0.1], leave: [0.1, 0.17], dive: [0.135, 0.84], matrix: [0.86, 1] } as const
 const seg = (p: number, k: keyof typeof T) => clamp((p - T[k][0]) / (T[k][1] - T[k][0]))
 const N = ORDER.length
+/** la salle tourne en boucle : après Audit MaCoque revient Padel Snipe. u est continu et sans borne ; la carte i
+ *  est à wrap(i - u) places du centre, entre -N/2 et N/2 (on arrive sur Padel Snipe, des cartes des deux côtés) */
+const wrap = (d: number) => d - N * Math.round(d / N)
+const idx = (u: number) => ((Math.round(u) % N) + N) % N
+/** la position de u la plus proche de uRef où la carte i est au centre */
+const near = (i: number, uRef: number) => uRef + wrap(i - uRef)
 /** carte au centre (continu) : elle glisse vers la carte choisie (clic, glissé, flèches), le scroll n'y touche plus */
 let uTarget = 0, uCur = 0
 function matrixU() {
@@ -102,8 +108,8 @@ measure()
 
 // clic : la carte du centre s'ouvre, une carte de côté vient au centre
 cards.forEach((c, i) => c.addEventListener('click', () => {
-  if (Math.abs(i - curU) < 0.35) openProject(ORDER[i], true)
-  else goCard(i)
+  if (Math.abs(wrap(i - curU)) < 0.35) openProject(ORDER[i], true)
+  else goCard(near(i, uTarget))
 }))
 
 // ---------- pilotage au scroll ----------
@@ -119,7 +125,7 @@ function frame() {
   const open = seg(p, 'open'), leave = seg(p, 'leave'), dive = seg(p, 'dive')
   const u = matrixU()
   curU = u
-  const nearest = Math.round(u)
+  const nearest = idx(u)
   const P = proj(ORDER[nearest])
   const mk = ss((dive - 0.95) / 0.05) // les cartes arrivent une fois la porte passée (voir journey.ts)
   // lumière neutre sur la matrice : la flaque au sol est un projecteur blanc, pas un halo à la couleur du projet
@@ -139,7 +145,7 @@ function frame() {
   if (mk > 0.001) {
     const enter = 1 - mk
     slots.forEach((s, i) => {
-      const d = i - u, ad = Math.abs(d)
+      const d = wrap(i - u), ad = Math.abs(d)
       const x = d * spacing
       const z = -Math.min(ad, 3) * (narrow ? 160 : 240) - enter * 900
       const ry = clamp(-d * 22, -42, 42)
@@ -157,7 +163,7 @@ function frame() {
     centerI = nearest
   }
   // les dioramas des cartes (src/dioramas.ts) : seule la carte du centre tourne, tant que la salle est montrée
-  hall?.update(mk > 0.001 && !openId && !diveBusy(), Math.abs(u - nearest) < 0.35 ? nearest : -1)
+  hall?.update(mk > 0.001 && !openId && !diveBusy(), Math.abs(wrap(u - nearest)) < 0.35 ? nearest : -1)
   // Zéro : un perchoir sans texte autour (voir mascot.ts)
   mascot.setDock(dockFor(W, H, narrow, leave, mk, nearest))
   mascot.setTint(openId ? accOf(openId) : matrixOn ? P.accent : null)
@@ -186,8 +192,9 @@ const shown = (e: HTMLElement | null) => !!e && e.getClientRects().length > 0
 function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: number, ci: number): Dock | null {
   const gut = Math.max(W * 0.05, 16)
   const zh = mascot.h()
-  // page projet : dans la barre du haut, entre « Retour » et le chemin (ou le lien), bulle à côté de lui
-  if (openId && pjBar) {
+  // page projet : dans la barre du haut, entre « Retour » et le chemin (ou le lien), bulle à côté de lui ; seulement
+  // sur grand écran (sur mobile, la barre n'a pas la place : il y ressemblait à une erreur d'affichage)
+  if (openId && pjBar && !narrow) {
     const b = pjBar.bar.getBoundingClientRect(), c = pjBar.close.getBoundingClientRect()
     // le lien (ou le chemin) peut suivre « Retour » de près : on mesure son texte (la case de grille s'étire) et on
     // prend le plus grand espace libre de la barre
@@ -197,16 +204,19 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
     return set('pj', x1, x2, b.bottom - 7, b.top + 2, 'side')
   }
   if (openId) return null
+  // pendant l'entrée dans une carte ou la sortie, les glyphes de la carte couvrent tout : il attend dessous
+  if (diveBusy()) return null
   const st = stage.getBoundingClientRect()
   if (st.bottom > H * 0.5) {
-    // matrice : debout sur le haut de la carte du centre, côté droit ; la bulle reste sous la requête SQL
+    // matrice : couché sur le haut de la carte du centre ; la bulle reste sous le titre de la salle
     if (mk > 0.5) {
       const r = cards[ci].getBoundingClientRect()
       // la requête SQL n'occupe que la gauche : si Zéro et sa bulle restent à sa droite, la limite haute est le menu
       rng.selectNodeContents(mxQ); const hr = rng.getBoundingClientRect().right + 16
-      const x1 = r.left + r.width * 0.5
+      // tout le haut de la carte : il s'y allonge de tout son long (enroulé sur une demi-carte, il faisait buisson)
+      const x1 = r.left + 6
       const top = x1 > hr ? nav.getBoundingClientRect().bottom + 4 : mxHead.getBoundingClientRect().bottom + 8
-      return set('mx' + ci, x1, r.right - 8, r.top + 3, top, 'above', hr, W - 8)
+      return set('mx' + ci, x1, r.right - 6, r.top + 3, top, 'above', hr, W - 8)
     }
     // accueil et voyage : le serpent est le compagnon du voyageur (dans le monde), le serpent du site se cache
     return null
@@ -221,8 +231,10 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
     if (dd < bestD) { bestD = dd; B.id = id; B.x1 = x1; B.x2 = x2; B.y = y; B.top = top }
   }
   // dans le CV, le serpent est sur l'épaule du voyageur (le portrait 3D) : il ne se montre pas deux fois
-  const cvR = cvSec.getBoundingClientRect()
-  if (cvR.top < H && cvR.bottom > 0 && cvSec.querySelector('.cvs-emb')) return null
+  // (on regarde le portrait lui-même : le bas vide de la section CV peut rester à l'écran au-dessus du contact)
+  const emb = cvSec.querySelector('.cvs-emb')
+  const cvR = (emb ?? cvSec).getBoundingClientRect()
+  if (cvR.top < H && cvR.bottom > 0 && emb) return null
   for (const s of SECS) {
     const r = s.sec.getBoundingClientRect()
     if (r.bottom < 0 || r.top > H) continue
@@ -256,7 +268,7 @@ let act = ''
 const setAct = (a: string) => { if (a && a !== act) { act = a; dispatchEvent(new CustomEvent('act', { detail: a })) } }
 
 function goCard(i: number) {
-  uTarget = clamp(Math.round(i), 0, N - 1)
+  uTarget = Math.round(i)
   // hors de la salle (lien du menu, retour d'une page projet), on y descend d'abord
   const y = stage.offsetTop + pOfCard() * (stage.offsetHeight - innerHeight)
   if (!matrixOn && Math.abs(scrollY - y) > innerHeight * 0.5) {
@@ -273,9 +285,9 @@ function goCard(i: number) {
     if (!down) return
     const dx = e.clientX - x0
     if (Math.abs(dx) > 6) moved = true
-    if (moved) { uTarget = clamp(u0 - dx / spacing, -0.3, N - 0.7); uCur = uTarget }
+    if (moved) { uTarget = u0 - dx / spacing; uCur = uTarget }
   })
-  addEventListener('pointerup', () => { if (!down) return; down = false; if (moved) uTarget = clamp(Math.round(uTarget), 0, N - 1) })
+  addEventListener('pointerup', () => { if (!down) return; down = false; if (moved) uTarget = Math.round(uTarget) })
   // un glissé ne doit pas ouvrir la carte sous le doigt
   mxStage.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false } }, true)
   let wheelAcc = 0, wheelT = 0
@@ -292,8 +304,7 @@ function goCard(i: number) {
   aMatrix.appendChild(nav)
   nav.querySelector('.mx-prev')!.addEventListener('click', () => goCard(uTarget - 1))
   nav.querySelector('.mx-next')!.addEventListener('click', () => goCard(uTarget + 1))
-  const sync = () => { nav.querySelector<HTMLButtonElement>('.mx-prev')!.disabled = uTarget <= 0; nav.querySelector<HTMLButtonElement>('.mx-next')!.disabled = uTarget >= N - 1; requestAnimationFrame(sync) }
-  sync()
+  // la salle tourne en boucle : les deux flèches restent toujours actives
 }
 
 // ---------- page projet ----------
@@ -332,7 +343,7 @@ function mountHero(id: string) {
 
 // la matrice se cale sur un projet : en fermant sa page, on retrouve sa carte au centre
 function syncMatrix(id: string) {
-  uTarget = uCur = ORDER.indexOf(id)
+  uTarget = uCur = near(ORDER.indexOf(id), uCur)
   const y = stage.offsetTop + pOfCard() * (stage.offsetHeight - innerHeight)
   if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y)
 }
@@ -371,8 +382,12 @@ function closeProject(fromPop = false) {
   diveOut(() => {
     // le chemin inverse seulement si la carte du projet est bien au centre de la matrice
     const r = stage.getBoundingClientRect()
-    return r.top <= 1 && r.bottom >= innerHeight - 1 && Math.abs(curU - i) < 0.05 ? slots[i] : null
+    return r.top <= 1 && r.bottom >= innerHeight - 1 && Math.abs(wrap(curU - i)) < 0.05 ? slots[i] : null
   }, NIGHT, {
+    // la sortie mesure la carte et fige son diorama pendant que la page est encore là : la salle reprend sa place
+    // sous la page (sans overflow caché sur body, la scène collante se recale ; Lenis, arrêté, bloque encore le
+    // scroll) et le moteur revient dans la carte
+    release: () => { document.documentElement.classList.remove('pj-open'); hall?.unpage() },
     onCovered: () => {
       hall?.unpage()
       world.pause(false)
@@ -462,9 +477,9 @@ addEventListener('keydown', (e) => {
     if (openId) { closeProject(); return }
   }
   if (openId || !matrixOn) return
-  if (e.key === 'ArrowRight') { e.preventDefault(); goCard(Math.round(curU) + 1) }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); goCard(Math.round(curU) - 1) }
-  else if (e.key === 'Enter' && !tgt.closest('button, a')) { e.preventDefault(); openProject(ORDER[Math.round(curU)], true) }
+  if (e.key === 'ArrowRight') { e.preventDefault(); goCard(Math.round(uTarget) + 1) }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); goCard(Math.round(uTarget) - 1) }
+  else if (e.key === 'Enter' && !tgt.closest('button, a')) { e.preventDefault(); openProject(ORDER[idx(curU)], true) }
 })
 
 // ---------- sections du bas : leur code se charge quand on s'en approche (un écran et demi avant) ----------
@@ -479,7 +494,8 @@ const upIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIn
 $$('.up').forEach((el) => upIO.observe(el))
 // transitions d'immersion : chaque partie se défait en caractères dans la suivante
 const sid = (id: string) => document.getElementById(id)
-initCurtains([['stage', 'outils'], ['outils', 'ia'], ['ia', 'cv'], ['cv', 'contact']].flatMap(([a, b]) => { const x = sid(a), y = sid(b); return x && y ? [[x, y] as [HTMLElement, HTMLElement]] : [] }), reduced)
+// (pas de rideau entre le CV et le contact : deux nuits voisines, la bande ne se lisait que comme des glyphes coupés)
+initCurtains([['stage', 'outils'], ['outils', 'ia'], ['ia', 'cv']].flatMap(([a, b]) => { const x = sid(a), y = sid(b); return x && y ? [[x, y] as [HTMLElement, HTMLElement]] : [] }), reduced)
 // titres de section : ils entrent en se resserrant (voir .tt dans styles.css)
 // le clip-path du titre le rend invisible à l'IntersectionObserver : on observe son parent
 const ttIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.querySelector('.tt')?.classList.add('in'); ttIO.unobserve(en.target) } }), { threshold: 0.15 })

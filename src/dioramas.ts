@@ -742,6 +742,20 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
     pg = null
     if (p.raf) cancelAnimationFrame(p.raf)
     p.ro.disconnect(); p.io.disconnect(); p.off()
+    // l'en-tête garde une image fixe de la dernière vue : la page peut rester à l'écran pendant la sortie (les glyphes
+    // de la carte reviennent par-dessus elle), l'en-tête ne doit pas se vider d'un coup
+    if (canvas && gr && p.c.dio && p.host.isConnected) {
+      try {
+        draw(p.c, true)
+        const still = document.createElement('canvas')
+        still.className = canvas.className
+        still.setAttribute('aria-hidden', 'true')
+        still.width = canvas.width; still.height = canvas.height
+        still.style.cssText = canvas.style.cssText
+        still.getContext('2d')!.drawImage(canvas, 0, 0)
+        p.host.appendChild(still)
+      } catch { /* l'en-tête se vide, rien de plus */ }
+    }
     canvas?.remove()
     ptr.x = ptr.y = ptr.tx = ptr.ty = 0
     resize(true)
@@ -851,20 +865,18 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
       const sx = R.width / hi.width, sy = R.height / hi.height
       const cw = cp.x * sx, ch = cp.y * sy
       const cols = Math.round(hi.width / cp.x), rows = Math.round(hi.height / cp.y)
-      // le point visé : la case la plus sombre près du centre, pour passer entre les caractères
+      // le point visé : le cœur lumineux de la scène (barycentre de la lumière), calé entre deux colonnes de
+      // caractères ; en grossissant, l'écran reste plein de glyphes (on ne plonge jamais dans le vide autour du décor)
       const img = hg.getImageData(0, 0, hi.width, hi.height).data
-      const level = (i: number, j: number) => {
-        const x0 = Math.floor(i * cp.x), y0 = Math.floor(j * cp.y), x1 = Math.floor((i + 1) * cp.x), y1 = Math.floor((j + 1) * cp.y)
-        let mx = 0
-        for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const o = (y * hi.width + x) * 4; mx = Math.max(mx, img[o] + img[o + 1] + img[o + 2]) }
-        return mx
+      let sw = 0, sx0 = 0, sy0 = 0
+      const st = Math.max(2, Math.round(cp.x / 2))
+      for (let y = 0; y < hi.height; y += st) for (let x = 0; x < hi.width; x += st) {
+        const o = (y * hi.width + x) * 4, w = img[o] + img[o + 1] + img[o + 2]
+        if (w < 60) continue
+        sw += w; sx0 += x * w; sy0 += y * w
       }
-      const ci = Math.floor(cols / 2), cj = Math.floor(rows * 0.48)
-      let bi = ci, bj = cj, best = 1e9
-      for (let j = Math.max(1, cj - 10); j < Math.min(rows - 1, cj + 10); j++) for (let i = Math.max(1, ci - 16); i < Math.min(cols - 2, ci + 16); i++) {
-        const score = Math.max(level(i, j), level(i + 1, j)) + (((i - ci) / 1.6) ** 2 + (j - cj) ** 2) * 1.5
-        if (score < best) { best = score; bi = i; bj = j }
-      }
+      const mx = sw ? sx0 / sw : hi.width / 2, my = sw ? sy0 / sw : hi.height * 0.48
+      const bi = Math.max(1, Math.min(cols - 2, Math.round(mx / cp.x) - 1)), bj = Math.max(1, Math.min(rows - 2, Math.floor(my / cp.y)))
       const fx = R.left + (bi + 1) * cw, fy = R.top + (bj + 0.5) * ch
       return {
         c: cw, fx, fy,

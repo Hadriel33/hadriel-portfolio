@@ -4,9 +4,11 @@
 // une tranche faite de fines couches empilées en profondeur (on la voit quand la carte tourne), une ombre au sol et
 // un reflet. La lumière reste neutre : aucun halo de couleur autour de la carte.
 //
-// Entrer : la carte vient vers la caméra et remplit l'écran, la scène grandit jusqu'à ce qu'on passe entre deux
-// caractères, puis la page du projet apparaît, dans la nuit, son diorama en grand (moins d'une seconde et demie). Sortir fait le
-// chemin inverse quand la carte est au centre de la matrice, un fondu sinon. Mouvement réduit : un fondu court.
+// Entrer : la carte vient vers la caméra et remplit l'écran, la scène grandit jusqu'à ce que ses caractères soient
+// grands comme la main (on reste toujours au milieu des glyphes, jamais dans le vide entre deux), puis la page du projet
+// apparaît par-dessus eux, en fondu, pendant qu'ils continuent d'approcher (1,35 s en tout). Aucune image vide.
+// Sortir fait le chemin inverse quand la carte est au centre de la matrice : les glyphes reviennent sur la page, puis
+// on recule jusqu'à la carte ; un fondu sinon. Mouvement réduit : un fondu court.
 // Le tout est dessiné sur un seul canvas posé au-dessus de la page, le temps de la transition.
 // ?slow=N dans l'adresse ralentit les transitions N fois (pour les vérifier image par image).
 import { proj } from './project'
@@ -108,8 +110,12 @@ function geoOf(slot: HTMLElement): Geo | null {
   const cs = getComputedStyle(cardEl), ws = getComputedStyle(winEl)
   const rad = parseFloat(cs.borderTopLeftRadius) || 0
   const wrad = parseFloat(ws.borderTopLeftRadius) || 0
-  // grossissement final : une cellule fait alors une fois et demie l'écran, on est passé entre les caractères
-  const K = (1.5 * Math.max(innerWidth, innerHeight)) / z.c
+  // grossissement final : une case fait alors un dixième du petit côté de l'écran (on lit encore les glyphes, une
+  // dizaine par écran), et la fenêtre de la scène couvre tout l'écran, point visé au centre (sinon la page
+  // apparaîtrait autour d'elle d'un coup)
+  const vw = innerWidth, vh = innerHeight
+  const cover = Math.max(vw / 2 / Math.max(1, z.fx - win.left), vw / 2 / Math.max(1, win.right - z.fx), vh / 2 / Math.max(1, z.fy - win.top), vh / 2 / Math.max(1, win.bottom - z.fy))
+  const K = Math.max(cover * 1.12, Math.min(vw, vh) / 10 / z.c)
   return { z, card, win, rad, wrad, K, body: cs.backgroundColor, dark: ws.backgroundColor }
 }
 
@@ -149,7 +155,7 @@ function run(ms: number, step: (t: number) => void) {
   })
 }
 
-type Hooks = { onCovered: () => void; onDone?: () => void }
+type Hooks = { onCovered: () => void; onDone?: () => void; release?: () => void }
 
 /** Fondu par la couleur du projet : pour le projet suivant, une arrivée directe, ou en mouvement réduit. */
 /** Une erreur dans la page qui s'ouvre ne doit jamais laisser le voile de transition posé. */
@@ -182,44 +188,61 @@ export async function diveIn(slot: HTMLElement, bg: string, h: Hooks) {
   show()
   slot.classList.add('diving')
   let done = false
-  // 0 à 1050 ms : la carte vient à nous, l'affiche grandit, on passe entre les caractères
+  // 0 à 820 ms : la carte vient à nous, l'affiche grandit, ses glyphes remplissent l'écran
   ov.style.opacity = '0'
-  await run(1050, (t) => {
-    ov.style.opacity = String(ss(t / 0.08)) // le texte de la carte s'efface, l'affiche prend le relais
-    const full = paint(G, curve(t))
-    if (full && !done) { done = true; safe(h.onCovered) }
-  })
-  if (!done) { g.fillStyle = bg; g.fillRect(0, 0, W, H); safe(h.onCovered) }
-  slot.classList.remove('diving')
-  // 1050 à 1350 ms : la page, déjà dessous, apparaît
-  await run(300, (t) => { ov.style.opacity = String(1 - ss(t)) })
-  hide()
-  busy = false
+  try {
+    await run(820, (t) => {
+      ov.style.opacity = String(ss(t / 0.08)) // le texte de la carte s'efface, l'affiche prend le relais
+      const full = paint(G, curve(t))
+      if (full && !done) { done = true; safe(h.onCovered) }
+    })
+    // la fenêtre couvre l'écran à la fin du zoom (voir geoOf) : la page est posée dessous, cachée par les glyphes
+    if (!done) { done = true; safe(h.onCovered) }
+    slot.classList.remove('diving')
+    // 820 à 1350 ms : les glyphes continuent d'approcher pendant que la page apparaît par-dessus eux
+    await run(530, (t) => { paint(G, 1 + 0.14 * ss(t)); ov.style.opacity = String(1 - ss(t)) })
+  } finally {
+    slot.classList.remove('diving')
+    hide()
+    busy = false
+  }
   h.onDone?.()
 }
 
-/** Sortir : la page s'efface dans sa couleur, puis on recule hors de l'affiche jusqu'à retrouver la carte. */
+/** Sortir : les glyphes de l'affiche reviennent par-dessus la page, puis on recule hors de l'affiche jusqu'à
+ *  retrouver la carte. Si la carte n'est pas au centre de la matrice : un fondu par la nuit. */
 export async function diveOut(getSlot: () => HTMLElement | null, bg: string, h: Hooks) {
   if (busy) return
   if (reduced) return fadeThrough(bg, h)
   busy = true
   show()
-  await run(200, (t) => { g.clearRect(0, 0, W, H); g.globalAlpha = ss(t); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1 })
-  safe(h.onCovered)
-  // deux images : la matrice se recale sur la carte avant de la mesurer
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-  const slot = getSlot()
-  const G = slot ? geoOf(slot) : null
-  if (!slot || !G) {
-    await run(300, (t) => { ov.style.opacity = String(1 - ss(t)) })
-  } else {
-    slot.classList.add('diving')
-    await run(950, (t) => paint(G, curve(1 - t)))
-    slot.classList.remove('diving')
-    await run(160, (t) => { ov.style.opacity = String(1 - t) })
+  ov.style.opacity = '0'
+  let slot: HTMLElement | null = null
+  try {
+    slot = getSlot()
+    if (slot) safe(() => h.release?.())
+    const G = slot ? geoOf(slot) : null
+    if (!slot || !G) {
+      ov.style.opacity = '1'
+      await run(200, (t) => { g.clearRect(0, 0, W, H); g.globalAlpha = ss(t); g.fillStyle = bg; g.fillRect(0, 0, W, H); g.globalAlpha = 1 })
+      safe(h.onCovered)
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      await run(300, (t) => { ov.style.opacity = String(1 - ss(t)) })
+    } else {
+      slot.classList.add('diving')
+      // 0 à 260 ms : les glyphes, tout près, reviennent sur la page
+      await run(260, (t) => { paint(G, 1 + 0.14 * (1 - ss(t))); ov.style.opacity = String(ss(t)) })
+      safe(h.onCovered)
+      // 260 à 1160 ms : on recule hors de l'affiche jusqu'à la carte
+      await run(900, (t) => paint(G, curve(1 - t)))
+      slot.classList.remove('diving')
+      await run(160, (t) => { ov.style.opacity = String(1 - t) })
+    }
+  } finally {
+    slot?.classList.remove('diving')
+    hide()
+    busy = false
   }
-  hide()
-  busy = false
   h.onDone?.()
 }
 

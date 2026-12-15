@@ -63,7 +63,7 @@ kbd { font: 400 11px/1 var(--mono); padding: 3px 6px; border: 1px solid currentC
 .eyebrow { font: 400 11px/1.3 var(--mono); color: var(--dim); margin: 0 0 var(--s4); }
 .eyebrow::before { content: '■ '; color: var(--hot); }
 .btn { font: 650 var(--t7)/1 var(--text); background: var(--ink); color: var(--night); border: 0; border-radius: 999px; padding: var(--s4) var(--s5); min-height: 48px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; transition: transform .25s var(--ease); }
-.btn:hover { transform: translateY(-2px); }
+@media (hover: hover) { .btn:hover { transform: translateY(-2px); } }
 a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; }
 .spectrum { height: 8px; background: var(--spectrum); }
 .up { opacity: 0; transform: translateY(40px); transition: opacity .9s var(--ease), transform .9s var(--ease); transition-delay: calc(var(--k, 0) * 70ms); }
@@ -92,7 +92,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .mark svg { display: block; width: 52px; height: auto; }
 .links { display: flex; gap: clamp(var(--s3), 2.4vw, var(--s6)); margin-left: auto; font: 600 var(--t7)/1 var(--text); }
 .links a { text-decoration: none; padding: var(--s3) 0; white-space: nowrap; }
-.links a:hover { text-decoration: underline; text-underline-offset: 6px; }
+@media (hover: hover) { .links a:hover { text-decoration: underline; text-underline-offset: 6px; } }
 @media (max-width: 640px) { .links { font-size: 14px; gap: var(--s3); } }
 
 /* ---------- scène ---------- */
@@ -115,9 +115,10 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 @media (max-width: 760px) { .a-hero::before { background: linear-gradient(0deg, rgba(5, 4, 9, .85) 0%, rgba(5, 4, 9, 0) 42%), linear-gradient(180deg, rgba(5, 4, 9, .7) 0%, rgba(5, 4, 9, 0) 38%); } }
 .title { position: absolute; left: var(--gut); top: clamp(84px, 14vh, 136px); font-size: var(--t1); line-height: .84; display: grid; }
 .title .w { display: block; overflow: hidden; padding: 0 .12em .04em; margin: 0 -.12em; } /* marge : l'italique déborde de sa boîte */
-.title .c { display: inline-block; transform: translateY(110%); animation: rise 1s var(--ease) forwards; animation-delay: calc(1.1s + var(--i) * 45ms); }
+.title .c { display: inline-block; opacity: 0; clip-path: inset(0 0 100% 0); animation: reveal .9s var(--ease) forwards; animation-delay: calc(1.1s + var(--i) * 45ms); }
 .title .w:last-child { color: var(--paper); }
-@keyframes rise { to { transform: none; } }
+/* le titre se dévoile sur place, de haut en bas, sans glisser : une lettre ne passe jamais sur la ligne des rôles */
+@keyframes reveal { to { opacity: 1; clip-path: inset(-.3em -.3em -.3em -.3em); } }
 .role { position: absolute; left: var(--gut); top: calc(clamp(84px, 14vh, 136px) + clamp(60px, 11.5vw, 184px) * 1.76); font: 400 22px/1.2 var(--mono); color: var(--paper); opacity: calc(1 - var(--leave) * 2); }
 .spec { position: absolute; right: var(--gut); top: clamp(84px, 14vh, 136px); margin: 0; width: 250px; font: 400 11px/1.3 var(--mono); border: 1px solid var(--line2); background: rgba(7, 6, 11, .6); backdrop-filter: blur(4px); opacity: calc(1 - var(--open) * 2); }
 .spec div { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s2) var(--s3); border-top: 1px solid var(--line); }
@@ -133,10 +134,22 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .hint .k::after { content: ''; position: absolute; left: 0; top: -8px; width: 1px; height: 8px; background: var(--lime); animation: drip 1.8s var(--ease) infinite; }
 @keyframes drip { to { transform: translateY(32px); } }
 @media (max-width: 760px) {
-  .spec { display: none; }
   .foot { max-width: none; right: var(--gut); }
   .role { font-size: 11px; }
+  /* le poste reste au-dessus de la ligne de flottaison : deux lignes sous les rôles, sans cadre, loin du voyageur */
+  .spec { left: var(--gut); right: var(--gut); width: auto; top: calc(clamp(84px, 14vh, 136px) + clamp(60px, 11.5vw, 184px) * 1.76 + 26px);
+    display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); border: 0; background: none; backdrop-filter: none; color: #c9c5d3; }
+  .spec div { padding: 0; border: 0; gap: 0; }
+  .spec div:first-child { flex-basis: 100%; }
+  .spec div + div + div::before { content: '·'; color: var(--dim); margin-right: var(--s3); }
+  .spec dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .spec dd { color: inherit; }
+  .spec .live { color: var(--paper); }
+  /* l'accroche passe devant les jambes du voyageur : un fond de nuit derrière elle */
+  .foot::before { content: ''; position: absolute; z-index: -1; pointer-events: none; left: calc(-1 * var(--gut)); right: calc(-1 * var(--gut)); top: calc(-1 * var(--s8)); bottom: calc(-1 * var(--s8));
+    background: linear-gradient(0deg, rgba(5, 4, 9, .94) 0%, rgba(5, 4, 9, .86) 55%, rgba(5, 4, 9, 0) 100%); }
 }
+.nw { white-space: nowrap; }
 
 /* plongée */
 .a-dive { display: grid; place-items: center; opacity: 0; }
@@ -189,14 +202,23 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 
 /* la section #cv (fiche de personnage) a sa feuille : src/cvsheet.css */
 
-.contact { background: var(--night); color: var(--ink); border-top: 1px solid rgba(242, 239, 232, .12); }
+.contact { color: var(--ink); isolation: isolate;
+  /* la fin du voyage : la nuit, une lune basse qui ne se montre que par sa lueur, quelques étoiles en glyphes */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='420' font-family='monospace' font-size='11'%3E%3Cg fill='%23efe6d2'%3E%3Ctext x='38' y='52' opacity='.32'%3E+%3C/text%3E%3Ctext x='212' y='118' opacity='.18'%3E.%3C/text%3E%3Ctext x='331' y='31' opacity='.22'%3E.%3C/text%3E%3Ctext x='466' y='87' opacity='.3'%3E*%3C/text%3E%3Ctext x='603' y='41' opacity='.16'%3E.%3C/text%3E%3Ctext x='668' y='176' opacity='.24'%3E+%3C/text%3E%3Ctext x='121' y='231' opacity='.14'%3E.%3C/text%3E%3Ctext x='402' y='262' opacity='.2'%3E.%3C/text%3E%3Ctext x='548' y='319' opacity='.14'%3E+%3C/text%3E%3Ctext x='269' y='371' opacity='.16'%3E.%3C/text%3E%3Ctext x='19' y='344' opacity='.2'%3E.%3C/text%3E%3C/g%3E%3C/svg%3E") 0 0 / 720px 420px,
+    radial-gradient(circle 250px at 86% 270px, rgba(239, 230, 210, .085) 0, rgba(239, 230, 210, .03) 80px, rgba(239, 230, 210, 0) 250px),
+    var(--night); }
+/* le bas du CV se fond dans la nuit du contact : pas de filet, pas de glyphes coupés net */
+.contact::before { content: ''; position: absolute; left: 0; right: 0; top: calc(-1 * var(--s9)); height: var(--s9); z-index: 1; pointer-events: none; background: linear-gradient(rgba(7, 6, 11, 0), var(--night)); }
 .contact h2 em, .contact h2 .hot { color: var(--hot); }
 .contact h2 { font-size: var(--t1); line-height: .86; }
 .contact .lead { font-size: var(--t5); margin: var(--s5) 0 var(--s8); }
 .contact-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); border-top: 1px solid rgba(242, 239, 232, .28); }
 .big-link { font: italic 850 var(--t4)/1.1 var(--title); word-spacing: .12em; font-stretch: var(--tw); text-decoration: none; color: var(--ink); padding: var(--s5) 0; border-bottom: 1px solid rgba(242, 239, 232, .28); display: grid; gap: var(--s2); transition: padding .3s var(--ease), color .3s var(--ease); }
 .big-link small { font: 500 var(--t7)/1 var(--text); font-stretch: 100%; color: #b9b6c4; }
-.big-link:hover, .big-link:focus-visible { padding-left: var(--s3); color: var(--hot); }
+.big-link:focus-visible { padding-left: var(--s3); color: var(--hot); }
+/* survol à la souris seulement : au doigt, l'état resterait collé après le tap */
+@media (hover: hover) { .big-link:hover { padding-left: var(--s3); color: var(--hot); } }
 .foot-s p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s5); padding: var(--s5) var(--gut); margin: 0; font: 400 11px/1.4 var(--mono); color: var(--dim); }
 @media (max-width: 900px) {
   .sec-head { grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s7); }
@@ -209,8 +231,8 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .cur i { position: absolute; background: #fff; transition: width .2s var(--ease), height .2s var(--ease), left .2s var(--ease), top .2s var(--ease); }
 .cur .h { width: 15px; height: 1px; left: -7px; top: 0; }
 .cur .v { width: 1px; height: 15px; left: 0; top: -7px; }
-.cur.big .h { width: 34px; left: -17px; }
-.cur.big .v { height: 34px; top: -17px; }
+/* sur un bouton ou un lien : la croix se réduit à un point, le bouton reste lisible (sa flèche, son survol) */
+.cur.dot .h, .cur.dot .v { width: 3px; height: 3px; left: -1px; top: -1px; }
 .cur.down .h, .cur.down .v { background: var(--lime); }
 .cur .lbl { position: absolute; left: 0; top: 0; font: 400 11px/1 var(--mono); color: #fff; white-space: nowrap; opacity: 0; }
 .cur.has-lbl .lbl { opacity: 1; }
@@ -226,7 +248,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
-  .title .c { transform: none; }
+  .title .c { opacity: 1; clip-path: none; }
   .tt { clip-path: none; font-stretch: var(--tw); transition: none; }
   .up { opacity: 1; transform: none; }
   .ch { opacity: 1; transform: none; }
@@ -250,6 +272,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .mx-nav { position: absolute; left: 50%; bottom: max(28px, 5vh); transform: translateX(-50%); display: flex; gap: 14px; pointer-events: auto; z-index: 3; }
 .mx-nav button { width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(242, 239, 232, .34); background: rgba(5, 4, 9, .6); color: var(--ink);
   font: 400 22px/1 var(--mono); display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(4px); transition: border-color .25s, background .25s, opacity .25s; }
-.mx-nav button:hover, .mx-nav button:focus-visible { border-color: var(--ink); background: rgba(242, 239, 232, .08); }
+.mx-nav button:focus-visible { border-color: var(--ink); background: rgba(242, 239, 232, .08); }
+@media (hover: hover) { .mx-nav button:hover { border-color: var(--ink); background: rgba(242, 239, 232, .08); } }
 .mx-nav button:disabled { opacity: .3; cursor: default; }
 @media (max-width: 760px) { .mx-nav { bottom: 18px; } .mx-nav button { width: 46px; height: 46px; } }
