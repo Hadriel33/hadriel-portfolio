@@ -269,3 +269,48 @@ export class Sparks {
     for (const n of ['position', 'aCol', 'aSize', 'aGlyph']) this.geo.attributes[n].needsUpdate = true
   }
 }
+
+// ---------- le logo HD en relief ----------
+/** Construit le logo du menu (le même SVG) en petits pavés : on le dessine dans un canevas, chaque pixel allumé
+ *  devient un pavé. Face vers +z, centré, largeur `width`. Renvoie null si le logo est introuvable. */
+export async function logoGeometry(width: number, depth = 0.08, res = 72): Promise<THREE.BufferGeometry | null> {
+  const svg = document.querySelector('.mark svg')
+  if (!svg) return null
+  // le SVG en ligne n'a pas d'espace de noms : sans lui, il ne se décode pas comme image
+  let src = svg.outerHTML.replace(/currentColor/g, '#ffffff')
+  if (!/xmlns=/.test(src)) src = src.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')
+  src = src.replace(/width="[^"]*"/, `width="${res}"`).replace(/height="[^"]*"/, `height="${Math.round(res * 720 / 1740)}"`)
+  const img = new Image()
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src)
+  try { await img.decode() } catch { return null }
+  const W = res, H = Math.round(res * 720 / 1740)
+  const c = document.createElement('canvas')
+  c.width = W; c.height = H
+  const g = c.getContext('2d', { willReadFrequently: true })!
+  g.drawImage(img, 0, 0, W, H)
+  const d = g.getImageData(0, 0, W, H).data
+  const px = width / W
+  const pos: number[] = [], nor: number[] = [], idx: number[] = []
+  const quad = (a: number[], b: number[], cc: number[], dd: number[], n: number[]) => {
+    const o = pos.length / 3
+    pos.push(...a, ...b, ...cc, ...dd); for (let k = 0; k < 4; k++) nor.push(...n)
+    idx.push(o, o + 1, o + 2, o, o + 2, o + 3)
+  }
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] > 110
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!on(x, y)) continue
+    const x0 = (x - W / 2) * px, x1 = x0 + px, y0 = (H / 2 - y - 1) * px, y1 = y0 + px, z0 = -depth / 2, z1 = depth / 2
+    quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]) // face
+    quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]) // dos
+    if (!on(x - 1, y)) quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0])
+    if (!on(x + 1, y)) quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0])
+    if (!on(x, y - 1)) quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0])
+    if (!on(x, y + 1)) quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0])
+  }
+  if (!pos.length) return null
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  geo.setIndex(idx)
+  return geo
+}

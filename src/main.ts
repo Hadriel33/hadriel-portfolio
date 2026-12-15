@@ -120,7 +120,7 @@ function frame() {
   curU = u
   const nearest = Math.round(u)
   const P = proj(ORDER[nearest])
-  const mk = ss((dive - 0.84) / 0.16) // les cartes arrivent une fois la porte passée
+  const mk = ss((dive - 0.95) / 0.05) // les cartes arrivent une fois la porte passée (voir journey.ts)
   // lumière neutre sur la matrice : la flaque au sol est un projecteur blanc, pas un halo à la couleur du projet
   world.set({ open, leave, dive, u, tint: '#6f6c66', tintK: 0.3 * mk })
 

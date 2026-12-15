@@ -36,6 +36,7 @@ export const MATS: Mat[] = [
   { name: 'flamme', ramp: ' *^^**##', color: '#ffcf6b', emit: 2.2 },
   { name: 'lune', ramp: ' .oO0@@@', color: '#f2efe8', emit: 1.6 },
   { name: 'terre', ramp: ' .,-:=+#', color: '#7d6a55', grain: 0.7, patch: 0.4, dither: 1.6, bright: 0.55 },
+  { name: 'blason', ramp: ' .:oO0@@', color: '#ffcf5c', emit: 0.9, bright: 1.15, dither: 0.6 },
   { name: 'toile', ramp: ' .:;=+x%', color: '#4b4a58', grain: 0.45, dither: 1.3 },
   { name: 'ombre', ramp: '  ..::;;', color: '#0b0a10', grain: 0.2 },
 ]

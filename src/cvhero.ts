@@ -5,7 +5,7 @@
 import * as THREE from 'three'
 import { GlyphRenderer } from './engine/renderer'
 import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
-import { makeRock, Sparks } from './engine/props'
+import { makeRock, Sparks, logoGeometry } from './engine/props'
 import { Hero, PIECES, type Piece } from './engine/hero'
 
 const PIECE_OF: Record<string, Piece | undefined> = { data: 'lanterne', ux: 'bottes', tech: 'lame', marketing: 'cape', ia: 'serpent' }
@@ -42,6 +42,7 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
     hero = await Hero.load(new URL('./models/voyageur.json', document.baseURI).href, 0)
     hero.addTo(scene)
     for (const p of PIECES) hero.equip(p, 1)
+    logoGeometry(0.26, 0.02, 56).then((g) => { if (g && hero) hero.emblem.geometry = g })
     hero.walk = 0
     if (!raf && visible) loop()
   }

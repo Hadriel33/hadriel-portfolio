@@ -8,7 +8,7 @@ import * as THREE from 'three'
 import './journey.css'
 import { GlyphRenderer } from './engine/renderer'
 import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
-import { makeGround, makeRock, makeTorch, Grass, Sparks, rng, fbm } from './engine/props'
+import { makeGround, makeRock, makeTorch, Grass, Sparks, rng, fbm, logoGeometry } from './engine/props'
 import { Hero, lantern, blade, snakeCoil, bootMesh, type Piece } from './engine/hero'
 
 export type WorldState = {
@@ -60,8 +60,8 @@ function heroZAt(d: number) {
     if (t < HOLD) return z
     t -= HOLD
   }
-  const rest = 1 - STATIONS.length * (WALK + HOLD)
-  return mix(z, GATE_Z + 3.5, sss(t / rest))
+  // dernière marche : jusqu'au pied de la porte (il y arrive à d = 0,9, ensuite la caméra seule avance)
+  return mix(z, GATE_Z + 3.5, sss(t / (0.9 - STATIONS.length * (WALK + HOLD))))
 }
 
 // ---------- décor ----------
@@ -325,12 +325,28 @@ export function initWorld(host: HTMLElement): WorldAPI {
       pil.position.set(gx + s * 2.6, 3.1, GATE_Z)
       scene.add(pil)
     }
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(7, 1.0, 1.3, 16, 3, 3), lit('pierre', { grain: 0.9, grainScale: 4 }))
-    lintel.position.set(gx, 6.6, GATE_Z)
+    // deux braseros au pied de la porte
+    for (const sd of [-1, 1]) {
+      const bx = gx + sd * 3.7, bz = GATE_Z + 1.6
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 1.2, 10), lit('pierre', { grain: 0.8, grainScale: 4 }))
+      ped.position.set(bx, 0.6, bz)
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.25, 0.3, 14), lit('acier'))
+      bowl.position.set(bx, 1.3, bz)
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.6, 10), lit('flamme', { emitBoost: 1.4 }))
+      fl.position.set(bx, 1.72, bz)
+      scene.add(ped, bowl, fl)
+      torches.push({ flame: fl, p: V(bx, 1.95, bz) })
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(7, 1.7, 1.3, 16, 4, 3), lit('pierre', { grain: 0.9, grainScale: 4 }))
+    lintel.position.set(gx, 7.0, GATE_Z)
     scene.add(lintel)
-    const emb = new THREE.Mesh(new THREE.CircleGeometry(0.45, 32), lit('or'))
-    emb.position.set(gx, 6.6, GATE_Z + 0.66)
-    scene.add(emb)
+    // le logo HD, en relief doré au milieu du linteau
+    logoGeometry(3.2, 0.22, 96).then((g) => {
+      if (!g) return
+      const emb = new THREE.Mesh(g, lit('blason', { grain: 0.2 }))
+      emb.position.set(gx, 7.0, GATE_Z + 0.76)
+      scene.add(emb)
+    })
     // salle : dalles, colonnes à base et chapiteau, braseros entre les colonnes, mur du fond percé d'une arche
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 40, 52, 80).rotateX(-Math.PI / 2), lit('pierre', { grain: 0.6, grainScale: 1.2, patch: 0.6 }))
     floor.position.set(gx, 0.02, HALL_Z)
@@ -374,6 +390,8 @@ export function initWorld(host: HTMLElement): WorldAPI {
     h.addTo(scene)
     h.root.position.set(pathX(START_Z), H(pathX(START_Z), START_Z), START_Z)
     h.root.rotation.y = Math.PI // il regarde le sentier (vers -z)
+    // l'emblème de la cape : le logo HD
+    logoGeometry(0.26, 0.02, 56).then((g) => { if (g) h.emblem.geometry = g })
     // il apparaît dans une gerbe de glyphes (le modèle arrive après le décor)
     if (!reduced) for (let i = 0; i < 90; i++) {
       const a = Math.random() * Math.PI * 2, r = 0.3 + Math.random() * 0.6, y = Math.random() * 1.9
@@ -495,10 +513,15 @@ export function initWorld(host: HTMLElement): WorldAPI {
     look.set(hp.x - 0.3 * k, hp.y + mix(1.0, 1.25, k), hp.z - 5 * k)
     // à l'accueil, le voyageur passe dans le tiers droit (le titre occupe la gauche)
     viewShift = mix(nw ? 0 : -0.2, 0, k)
-    // la salle : la caméra se redresse face aux cartes, puis entre dans une carte au clic
-    const hall = sss((d - 0.9) / 0.1)
+    // la porte : la caméra lève les yeux vers le linteau et le logo, puis passe sous l'arche et entre dans la salle
+    const gx = pathX(GATE_Z)
+    const gate = sss((d - 0.88) / 0.05)
+    if (gate > 0) {
+      cam.lerp(V(gx + 0.8, 2.0, GATE_Z + 9.5), gate)
+      look.lerp(V(gx, 5.2, GATE_Z), gate)
+    }
+    const hall = sss((d - 0.93) / 0.07)
     if (hall > 0) {
-      const gx = pathX(HALL_Z)
       cam.lerp(V(gx, 2.6, HALL_Z + 9.5), hall)
       look.lerp(V(gx, 2.2, HALL_Z - 6), hall)
     }
@@ -533,14 +556,18 @@ export function initWorld(host: HTMLElement): WorldAPI {
     setPoint(6, V(hp.x + 0.8, hp.y + 2.6, hp.z + 1.6), 4.5, '#9fb4ff', 0.55)
     // la prochaine pièce flotte au-dessus de sa stèle, dans sa lumière
     const next = stationObjs.find((o) => !o.done)
-    if (next) {
+    if (next && gate < 0.01) {
       const c = PIECE_COL[next.s.piece]
       setPoint(7, next.top.clone().add(V(0, 0.9, 0.6)), 3.4, new THREE.Color(c.r / 2.4, c.g / 2.4, c.b / 2.4), 1.0 + Math.sin(t * 2) * 0.15)
       if (!reduced && Math.random() < 0.25) {
         const g = PIECE_GLYPH[next.s.piece], a = Math.random() * Math.PI * 2
         sparks.emit(next.top.x + Math.cos(a) * 0.35, next.top.y - 0.25 + Math.random() * 0.5, next.top.z + Math.sin(a) * 0.35, 0, 0.25, 0, 1.2, g[Math.floor(Math.random() * g.length)], c, 0.16)
       }
-    } else setPoint(7, V(0, -99, 0), 1, '#000', 0)
+    } else {
+      // toutes les pièces sont portées : la lumière éclaire le logo du linteau
+      const gx2 = pathX(GATE_Z)
+      setPoint(7, V(gx2, 6.4, GATE_Z + 2.0), 5, '#ffd28a', 0.9)
+    }
 
     // --- braises, lucioles ---
     acc += dt
@@ -563,7 +590,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
     // --- étiquettes : visibles quand le voyageur est à la stèle ---
     for (const o of stationObjs) {
       const near = 1 - clamp((Math.abs(heroZ - (o.s.z + 1.4)) - 1.2) / 2.5)
-      const vis = near * (1 - hall)
+      const vis = near * (1 - gate)
       o.el.style.opacity = vis.toFixed(3)
       o.el.style.visibility = vis < 0.01 ? 'hidden' : ''
       if (vis > 0.01) {
@@ -580,6 +607,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
   }
   frame()
 
+  if (import.meta.env.DEV) (window as any).__journey = { scene, LIGHTS, camera }
   return {
     set: (s) => Object.assign(S, s),
     layout: () => {},
