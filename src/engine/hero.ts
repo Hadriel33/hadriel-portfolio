@@ -1,0 +1,404 @@
+// Le voyageur. Corps : le mannequin animé de Quaternius (Universal Animation Library, licence CC0), chargé
+// depuis public/models/voyageur.glb. Les vêtements sont des enveloppes du corps : on reprend sa géométrie,
+// on la gonfle le long des normales et on la découpe par zone d'os, si bien qu'ils suivent chaque mouvement.
+// Il part léger (tunique, capuche). Chaque compétence lui ajoute une pièce : lanterne (Data), bottes (UX/UI),
+// lame (Tech), cape à l'emblème (Marketing), serpent (IA). `equip(piece, k)` règle une pièce (k de 0 à 1).
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { lit, setPoint, LIGHTS } from './lit'
+
+export type Piece = 'lanterne' | 'bottes' | 'lame' | 'cape' | 'serpent'
+export const PIECES: Piece[] = ['lanterne', 'bottes', 'lame', 'cape', 'serpent']
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
+const mesh = (g: THREE.BufferGeometry, mat: string, o: Parameters<typeof lit>[1] = {}) => new THREE.Mesh(g, lit(mat, o))
+
+// ---------- zones du corps, par os dominant ----------
+type Zone = 'tete' | 'mains' | 'tunique' | 'jambes' | 'pieds'
+const ZONES: Zone[] = ['tete', 'mains', 'tunique', 'jambes', 'pieds']
+function zoneOf(bone: string, y: number): Zone {
+  if (/head|neck/.test(bone)) return 'tete'
+  if (/hand|thumb|f_/.test(bone)) return 'mains'
+  if (/foot|toe/.test(bone)) return 'pieds'
+  if (/shin/.test(bone)) return y < 0.3 ? 'pieds' : 'jambes'
+  if (/thigh/.test(bone)) return y > 0.78 ? 'tunique' : 'jambes'
+  return 'tunique'
+}
+
+/** Enveloppe d'une zone : triangles de la zone, gonflés de `off` le long des normales, même squelette. */
+function shell(src: THREE.SkinnedMesh, zoneIdx: Uint8Array, zones: Zone[], off: number, mat: string, o: Parameters<typeof lit>[1] = {}) {
+  const g = src.geometry
+  const pos = g.attributes.position as THREE.BufferAttribute, nor = g.attributes.normal as THREE.BufferAttribute
+  const index = g.index!
+  const keep: number[] = []
+  const want = new Set(zones.map((z) => ZONES.indexOf(z)))
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2)
+    if (want.has(zoneIdx[a]) && want.has(zoneIdx[b]) && want.has(zoneIdx[c])) keep.push(a, b, c)
+  }
+  const ng = new THREE.BufferGeometry()
+  const p2 = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i++) {
+    p2[i * 3] = pos.getX(i) + nor.getX(i) * off
+    p2[i * 3 + 1] = pos.getY(i) + nor.getY(i) * off
+    p2[i * 3 + 2] = pos.getZ(i) + nor.getZ(i) * off
+  }
+  ng.setAttribute('position', new THREE.BufferAttribute(p2, 3))
+  ng.setAttribute('normal', nor)
+  ng.setAttribute('skinIndex', g.attributes.skinIndex)
+  ng.setAttribute('skinWeight', g.attributes.skinWeight)
+  ng.setIndex(keep)
+  const sm = new THREE.SkinnedMesh(ng, lit(mat, o))
+  sm.bind(src.skeleton, src.bindMatrix)
+  sm.frustumCulled = false
+  return sm
+}
+
+// ---------- cape : tissu en points reliés (Verlet) ----------
+export class Cloth {
+  W = 15
+  H = 21
+  pos: THREE.Vector3[] = []
+  prev: THREE.Vector3[] = []
+  rest: number
+  geo: THREE.BufferGeometry
+  mesh: THREE.Mesh
+  ready = false
+  constructor(public width = 0.56, public length = 1.2, mat = 'cape') {
+    this.rest = length / (this.H - 1)
+    this.geo = new THREE.PlaneGeometry(width, length, this.W - 1, this.H - 1)
+    this.mesh = new THREE.Mesh(this.geo, lit(mat, { side: THREE.DoubleSide, grain: 0.5, grainScale: 14 }))
+    this.mesh.frustumCulled = false
+    for (let k = 0; k < this.W * this.H; k++) { this.pos.push(V()); this.prev.push(V()) }
+  }
+  step(dt: number, pin: (i: number) => THREE.Vector3, wind: THREE.Vector3, body: { c: THREE.Vector3; r: number }[], t: number) {
+    const W = this.W, H = this.H, g = -9.8 * dt * dt
+    if (!this.ready) {
+      for (let k = 0; k < this.pos.length; k++) {
+        this.pos[k].copy(pin(k % W)).add(V(0, -Math.floor(k / W) * this.rest, 0))
+        this.prev[k].copy(this.pos[k])
+      }
+      this.ready = true
+    }
+    for (let k = W; k < this.pos.length; k++) {
+      const p = this.pos[k], q = this.prev[k]
+      const j = Math.floor(k / W)
+      const vx = (p.x - q.x) * 0.96, vy = (p.y - q.y) * 0.96, vz = (p.z - q.z) * 0.96
+      q.copy(p)
+      const fl = 1 + Math.sin(t * 3.1 + k * 0.71) * 0.35 + Math.sin(t * 5.3 + j * 0.9) * 0.2
+      const wk = (j / H) * dt * dt * fl
+      p.x += vx + wind.x * wk
+      p.y += vy + g + wind.y * wk
+      p.z += vz + wind.z * wk
+    }
+    for (let i = 0; i < W; i++) { this.pos[i].copy(pin(i)); this.prev[i].copy(this.pos[i]) }
+    const restX = this.width / (W - 1)
+    const tmp = V()
+    for (let it = 0; it < 10; it++) {
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const k = j * W + i
+        if (i < W - 1) this.solve(k, k + 1, restX * (1 - 0.15 * (1 - j / H)))
+        if (j < H - 1) this.solve(k, k + W, this.rest)
+      }
+      for (let k = W; k < this.pos.length; k++) {
+        const p = this.pos[k]
+        for (const b of body) {
+          tmp.copy(p).sub(b.c)
+          const l = tmp.length()
+          if (l < b.r) p.copy(b.c).addScaledVector(tmp.normalize(), b.r)
+        }
+      }
+    }
+    const a = this.geo.attributes.position as THREE.BufferAttribute
+    for (let k = 0; k < this.pos.length; k++) a.setXYZ(k, this.pos[k].x, this.pos[k].y, this.pos[k].z)
+    a.needsUpdate = true
+    this.geo.computeVertexNormals()
+    this.geo.computeBoundingSphere()
+  }
+  private solve(a: number, b: number, rest: number) {
+    const W = this.W
+    const pa = this.pos[a], pb = this.pos[b]
+    const dx = pb.x - pa.x, dy = pb.y - pa.y, dz = pb.z - pa.z
+    const l = Math.hypot(dx, dy, dz) || 1e-6
+    const diff = (l - rest) / l
+    if (a < W && b < W) return
+    if (a < W) { pb.x -= dx * diff; pb.y -= dy * diff; pb.z -= dz * diff; return }
+    const h = diff * 0.5
+    pa.x += dx * h; pa.y += dy * h; pa.z += dz * h
+    pb.x -= dx * h; pb.y -= dy * h; pb.z -= dz * h
+  }
+}
+
+// ---------- pièces rigides ----------
+function lantern() {
+  const g = new THREE.Group()
+  const glow = mesh(new THREE.SphereGeometry(0.05, 12, 10), 'braise', { emitBoost: 2.4 })
+  const top = mesh(new THREE.ConeGeometry(0.085, 0.07, 6), 'acier')
+  top.position.y = 0.12
+  const base = mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.025, 6), 'acier')
+  base.position.y = -0.095
+  const ring = mesh(new THREE.TorusGeometry(0.035, 0.01, 6, 12), 'acier')
+  ring.position.y = 0.18
+  for (let i = 0; i < 6; i++) {
+    const bar = mesh(new THREE.BoxGeometry(0.012, 0.17, 0.012), 'acier')
+    const a = (i / 6) * Math.PI * 2
+    bar.position.set(Math.cos(a) * 0.07, 0, Math.sin(a) * 0.07)
+    g.add(bar)
+  }
+  g.add(glow, top, base, ring)
+  g.userData.glow = glow
+  return g
+}
+function blade() {
+  const g = new THREE.Group()
+  const shape = new THREE.Shape()
+  shape.moveTo(-0.028, 0); shape.lineTo(0.028, 0); shape.lineTo(0.024, 0.66); shape.lineTo(0, 0.78); shape.lineTo(-0.024, 0.66); shape.closePath()
+  const steel = mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.006, bevelSegments: 1 }), 'acier')
+  steel.position.z = -0.004
+  const guard = mesh(new THREE.BoxGeometry(0.2, 0.035, 0.045), 'or')
+  const grip = mesh(new THREE.CylinderGeometry(0.019, 0.021, 0.19, 8), 'cuir')
+  grip.position.y = -0.11
+  const pommel = mesh(new THREE.SphereGeometry(0.03, 8, 6), 'or')
+  pommel.position.y = -0.215
+  g.add(steel, guard, grip, pommel)
+  return g
+}
+function hoodGeo() {
+  // une coque ouverte devant, étirée en pointe vers l'arrière et évasée sur les épaules
+  const g = new THREE.SphereGeometry(0.155, 28, 18, Math.PI * 0.82, Math.PI * 1.36, 0, Math.PI * 0.86)
+  const p = g.attributes.position as THREE.BufferAttribute
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    if (z < 0) { z *= 1 + Math.max(0, y / 0.155) * 0.9; y += Math.max(0, -z) * 0.25 * Math.max(0, y / 0.155) }
+    if (y < -0.05) { const k = (-0.05 - y) / 0.1; x *= 1 + k * 0.9; z *= 1 + k * 0.5 }
+    p.setXYZ(i, x, y, z)
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+export class Hero {
+  root = new THREE.Group()
+  model!: THREE.Object3D
+  body!: THREE.SkinnedMesh
+  bones: Record<string, THREE.Bone> = {}
+  mixer!: THREE.AnimationMixer
+  actions: Record<string, THREE.AnimationAction> = {}
+  pieces = {} as Record<Piece, THREE.Object3D[]>
+  level = { lanterne: 0, bottes: 0, lame: 0, cape: 0, serpent: 0 } as Record<Piece, number>
+  cloth = new Cloth()
+  emblem!: THREE.Mesh
+  lanternLight = V()
+  walk = 0
+  speed = 1.25
+  private t = 0
+  constructor(public lightIndex = 0) {}
+
+  static async load(url: string, lightIndex = 0) {
+    const h = new Hero(lightIndex)
+    const gltf = await new GLTFLoader().loadAsync(url)
+    h.build(gltf.scene, gltf.animations)
+    return h
+  }
+
+  addTo(scene: THREE.Object3D) { scene.add(this.root, this.cloth.mesh) }
+
+  private build(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
+    this.model = scene
+    this.root.add(scene)
+    const skinned: THREE.SkinnedMesh[] = []
+    scene.traverse((o) => {
+      if ((o as THREE.Bone).isBone) this.bones[o.name.replace('DEF-', '')] = o as THREE.Bone
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh)
+    })
+    scene.updateMatrixWorld(true)
+    // le corps : on garde le maillage principal ; les vêtements le remplacent à l'écran
+    const body = skinned.find((m) => (m.material as THREE.Material).name === 'M_Main') ?? skinned[0]
+    for (const m of skinned) m.visible = false
+    this.body = body
+    const g = body.geometry
+    const sk = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute
+    const pos = g.attributes.position as THREE.BufferAttribute
+    const zone = new Uint8Array(pos.count)
+    const names = body.skeleton.bones.map((b) => b.name)
+    for (let i = 0; i < pos.count; i++) {
+      let best = 0, bw = -1
+      for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; best = sk.getComponent(i, k) } }
+      zone[i] = ZONES.indexOf(zoneOf(names[best], pos.getY(i)))
+    }
+    const parent = body.parent!
+    const add = (m: THREE.SkinnedMesh) => { parent.add(m); return m }
+    add(shell(body, zone, ['tete'], 0, 'ombre'))
+    add(shell(body, zone, ['mains'], 0.002, 'peau', { grain: 0.25 }))
+    add(shell(body, zone, ['tunique'], 0.018, 'tissu', { grain: 0.55, grainScale: 16 }))
+    add(shell(body, zone, ['jambes'], 0.01, 'toile', { grain: 0.45, grainScale: 18 }))
+    const feet = add(shell(body, zone, ['pieds'], 0.006, 'toile'))
+    const boots = add(shell(body, zone, ['pieds'], 0.024, 'cuir', { grain: 0.4, grainScale: 20 }))
+    boots.userData.hideWhenOn = feet
+    this.pieces.bottes = [boots]
+
+    // capuche sur la tête
+    const head = this.bones['head']
+    const hood = mesh(hoodGeo(), 'tissu', { side: THREE.DoubleSide, grain: 0.6, grainScale: 16 })
+    hood.position.copy(head.getWorldPosition(V())).add(V(0, 0.1, -0.01))
+    scene.add(hood)
+    head.attach(hood)
+
+    // lanterne dans la main gauche, lame dans le dos
+    const lan = lantern()
+    const hand = this.bones['handL']
+    lan.position.copy(hand.getWorldPosition(V())).add(V(0, -0.2, 0.02))
+    scene.add(lan)
+    hand.attach(lan)
+    this.pieces.lanterne = [lan]
+    const bl = blade()
+    const spine = this.bones['spine003']
+    bl.position.copy(spine.getWorldPosition(V())).add(V(0.02, 0.0, -0.17))
+    bl.rotation.set(0, 0, Math.PI + 0.55)
+    scene.add(bl)
+    spine.attach(bl)
+    this.pieces.lame = [bl]
+
+    // cape et emblème
+    this.emblem = mesh(new THREE.CircleGeometry(0.1, 28), 'or', { side: THREE.DoubleSide })
+    this.emblem.frustumCulled = false
+    this.pieces.cape = [this.cloth.mesh]
+    this.cloth.mesh.add(this.emblem)
+
+    // serpent enroulé sur le bras droit
+    const snake = this.snake()
+    const ua = this.bones['upper_armR']
+    snake.position.copy(ua.getWorldPosition(V())).add(V(-0.02, -0.06, 0))
+    scene.add(snake)
+    ua.attach(snake)
+    this.pieces.serpent = [snake]
+
+    // animations : la base (repos / marche) sans le bras gauche, et le bras gauche à part (il tient la lanterne)
+    this.mixer = new THREE.AnimationMixer(scene)
+    // three retire les points des noms d'os (DEF-hand.L devient DEF-handL)
+    const ARM = /DEF-(shoulder|upper_arm|forearm|hand|thumb\d+|f_[a-z]+\d+)L\./
+    const by = (n: string) => clips.find((c) => c.name === n)!
+    const split = (c: THREE.AnimationClip, arm: boolean, name: string) =>
+      new THREE.AnimationClip(name, c.duration, c.tracks.filter((t) => ARM.test(t.name) === arm))
+    const mk = (c: THREE.AnimationClip) => { const a = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); return a }
+    this.actions.idle = mk(split(by('Idle_Loop'), false, 'idle'))
+    this.actions.walk = mk(split(by('Walk_Loop'), false, 'walk'))
+    this.actions.armIdle = mk(split(by('Idle_Loop'), true, 'armIdle'))
+    this.actions.armWalk = mk(split(by('Walk_Loop'), true, 'armWalk'))
+    this.actions.armTorch = mk(split(by('Idle_Torch_Loop'), true, 'armTorch'))
+    for (const n of ['PickUp_Table', 'Interact', 'Sword_Idle', 'Spell_Simple_Idle_Loop']) {
+      const c = by(n)
+      if (c) { const a = this.mixer.clipAction(c); a.setEffectiveWeight(0); this.actions[n] = a }
+    }
+    for (const p of PIECES) this.equip(p, 0)
+  }
+
+  private snake() {
+    const pts: THREE.Vector3[] = []
+    for (let i = 0; i <= 48; i++) {
+      const t = i / 48, a = t * Math.PI * 5.2
+      pts.push(V(Math.cos(a) * 0.075, 0.06 - t * 0.26, Math.sin(a) * 0.075))
+    }
+    pts.push(V(0.09, -0.24, 0.1), V(0.12, -0.28, 0.18))
+    const curve = new THREE.CatmullRomCurve3(pts.reverse())
+    const g = new THREE.TubeGeometry(curve, 160, 0.022, 8, false)
+    const p = g.attributes.position as THREE.BufferAttribute
+    const rad = 9
+    for (let i = 0; i <= 160; i++) {
+      const t = i / 160, c = curve.getPoint(t)
+      const k = t > 0.75 ? 0.25 + (1 - t) * 3 : Math.min(1, 0.7 + t * 2) // tête marquée, queue fine
+      for (let j = 0; j < rad; j++) {
+        const idx = i * rad + j
+        if (idx >= p.count) continue
+        const v = V(p.getX(idx), p.getY(idx), p.getZ(idx)).sub(c).multiplyScalar(k)
+        p.setXYZ(idx, c.x + v.x, c.y + v.y, c.z + v.z)
+      }
+    }
+    g.computeVertexNormals()
+    const grp = new THREE.Group()
+    grp.add(mesh(g, 'écailles', { grain: 0.5, grainScale: 60 }))
+    const head = mesh(new THREE.SphereGeometry(0.034, 12, 8), 'écailles')
+    head.scale.set(0.85, 0.55, 1.35)
+    const h0 = curve.getPoint(0), h1 = curve.getPoint(0.02)
+    head.position.copy(h0)
+    head.lookAt(h0.clone().add(h0.clone().sub(h1)))
+    grp.add(head)
+    grp.userData.head = head
+    return grp
+  }
+
+  /** Règle une pièce : k = 0 absente, k = 1 portée. */
+  equip(p: Piece, k: number) {
+    this.level[p] = k
+    const vis = k > 0.01
+    for (const o of this.pieces[p] ?? []) {
+      o.visible = vis
+      if (o.userData.hideWhenOn) (o.userData.hideWhenOn as THREE.Object3D).visible = !vis
+      if (p === 'lanterne' || p === 'lame' || p === 'serpent') o.scale.setScalar(0.3 + 0.7 * k)
+    }
+  }
+
+  /** Joue un geste une fois (ramasser, interagir), puis revient à la marche ou au repos. */
+  gesture(name: string, fade = 0.3) {
+    const a = this.actions[name]
+    if (!a) return
+    a.reset().setLoop(THREE.LoopOnce, 1)
+    a.setEffectiveWeight(1).fadeIn(fade).play()
+    const d = a.getClip().duration
+    setTimeout(() => a.fadeOut(fade), Math.max(0, d - fade) * 1000)
+  }
+
+  update(dt: number, wind = V(0.12, 0.05, -0.5)) {
+    this.t += dt
+    const w = this.walk, lan = this.level.lanterne > 0.5 ? 1 : 0
+    this.actions.idle.setEffectiveWeight(1 - w)
+    this.actions.walk.setEffectiveWeight(w)
+    this.actions.armIdle.setEffectiveWeight((1 - lan) * (1 - w))
+    this.actions.armWalk.setEffectiveWeight((1 - lan) * w)
+    this.actions.armTorch.setEffectiveWeight(lan)
+    this.mixer.update(dt)
+    this.root.updateMatrixWorld(true)
+
+    // ombre au sol sous le voyageur
+    const hp = this.bones['hips'].getWorldPosition(V())
+    LIGHTS.uBlob.value[0].set(hp.x, hp.z, 0.75, 0.75)
+    // lumière de la lanterne (Data) : elle suit la flamme
+    const L = this.pieces.lanterne[0]
+    ;(L.userData.glow as THREE.Object3D).getWorldPosition(this.lanternLight)
+    const flick = 0.9 + Math.sin(this.t * 13) * 0.05 + Math.sin(this.t * 7.3) * 0.05
+    setPoint(this.lightIndex, this.lanternLight, 4.5, '#ffb35c', 1.4 * this.level.lanterne * flick)
+
+    // cape : épinglée d'une épaule à l'autre, par-dessus la nuque
+    if (this.level.cape > 0.01) {
+      // les os « shoulder » sont les clavicules, presque au centre : on épingle sur le haut des bras
+      const sL = this.bones['upper_armL'].getWorldPosition(V()), sR = this.bones['upper_armR'].getWorldPosition(V())
+      const neck = this.bones['neck'].getWorldPosition(V())
+      const back = this.root.getWorldDirection(V()).multiplyScalar(-1)
+      const pin = (i: number) => {
+        const u = i / (this.cloth.W - 1)
+        const p = sR.clone().lerp(sL, 0.08 + u * 0.84)
+        const arch = Math.sin(u * Math.PI)
+        p.y = THREE.MathUtils.lerp(p.y, neck.y - 0.02, arch * 0.5) + 0.03
+        p.addScaledVector(back, 0.07 + arch * 0.05)
+        return p
+      }
+      const sp = this.bones['spine002'].getWorldPosition(V()), hips = this.bones['hips'].getWorldPosition(V())
+      const body = [
+        { c: sp.clone().addScaledVector(back, 0.02), r: 0.21 },
+        { c: hips.clone(), r: 0.22 },
+        { c: hips.clone().add(V(0, -0.35, 0)), r: 0.2 },
+        { c: hips.clone().add(V(0, -0.7, 0)), r: 0.17 },
+      ]
+      const wd = wind.clone().addScaledVector(back, this.speed * w * 9)
+      this.cloth.step(Math.min(dt, 1 / 30) || 1 / 60, pin, wd, body, this.t)
+      // l'emblème est cousu au milieu du dos
+      const W = this.cloth.W, k = 4 * W + (W >> 1)
+      const n = V().fromBufferAttribute(this.cloth.geo.attributes.normal as THREE.BufferAttribute, k)
+      if (n.dot(back) < 0) n.negate()
+      this.emblem.position.copy(this.cloth.pos[k]).addScaledVector(n, 0.012)
+      this.emblem.lookAt(this.emblem.position.clone().add(n))
+    }
+    const sh = this.pieces.serpent[0]?.userData.head as THREE.Object3D | undefined
+    if (sh) sh.rotation.z = Math.sin(this.t * 1.7) * 0.25
+  }
+}

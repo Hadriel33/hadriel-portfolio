@@ -1,0 +1,268 @@
+// Éléments de décor du moteur v6 : sol, rochers, saules, torches, herbe en traits, braises.
+// Les volumes (sol, rochers, troncs) passent par la grille de glyphes ; les choses fines (brins d'herbe,
+// braises, lucioles) sont dessinées par-dessus, à pleine résolution, comme dans les jeux de référence.
+import * as THREE from 'three'
+import { lit, LIGHTS, MAX_PTS } from './lit'
+import { engineAtlas, ACOLS, AROWS, ai } from './atlas'
+
+// ---------- hasard et bruit reproductibles ----------
+export function rng(seed = 1) {
+  let s = seed >>> 0 || 1
+  return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
+}
+const hash = (x: number, y: number, z: number) => {
+  const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453
+  return h - Math.floor(h)
+}
+const sm = (t: number) => t * t * (3 - 2 * t)
+export function noise3(x: number, y: number, z: number) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z)
+  const xf = sm(x - xi), yf = sm(y - yi), zf = sm(z - zi)
+  const l = (a: number, b: number, t: number) => a + (b - a) * t
+  const c = (dx: number, dy: number, dz: number) => hash(xi + dx, yi + dy, zi + dz)
+  return l(
+    l(l(c(0, 0, 0), c(1, 0, 0), xf), l(c(0, 1, 0), c(1, 1, 0), xf), yf),
+    l(l(c(0, 0, 1), c(1, 0, 1), xf), l(c(0, 1, 1), c(1, 1, 1), xf), yf),
+    zf,
+  )
+}
+export const fbm = (x: number, y: number, z: number, o = 4) => {
+  let a = 0, f = 1, w = 0.5
+  for (let i = 0; i < o; i++) { a += w * (noise3(x * f, y * f, z * f) * 2 - 1); f *= 2.03; w *= 0.5 }
+  return a
+}
+
+// ---------- sol ----------
+export type Ground = { mesh: THREE.Mesh; height: (x: number, z: number) => number }
+/** Sol ondulé. `path(x, z)` renvoie 0..1 là où passe le sentier (il y est aplani et changé de matière). */
+export function makeGround(w = 90, d = 90, seg = 160, amp = 0.5): Ground {
+  const height = (x: number, z: number) => fbm(x * 0.06, 0, z * 0.06, 4) * amp * 2 + fbm(x * 0.4, 3, z * 0.4, 2) * 0.08
+  const g = new THREE.PlaneGeometry(w, d, seg, seg)
+  g.rotateX(-Math.PI / 2)
+  const p = g.attributes.position as THREE.BufferAttribute
+  for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
+  g.computeVertexNormals()
+  const mesh = new THREE.Mesh(g, lit('sol'))
+  return { mesh, height }
+}
+
+// ---------- rochers ----------
+export function makeRock(r = 1, seed = 1, mat = 'pierre'): THREE.Mesh {
+  const g = new THREE.IcosahedronGeometry(r, 4)
+  const p = g.attributes.position as THREE.BufferAttribute
+  const v = new THREE.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i)
+    const n = v.clone().normalize()
+    const k = 1 + fbm(n.x * 1.6 + seed, n.y * 1.6, n.z * 1.6, 4) * 0.35
+    // facettes : on quantifie un peu le rayon, la pierre se lit par plans
+    v.copy(n).multiplyScalar(r * k)
+    v.y *= 0.72
+    p.setXYZ(i, v.x, v.y, v.z)
+  }
+  g.computeVertexNormals()
+  const m = new THREE.Mesh(g, lit(mat))
+  return m
+}
+
+// ---------- saule ----------
+export function makeTree(seed = 3, h = 5): THREE.Group {
+  const R = rng(seed)
+  const grp = new THREE.Group()
+  // tronc : un tube courbé, plus épais en bas
+  const pts: THREE.Vector3[] = []
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8
+    pts.push(new THREE.Vector3(Math.sin(t * 2.2 + seed) * 0.35 * t, t * h, Math.cos(t * 1.7 + seed) * 0.25 * t))
+  }
+  const curve = new THREE.CatmullRomCurve3(pts)
+  const tube = new THREE.TubeGeometry(curve, 24, 1, 10, false)
+  const tp = tube.attributes.position as THREE.BufferAttribute
+  // rayon variable le long du tube
+  const v = new THREE.Vector3()
+  for (let i = 0; i < tp.count; i++) {
+    v.fromBufferAttribute(tp, i)
+    const t = Math.min(1, Math.max(0, v.y / h))
+    const c = curve.getPoint(t)
+    const rad = 0.42 * (1 - t * 0.7) * (1 + fbm(v.x * 3, v.y * 3, v.z * 3, 2) * 0.25)
+    const dir = v.clone().sub(c)
+    dir.y = 0
+    dir.normalize().multiplyScalar(rad)
+    tp.setXYZ(i, c.x + dir.x, v.y, c.z + dir.z)
+  }
+  tube.computeVertexNormals()
+  grp.add(new THREE.Mesh(tube, lit('bois')))
+  // houppier : des masses de feuillage
+  for (let i = 0; i < 7; i++) {
+    const a = R() * Math.PI * 2, rr = 0.6 + R() * 1.4
+    const blob = makeRock(1.1 + R() * 0.8, seed * 10 + i, 'feuillage')
+    blob.scale.set(1.2, 0.9, 1.2)
+    blob.position.set(Math.cos(a) * rr, h - 0.3 + R() * 1.1, Math.sin(a) * rr)
+    grp.add(blob)
+  }
+  grp.userData.top = h
+  return grp
+}
+
+// ---------- torche ----------
+export function makeTorch(): { group: THREE.Group; flame: THREE.Mesh } {
+  const group = new THREE.Group()
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 1.6, 8), lit('bois'))
+  post.position.y = 0.8
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.09, 0.18, 10), lit('pierre'))
+  cup.position.y = 1.65
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 10), lit('flamme', { emitBoost: 1.5 }))
+  flame.position.y = 1.92
+  group.add(post, cup, flame)
+  return { group, flame }
+}
+
+// ---------- couche fine : herbe en traits ----------
+const GRASS_V = /* glsl */ `
+attribute vec4 aBlade; // x, z, hauteur, phase
+attribute vec3 aTint;
+uniform float uTime, uWind;
+uniform vec3 uPush; // position du voyageur (les brins s'écartent)
+uniform vec4 uPt[${MAX_PTS}]; uniform vec4 uPtC[${MAX_PTS}];
+uniform vec3 uMoonCol, uAmb, uFogCol; uniform vec2 uFog;
+varying vec3 vC; varying float vA;
+void main() {
+  float t = position.y; // 0 au pied, 1 au bout
+  vec3 base = vec3(aBlade.x, aBlade.y, aBlade.z);
+  float h = aBlade.w;
+  float ph = fract(sin(dot(base.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831;
+  vec2 wind = vec2(sin(uTime * 1.3 + base.x * 0.35 + base.z * 0.2), cos(uTime * 0.9 + base.z * 0.3)) * uWind;
+  vec2 lean = vec2(cos(ph), sin(ph)) * 0.25 + wind;
+  vec2 away = base.xz - uPush.xz; float dl = length(away);
+  lean += (dl < 1.4 ? normalize(away + 1e-4) * (1.4 - dl) * 0.9 : vec2(0.0));
+  vec3 p = base + vec3(lean.x * t * t * h, t * h, lean.y * t * t * h);
+  vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+  p += right * position.x * (1.0 - t); // largeur du brin face à la caméra, nulle au bout
+  vec3 light = uAmb * 1.0 + uMoonCol * (0.12 + 0.4 * t);
+  for (int i = 0; i < ${MAX_PTS}; i++) {
+    vec4 P = uPt[i]; vec4 C = uPtC[i];
+    if (C.a <= 0.0) continue;
+    float d = length(P.xyz - p);
+    light += C.rgb * C.a * pow(clamp(1.0 - d / P.w, 0.0, 1.0), 2.0) * 0.8;
+  }
+  vec4 mv = viewMatrix * vec4(p, 1.0);
+  float f = smoothstep(uFog.x, uFog.y, -mv.z);
+  vC = mix(aTint * light * (0.55 + 0.6 * t), uFogCol, f);
+  vA = (1.0 - f * 0.9);
+  gl_Position = projectionMatrix * mv;
+}
+`
+const GRASS_F = /* glsl */ `
+varying vec3 vC; varying float vA;
+void main() { gl_FragColor = vec4(vC * vA, 1.0); }
+`
+
+export class Grass {
+  mesh: THREE.InstancedMesh | THREE.Mesh
+  mat: THREE.ShaderMaterial
+  constructor(count: number, place: (R: () => number) => { x: number; y: number; z: number; h: number; tint: THREE.Color } | null, seed = 5) {
+    // un brin = un triangle fin (deux sommets au pied, un au bout)
+    const blade = new THREE.BufferGeometry()
+    blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.011, 0, 0, 0.011, 0, 0, 0, 1, 0], 3))
+    const R = rng(seed)
+    const bl: number[] = [], tn: number[] = []
+    for (let i = 0; i < count; i++) {
+      const s = place(R)
+      if (!s) continue
+      bl.push(s.x, s.y, s.z, s.h)
+      tn.push(s.tint.r, s.tint.g, s.tint.b)
+    }
+    const g = new THREE.InstancedBufferGeometry()
+    g.index = null
+    g.setAttribute('position', blade.attributes.position)
+    g.setAttribute('aBlade', new THREE.InstancedBufferAttribute(new Float32Array(bl), 4))
+    g.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(tn), 3))
+    g.instanceCount = bl.length / 4
+    this.mat = new THREE.ShaderMaterial({
+      vertexShader: GRASS_V, fragmentShader: GRASS_F,
+      uniforms: { ...LIGHTS, uTime: { value: 0 }, uWind: { value: 0.35 }, uPush: { value: new THREE.Vector3(0, -99, 0) } },
+      side: THREE.DoubleSide, depthWrite: true,
+    })
+    this.mesh = new THREE.Mesh(g, this.mat)
+    this.mesh.frustumCulled = false
+  }
+  update(t: number) { this.mat.uniforms.uTime.value = t }
+}
+
+// ---------- couche fine : glyphes-particules (braises, runes, lucioles) ----------
+const PART_V = /* glsl */ `
+attribute float aGlyph; attribute vec3 aCol; attribute float aSize;
+uniform float uPx;
+varying float vG; varying vec3 vC; varying float vF;
+uniform vec3 uFogCol; uniform vec2 uFog;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = aSize * uPx / -mv.z;
+  vG = aGlyph; vC = aCol;
+  vF = 1.0 - smoothstep(uFog.x, uFog.y, -mv.z);
+}
+`
+const PART_F = /* glsl */ `
+uniform sampler2D uAtlas; uniform vec2 uAtlasGrid;
+varying float vG; varying vec3 vC; varying float vF;
+void main() {
+  vec2 a = vec2(mod(vG, uAtlasGrid.x), floor(vG / uAtlasGrid.x));
+  float g = texture2D(uAtlas, (a + gl_PointCoord) / uAtlasGrid).r;
+  if (g < 0.05) discard;
+  gl_FragColor = vec4(vC * g * vF, 1.0);
+}
+`
+let sharedAtlas: THREE.Texture | null = null
+export const partAtlas = () => (sharedAtlas ??= engineAtlas(48))
+
+/** Un nuage de particules-glyphes. L'état vit dans des tableaux ; `tick` les fait vivre. */
+export class Sparks {
+  points: THREE.Points
+  pos: Float32Array; col: Float32Array; size: Float32Array; glyph: Float32Array
+  vel: Float32Array; life: Float32Array; age: Float32Array
+  geo: THREE.BufferGeometry
+  constructor(public n: number) {
+    this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 3)
+    this.size = new Float32Array(n); this.glyph = new Float32Array(n)
+    this.vel = new Float32Array(n * 3); this.life = new Float32Array(n); this.age = new Float32Array(n).fill(1e9)
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage))
+    g.setAttribute('aCol', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage))
+    g.setAttribute('aSize', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage))
+    g.setAttribute('aGlyph', new THREE.BufferAttribute(this.glyph, 1).setUsage(THREE.DynamicDrawUsage))
+    this.geo = g
+    const m = new THREE.ShaderMaterial({
+      vertexShader: PART_V, fragmentShader: PART_F,
+      uniforms: { uAtlas: { value: partAtlas() }, uAtlasGrid: { value: new THREE.Vector2(ACOLS, AROWS) }, uPx: { value: 600 }, uFogCol: LIGHTS.uFogCol, uFog: LIGHTS.uFog },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    })
+    this.points = new THREE.Points(g, m)
+    this.points.frustumCulled = false
+  }
+  set px(v: number) { (this.points.material as THREE.ShaderMaterial).uniforms.uPx.value = v }
+  /** Fait naître une particule dans la première case libre. */
+  emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, ch: string, c: THREE.Color, size: number) {
+    for (let i = 0; i < this.n; i++) {
+      if (this.age[i] < this.life[i]) continue
+      this.pos.set([x, y, z], i * 3); this.vel.set([vx, vy, vz], i * 3)
+      this.life[i] = life; this.age[i] = 0; this.glyph[i] = ai(ch); this.size[i] = size
+      this.col.set([c.r, c.g, c.b], i * 3)
+      return i
+    }
+    return -1
+  }
+  tick(dt: number, fade = true) {
+    for (let i = 0; i < this.n; i++) {
+      if (this.age[i] >= this.life[i]) { this.size[i] = 0; continue }
+      this.age[i] += dt
+      const k = i * 3
+      this.pos[k] += this.vel[k] * dt; this.pos[k + 1] += this.vel[k + 1] * dt; this.pos[k + 2] += this.vel[k + 2] * dt
+      if (fade) {
+        const a = 1 - this.age[i] / this.life[i]
+        this.col[k] *= 0.985 + a * 0.015; this.col[k + 1] *= 0.975 + a * 0.02; this.col[k + 2] *= 0.97 + a * 0.02
+      }
+    }
+    for (const n of ['position', 'aCol', 'aSize', 'aGlyph']) this.geo.attributes[n].needsUpdate = true
+  }
+}

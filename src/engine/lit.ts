@@ -1,0 +1,146 @@
+// Le matériau de scène du moteur v6. Il ne dessine pas de glyphes : il écrit, pour chaque case de la grille,
+// ce dont la passe de glyphes a besoin (deux sorties, rendues à la taille de la grille) :
+//   gColor = couleur éclairée (albédo × lumière + émission), et la matière dans l'alpha ;
+//   gInfo  = normale vue (xy), profondeur normalisée, niveau de lumière (qui choisit le glyphe dans la rampe).
+// Tous les matériaux partagent le même objet `LIGHTS` : on règle la lumière une fois pour toute la scène.
+import * as THREE from 'three'
+import { MATS } from './materials'
+
+export const MAX_PTS = 8
+
+export const LIGHTS = {
+  uMoonDir: { value: new THREE.Vector3(-0.4, 0.8, -0.45).normalize() },
+  uMoonCol: { value: new THREE.Color(0.32, 0.38, 0.55) },
+  uAmb: { value: new THREE.Color(0.05, 0.06, 0.09) },
+  uRim: { value: 0.55 },
+  uBlob: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 1, 0)) },
+  uPt: { value: Array.from({ length: MAX_PTS }, () => new THREE.Vector4(0, -999, 0, 1)) }, // xyz, rayon
+  uPtC: { value: Array.from({ length: MAX_PTS }, () => new THREE.Vector4(1, 0.7, 0.4, 0)) }, // rgb, intensité
+  uFogCol: { value: new THREE.Color(0.02, 0.025, 0.04) },
+  uFog: { value: new THREE.Vector2(14, 60) }, // début, fin
+  uFar: { value: 120 },
+  uMat: { value: null as THREE.Texture | null },
+}
+
+/** Place la lumière ponctuelle i (torche, lanterne). intensité 0 = éteinte. */
+export function setPoint(i: number, pos: THREE.Vector3, radius: number, color: THREE.ColorRepresentation, intensity: number) {
+  const c = new THREE.Color(color)
+  LIGHTS.uPt.value[i].set(pos.x, pos.y, pos.z, radius)
+  LIGHTS.uPtC.value[i].set(c.r, c.g, c.b, intensity)
+}
+
+const VERT = /* glsl */ `
+#include <common>
+#include <skinning_pars_vertex>
+attribute vec3 color;
+uniform float uUseVCol;
+varying vec3 vW; varying vec3 vN; varying vec3 vNV; varying vec3 vCol; varying float vVD; varying vec3 vO;
+void main() {
+  #include <skinbase_vertex>
+  #include <beginnormal_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  vO = transformed;
+  vec4 w = modelMatrix * vec4(transformed, 1.0);
+  vW = w.xyz;
+  vN = normalize(mat3(modelMatrix) * objectNormal);
+  vNV = normalize(normalMatrix * objectNormal);
+  vCol = uUseVCol > 0.5 ? color : vec3(1.0);
+  vec4 mv = viewMatrix * w;
+  vVD = -mv.z;
+  gl_Position = projectionMatrix * mv;
+}
+`
+
+const FRAG = /* glsl */ `
+precision highp float;
+layout(location = 0) out vec4 gColor;
+layout(location = 1) out vec4 gInfo;
+uniform sampler2D uMat;
+uniform float uMatId, uEmitBoost, uFar, uRim;
+uniform vec3 uMoonDir, uMoonCol, uAmb, uFogCol;
+uniform vec2 uFog;
+uniform vec4 uPt[${MAX_PTS}]; uniform vec4 uPtC[${MAX_PTS}];
+uniform float uGrain, uGrainScale, uPatch;
+uniform vec4 uBlob[4]; // ombres au sol : xz, rayon, force
+varying vec3 vW; varying vec3 vN; varying vec3 vNV; varying vec3 vCol; varying float vVD; varying vec3 vO;
+float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float vnoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+void main() {
+  int row = int(uMatId + 0.5);
+  vec4 A = texelFetch(uMat, ivec2(12, row), 0);
+  float emit = texelFetch(uMat, ivec2(13, row), 0).r * uEmitBoost;
+  float shine = A.a;
+  vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+  // grain : la surface n'est jamais lisse (plis, coups de burin) ; c'est ce qui varie les glyphes
+  vec3 q = vO * uGrainScale;
+  float n1 = vnoise(q), n2 = vnoise(q * 2.7 + 11.0);
+  vec3 bump = vec3(vnoise(q + 3.1), vnoise(q + 7.7), vnoise(q + 1.3)) - 0.5;
+  N = normalize(N + bump * uGrain * 1.6);
+  float grainA = 1.0 + (n1 * 0.65 + n2 * 0.35 - 0.5) * uGrain;
+  grainA *= 1.0 + (vnoise(vW * 0.35) - 0.5) * 2.0 * uPatch; // grandes taches (sol, pierre)
+  vec3 alb = A.rgb * vCol * grainA;
+  vec3 V = normalize(cameraPosition - vW);
+  // lune : demi-Lambert (les ombres gardent un peu de matière), reflet si la matière brille
+  float nl = dot(N, uMoonDir);
+  vec3 light = uAmb + uMoonCol * pow(clamp(nl * 0.5 + 0.5, 0.0, 1.0), 2.0);
+  vec3 spec = uMoonCol * shine * pow(max(dot(N, normalize(uMoonDir + V)), 0.0), 8.0 + 56.0 * shine);
+  for (int i = 0; i < ${MAX_PTS}; i++) {
+    vec4 P = uPt[i]; vec4 C = uPtC[i];
+    if (C.a <= 0.0) continue;
+    vec3 d = P.xyz - vW; float dist = length(d); vec3 L = d / max(dist, 1e-4);
+    float att = pow(clamp(1.0 - dist / P.w, 0.0, 1.0), 2.0);
+    float nd = max(dot(N, L), 0.0) * 0.8 + 0.2;
+    light += C.rgb * C.a * att * nd;
+    spec += C.rgb * C.a * att * shine * pow(max(dot(N, normalize(L + V)), 0.0), 8.0 + 56.0 * shine);
+  }
+  // contre-jour : détache la silhouette du fond
+  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * uRim;
+  light += uMoonCol * rim;
+  float occ = 1.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 B = uBlob[i];
+    if (B.w <= 0.0) continue;
+    float d = length(vW.xz - B.xy) / B.z;
+    occ *= 1.0 - B.w * (1.0 - smoothstep(0.35, 1.0, d)) * smoothstep(0.9, 0.0, vW.y - 0.0 - 0.0 * d) * step(vW.y, 0.6 + B.z);
+  }
+  light *= occ; spec *= occ;
+  vec3 c = alb * light + spec + alb * emit;
+  float lvl = dot(light, vec3(0.3, 0.5, 0.2)) + dot(spec, vec3(0.33)) + emit;
+  float f = smoothstep(uFog.x, uFog.y, vVD);
+  c = mix(c, uFogCol, f);
+  lvl *= 1.0 - f;
+  gColor = vec4(c, (uMatId + 0.5) / 255.0);
+  gInfo = vec4(normalize(vNV).xy * 0.5 + 0.5, clamp(vVD / uFar, 0.0, 1.0), lvl);
+}
+`
+
+export type LitOpts = { vertexColors?: boolean; emitBoost?: number; side?: THREE.Side; grain?: number; grainScale?: number; patch?: number }
+
+/** Matériau de scène pour la matière `mat` (index dans MATS ou nom). */
+export function lit(mat: number | string, o: LitOpts = {}): THREE.ShaderMaterial {
+  const id = typeof mat === 'string' ? MATS.findIndex((m) => m.name === mat) : mat
+  if (id < 0) throw new Error(`matière inconnue : ${mat}`)
+  const m = new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    uniforms: {
+      ...LIGHTS,
+      uMatId: { value: id },
+      uEmitBoost: { value: o.emitBoost ?? 1 },
+      uUseVCol: { value: o.vertexColors ? 1 : 0 },
+      uGrain: { value: o.grain ?? MATS[id].grain ?? 0.35 },
+      uGrainScale: { value: o.grainScale ?? MATS[id].grainScale ?? 9 },
+      uPatch: { value: o.patch ?? MATS[id].patch ?? 0 },
+    },
+    side: o.side ?? THREE.FrontSide,
+  })
+  m.userData.matId = id
+  return m
+}
