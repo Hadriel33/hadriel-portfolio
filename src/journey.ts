@@ -656,9 +656,9 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       // chaque arrêt a son plan : contre-plongée sur la lanterne, plongée sur les bottes, profil pour la lame,
       // plan large pour la cape (le vent), gros plan sur l'épaule pour le serpent
       const SHOT = [[-1.2, 1.15, 3.0, 1.3], [-1.0, 2.7, 3.0, 0.7], [0.9, 1.35, 3.6, 1.3], [0.5, 1.9, 4.2, 1.2], [-0.8, 1.75, 2.1, 1.45]][STATIONS.indexOf(stop.s)]
-      const mx = nw ? 0.25 : 0.5
+      const mx = nw ? 0.42 : 0.5
       const mid = V(hp.x + (sp.x - hp.x) * mx, hp.y + SHOT[3], hp.z + (sp.z - hp.z) * mx)
-      const stopCam = V(hp.x + sd * SHOT[0] * (nw ? 0.5 : 1), hp.y + SHOT[1], hp.z + SHOT[2] * (nw ? 1.35 : 1))
+      const stopCam = V(hp.x + sd * SHOT[0] * (nw ? 0.5 : 1), hp.y + SHOT[1] + (nw ? 0.6 : 0), hp.z + SHOT[2] * (nw ? 1.9 : 1)) // en portrait, on recule : la stèle reste dans le cadre
       const kk = sss(stop.hk) * (1 - sss((d - 0.86) / 0.04))
       cam.lerp(stopCam, kk)
       look.lerp(mid, kk)
@@ -706,7 +706,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // à mi-hauteur : le buste et les jambes ; à la prise d'une pièce, un éclair de sa couleur l'enveloppe
     const fk = reduced ? 0 : Math.max(0, 1 - (t - flashT) / 1.4)
     const fill = new THREE.Color('#a9bcff').lerp(flashCol, fk * 0.85)
-    setPoint(6, V(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 6 + fk * 2, fill, 1.5 + fk * 2.2)
+    setPoint(6, V(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 6 + fk * 2, fill, 1.5 + fk * 1.3)
     // la prochaine pièce flotte au-dessus de sa stèle, dans sa lumière
     const next = stationObjs.find((o) => !o.done)
     if (next && gate < 0.01) {
