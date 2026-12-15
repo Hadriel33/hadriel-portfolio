@@ -8,14 +8,11 @@ import Lenis from 'lenis'
 import '@fontsource-variable/anybody/wdth.css'
 import '@fontsource-variable/anybody/wdth-italic.css'
 import '@fontsource/departure-mono/400.css'
-import { initIA } from './ia'
 import { initCurtains } from './curtain'
 import { DOSSIERS } from './dossiers'
 import { initWorld, JOURNEY } from './journey'
 import { initMascot, type Dock } from './mascot'
 import { initCursor } from './cursor'
-import { initToolbox } from './toolbox'
-import { initCvSheet } from './cvsheet'
 import { ORDER, proj, projectHTML, accOf, NIGHT } from './project'
 import { buildCards, diveIn, diveOut, fadeThrough, diveBusy } from './matrix'
 import { mountScenes } from './scenes'
@@ -465,14 +462,13 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'Enter' && !tgt.closest('button, a')) { e.preventDefault(); openProject(ORDER[Math.round(curU)], true) }
 })
 
-// ---------- section IA : cinq systèmes en fiches (src/ia.ts) ----------
-initIA($('#ia'), { reduced, typo: frTypo })
-
-// ---------- boîte à outils ----------
-initToolbox($('#outils'))
-
-// ---------- CV : la fiche de personnage (src/cvsheet.ts) ----------
-initCvSheet($('#cv'))
+// ---------- sections du bas : leur code se charge quand on s'en approche (un écran et demi avant) ----------
+// L'accueil ne télécharge que le voyage ; la boîte à outils, l'IA et le CV arrivent pendant qu'on marche.
+const lazy = (el: HTMLElement, load: () => Promise<unknown>) =>
+  new IntersectionObserver(([en], o) => { if (en.isIntersecting) { o.disconnect(); load().catch((e) => console.error(e)) } }, { rootMargin: '150% 0px' }).observe(el)
+lazy($('#outils'), () => import('./toolbox').then((m) => m.initToolbox($('#outils'))))
+lazy($('#ia'), () => import('./ia').then((m) => m.initIA($('#ia'), { reduced, typo: frTypo })))
+lazy($('#cv'), () => import('./cvsheet').then((m) => m.initCvSheet($('#cv'))))
 
 const upIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); upIO.unobserve(en.target) } }), { threshold: 0.15 })
 $$('.up').forEach((el) => upIO.observe(el))
