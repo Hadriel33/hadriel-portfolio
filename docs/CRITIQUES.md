@@ -93,3 +93,25 @@ Reste (le demi-point de finition) :
 1. Fluidité à mesurer sur un vrai GPU et un téléphone (rendu logiciel ici).
 2. Les tuiles en lettres ASCII (Claude Code, Search Console) se lisent un peu moins que les autres à taille réelle.
 3. Sur mobile, les étiquettes du décor en glyphes passent derrière la consigne « Fais défiler » de l'accueil.
+
+## Passe v6 (15 déc. 2026) : deux relectures indépendantes
+
+Deux agents ont relu le site comme un visiteur, sans connaître les choix faits, à 1440 × 900 et 390 × 844, avec la grille de 10 critères.
+
+| Critère | 1re relecture | 2e relecture (après corrections) |
+|---|---|---|
+| Première impression | 6 | 6 |
+| Cohérence de la DA | 5 | 6 |
+| Lisibilité | 6 | 7 |
+| Clarté de l'histoire | 5 | 4,5 |
+| Salle et cartes | 6,5 | 6,5 |
+| Pages projet | 7 | 6,5 |
+| CV | 6 | 6,5 |
+| Mobile | 4,5 | 5,5 |
+| Effet « fait par une IA » | 6 | 5,5 |
+| Finitions | 5,5 | 5,5 |
+| **Global** | **5,8** | **6,0** |
+
+Corrigé entre et après les deux : poids (modèle 2,6 Mo à 342 Ko), version sans 3D, un seul serpent, matières du voyageur, symboles gravés, un plan par arrêt, porte entière, lignes des stèles variées, titres qui se touchaient, galeries sombres, sources en clair et à la première personne, graphique sans valeur, axe coupé, vides, ordre du CV mobile, curseur, entrée dans une carte sans image vide, accueil mobile, contact, reflet, salle en boucle, menhirs, roseaux proches, frise du CV, puces.
+
+Encore sous 8, à reprendre : la lisibilité du voyageur de près (silhouette, visage sous la capuche), la salle des projets qui manque de lieu, la fin de l'histoire au contact, le serpent guide encore fin, l'accroche de l'accueil jugée générique, « Maisons du Monde » cité trois fois sur la page Rhinov (accord d'Hadriel à confirmer), et le rendu en conditions réelles (vraie carte graphique, vrai téléphone), que les relectures ne peuvent pas mesurer.
