@@ -99,22 +99,25 @@ function willow(seed: number, h: number, trunk: THREE.Object3D[], fronds: { x: n
   grp.add(tr); trunk.push(tr)
   // houppier : quelques masses sombres, et surtout des milliers de rameaux qui pendent (couche fine)
   const top = curve.getPoint(1)
-  for (let i = 0; i < 5; i++) {
-    const a = R() * Math.PI * 2, rr = 0.4 + R() * 1.2
-    const blob = makeRock(0.7 + R() * 0.5, seed * 10 + i, 'feuillage')
+  for (let i = 0; i < 3; i++) {
+    const a = R() * Math.PI * 2, rr = 0.3 + R() * 0.8
+    const blob = makeRock(0.6 + R() * 0.45, seed * 10 + i, 'feuillage')
     blob.scale.set(1.15, 0.7, 1.15)
     blob.position.set(top.x + Math.cos(a) * rr, top.y - 0.1 + R() * 0.5, top.z + Math.sin(a) * rr)
     grp.add(blob)
   }
   grp.userData.fronds = () => {
     const out: typeof fronds = []
-    for (let i = 0; i < 1500; i++) {
-      const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 2.8
+    for (let i = 0; i < 1900; i++) {
+      // les rameaux partent d'un dôme (pas d'un disque plat) et pendent à des longueurs irrégulières, par touffes
+      const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 2.9
       const x = top.x + Math.cos(a) * rr, z = top.z + Math.sin(a) * rr
-      const y = top.y + 0.2 - rr * 0.35 + R() * 0.3
-      const k = 0.55 + R() * 0.45
-      // les rameaux du bord pendent le plus bas (la silhouette du saule)
-      out.push({ x, y, z, h: -(1.8 + R() * 2.6) * (0.45 + 0.55 * rr / 2.8), tint: new THREE.Color(0.3 * k, 0.5 * k, 0.32 * k) })
+      const dome = 1 - (rr / 2.9) ** 2
+      const y = top.y + 0.1 + dome * 0.9 + (R() - 0.5) * 0.35
+      const clump = 0.5 + 0.5 * Math.sin(a * 5 + seed) * Math.sin(a * 3.3 + seed * 2)
+      if (clump < 0.42 && rr > 1.2) continue // des trouées entre les touffes : on voit le tronc et la nuit au travers
+      const k = 0.5 + R() * 0.5
+      out.push({ x, y, z, h: -(0.8 + R() * 2.2 + (rr / 2.9) * 1.6) * (0.7 + 0.5 * clump), tint: new THREE.Color(0.3 * k, 0.5 * k, 0.32 * k) })
     }
     return out
   }
@@ -334,7 +337,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
       ped.position.set(bx, 0.6, bz)
       const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.25, 0.3, 14), lit('acier'))
       bowl.position.set(bx, 1.3, bz)
-      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.6, 10), lit('flamme', { emitBoost: 1.4 }))
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 10), lit('flamme', { emitBoost: 1.2 }))
       fl.position.set(bx, 1.72, bz)
       scene.add(ped, bowl, fl)
       torches.push({ flame: fl, p: V(bx, 1.95, bz) })
@@ -370,7 +373,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
         ped.position.set(bx, 0.55, bz)
         const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.22, 0.28, 14), lit('acier'))
         bowl.position.set(bx, 1.2, bz)
-        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 10), lit('flamme', { emitBoost: 1.4 }))
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 10), lit('flamme', { emitBoost: 1.2 }))
         fl.position.set(bx, 1.6, bz)
         scene.add(ped, bowl, fl)
         torches.push({ flame: fl, p: V(bx, 1.85, bz) })
@@ -579,10 +582,11 @@ export function initWorld(host: HTMLElement): WorldAPI {
       for (const n of near.slice(0, 4)) {
         const p = torches[n.i].p
         if (Math.random() < 0.7) sparks.emit(p.x + (Math.random() - 0.5) * 0.15, p.y, p.z + (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.25, 0.7 + Math.random() * 0.9, (Math.random() - 0.5) * 0.25, 0.5 + Math.random() * 0.8, FIRE[Math.floor(Math.random() * FIRE.length)], fireC[Math.floor(Math.random() * 3)], 0.15 + Math.random() * 0.1)
-        // le feu de camp : des langues de glyphes, serrées à la base, qui montent en s'effilant
-        if ((torches[n.i] as any).camp) for (let k = 0; k < 3; k++) {
-          const a = Math.random() * Math.PI * 2, r = Math.random() * 0.22
-          sparks.emit(p.x + Math.cos(a) * r, p.y - 0.4, p.z + Math.sin(a) * r, -Math.cos(a) * r * 0.6, 0.9 + Math.random() * 0.7, -Math.sin(a) * r * 0.6, 0.35 + Math.random() * 0.35, '^*\'/|'[Math.floor(Math.random() * 5)], fireC[Math.floor(Math.random() * 3)], 0.2 + Math.random() * 0.12)
+        // les flammes : des langues de glyphes, serrées à la base, qui montent en s'effilant (plus grandes au feu de camp)
+        const camp = (torches[n.i] as any).camp
+        for (let k = 0; k < (camp ? 3 : 2); k++) {
+          const a = Math.random() * Math.PI * 2, r = Math.random() * (camp ? 0.22 : 0.09)
+          sparks.emit(p.x + Math.cos(a) * r, p.y - (camp ? 0.4 : 0.12), p.z + Math.sin(a) * r, -Math.cos(a) * r * 0.6, (camp ? 0.9 : 0.6) + Math.random() * 0.6, -Math.sin(a) * r * 0.6, (camp ? 0.35 : 0.22) + Math.random() * 0.3, '^*\'/|'[Math.floor(Math.random() * 5)], fireC[Math.floor(Math.random() * 3)], (camp ? 0.2 : 0.14) + Math.random() * 0.1)
         }
       }
       if (Math.random() < 0.35) {
@@ -601,11 +605,12 @@ export function initWorld(host: HTMLElement): WorldAPI {
       o.el.style.opacity = vis.toFixed(3)
       o.el.style.visibility = vis < 0.01 ? 'hidden' : ''
       if (vis > 0.01) {
-        proj.copy(o.top).add(tmp.set(0, 0.6, 0)).project(camera)
+        // à côté de la stèle, du côté opposé au sentier, à hauteur d'homme : loin de la pièce qui brille
+        proj.copy(o.stele.position).add(tmp.set(o.s.side * 1.1, 1.5, 0)).project(camera)
         // l'étiquette reste dans l'écran, sous le menu
         const sx = clamp((proj.x * 0.5 + 0.5) * w, 24 + (o.s.side < 0 ? 300 : 0), w - 24 - (o.s.side > 0 ? 300 : 0))
-        const sy = clamp((-proj.y * 0.5 + 0.5) * h, 300, h - 40)
-        o.el.style.transform = `translate(${sx.toFixed(0)}px, ${sy.toFixed(0)}px) translate(${o.s.side > 0 ? '0' : '-100%'}, -100%)`
+        const sy = clamp((-proj.y * 0.5 + 0.5) * h, 180, h - 120)
+        o.el.style.transform = `translate(${sx.toFixed(0)}px, ${sy.toFixed(0)}px) translate(${o.s.side > 0 ? '0' : '-100%'}, -50%)`
         o.el.classList.toggle('left', o.s.side < 0)
       }
     }

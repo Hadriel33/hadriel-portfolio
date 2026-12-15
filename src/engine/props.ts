@@ -111,8 +111,9 @@ export function makeTorch(): { group: THREE.Group; flame: THREE.Mesh } {
   post.position.y = 0.8
   const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.09, 0.18, 10), lit('pierre'))
   cup.position.y = 1.65
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 10), lit('flamme', { emitBoost: 1.5 }))
-  flame.position.y = 1.92
+  // un petit cœur de braise : la flamme elle-même est faite de glyphes qui montent (couche fine, voir journey.ts)
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 8), lit('flamme', { emitBoost: 1.2 }))
+  flame.position.y = 1.8
   group.add(post, cup, flame)
   return { group, flame }
 }
