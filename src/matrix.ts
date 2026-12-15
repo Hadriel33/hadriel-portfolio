@@ -5,7 +5,7 @@
 // un reflet. La lumière reste neutre : aucun halo de couleur autour de la carte.
 //
 // Entrer : la carte vient vers la caméra et remplit l'écran, la scène grandit jusqu'à ce qu'on passe entre deux
-// caractères, puis la page du projet apparaît, à sa couleur (moins d'une seconde et demie). Sortir fait le
+// caractères, puis la page du projet apparaît, dans la nuit, son diorama en grand (moins d'une seconde et demie). Sortir fait le
 // chemin inverse quand la carte est au centre de la matrice, un fondu sinon. Mouvement réduit : un fondu court.
 // Le tout est dessiné sur un seul canvas posé au-dessus de la page, le temps de la transition.
 // ?slow=N dans l'adresse ralentit les transitions N fois (pour les vérifier image par image).

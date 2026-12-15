@@ -16,6 +16,8 @@
 // tourne lentement, 24 images par seconde au plus, seulement quand la salle est à l'écran et qu'aucune page projet
 // n'est ouverte). Les autres cartes montrent une image fixe (un canvas 2D, copié du canvas du moteur), refaite
 // quand la carte arrive au centre et quand elle le quitte. Mouvement réduit : rien ne tourne.
+// La page d'un projet reprend ce même moteur (page() et unpage()) : quand on entre dans une carte, la salle n'est
+// plus rendue, et le canvas du moteur passe dans l'en-tête de la page, en grand, le temps qu'elle reste ouverte.
 // Les lumières sont des uniformes partagés avec le voyage et la fiche du CV : toutes celles dont on a besoin sont
 // posées juste avant chaque rendu, les lumières inutiles éteintes.
 import * as THREE from 'three'
@@ -505,6 +507,12 @@ export type Hall = {
   pointer: (art: HTMLElement, x: number | null, y?: number) => void
   /** Entrer dans la carte : la scène, figée, à grossir jusqu'à passer entre ses caractères. */
   zoom: (art: HTMLElement) => Zoom | null
+  /** La page d'un projet : son diorama en grand dans `host`, rendu par le moteur de la salle (déplacé, pas
+   *  recréé). `thumb` reçoit l'image fixe d'une autre carte (le projet suivant). Résout false si le diorama ne
+   *  peut pas être rendu : la page garde alors la scène 2D. */
+  page: (id: string, host: HTMLElement, thumb?: { id: string; canvas: HTMLCanvasElement }) => Promise<boolean>
+  /** La page se ferme : le moteur revient à la taille des cartes. */
+  unpage: () => void
 }
 
 /** Monte les dioramas dans les cartes de `root`. Renvoie null si le navigateur n'a pas WebGL 2 ;
@@ -524,6 +532,7 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 40)
   let W = 0, H = 0, live = -1, last = 0, onScreen = false, dead = false, ready = false
+  const PR = Math.min(devicePixelRatio || 1, lite ? 1.25 : 1.5)
   let starting: Promise<void> | null = null
   const state = { show: false, center: -1 }
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 }
@@ -537,7 +546,7 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
       canvas.className = 'dio dio-live'
       canvas.setAttribute('aria-hidden', 'true')
       gr = new GlyphRenderer(canvas, scene, camera, { cell: 8, ss: lite ? 1 : 2, bloom: 0.42, bloomRadius: 0.3, bloomThreshold: 0.86, bg: new THREE.Color(BG), gain: 2.15, boost: 2.9, sat: 1, jitter: 0.3 })
-      gr.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, lite ? 1.25 : 1.5))
+      gr.renderer.setPixelRatio(PR)
     } catch {
       dead = true
       cards.forEach(giveUp)
@@ -561,22 +570,28 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
     for (const c of cards) if (c.dio) c.dio.root.visible = false
     ready = true
     resize()
-    new ResizeObserver(resize).observe(cards[0].art)
+    new ResizeObserver(() => resize()).observe(cards[0].art)
     idle()
   }
   const ensure = () => (starting ??= start())
 
-  function resize() {
-    if (!gr || !ready) return
+  // la taille des cartes (une page ouverte garde le moteur à sa taille : la salle attend qu'elle se ferme)
+  function resize(force = false) {
+    if (!gr || !ready || pg) return
     const a = cards[0].art
     const w = a.clientWidth, h = a.clientHeight
-    if (!w || !h || (w === W && h === H)) return
+    if (!w || !h || (!force && w === W && h === H)) return
     W = w; H = h
+    gr.renderer.setPixelRatio(PR)
     gr.p.cell = w < 320 ? 7 : 8
     gr.setSize(w, h)
     gr.regrid()
     const s = gr.renderer.getDrawingBufferSize(new THREE.Vector2())
-    for (const c of cards) { c.snap.width = s.x; c.snap.height = s.y; c.dirty = true; if (c.dio) c.dio.fit = null }
+    // une image fixe n'est refaite que si sa taille change (au retour d'une page projet, elles restent bonnes)
+    for (const c of cards) {
+      if (c.snap.width !== s.x || c.snap.height !== s.y) { c.snap.width = s.x; c.snap.height = s.y; c.dirty = true }
+      if (c.dio) c.dio.fit = null
+    }
     if (live >= 0) draw(cards[live], true)
   }
 
@@ -654,7 +669,7 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
     keep.restore()
   }
   function snap(c: Card) {
-    if (!gr || !c.dio || !canvas) return
+    if (!gr || !c.dio || !canvas || pg) return
     draw(c, c.i === live)
     c.g.clearRect(0, 0, c.snap.width, c.snap.height)
     c.g.drawImage(canvas, 0, 0, c.snap.width, c.snap.height)
@@ -674,7 +689,7 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
   // en attendant la salle : les images fixes se préparent une par une, quand le navigateur a du temps
   const ric: (f: () => void) => void = 'requestIdleCallback' in window ? (f) => requestIdleCallback(() => f(), { timeout: 2000 }) : (f) => setTimeout(f, 120)
   function idle() {
-    if (dead) return
+    if (dead || pg) return // une page ouverte : la file reprend à sa fermeture
     const c = nextDirty()
     if (!c) return
     if (!state.show) snap(c)
@@ -685,6 +700,89 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
     const ref = state.center >= 0 ? state.center : live >= 0 ? live : 0
     for (const c of cards) if (c.dirty && c.dio && c.i !== live) { const d = Math.abs(c.i - ref); if (d < bd) { bd = d; best = c } }
     return best
+  }
+
+  // ---------- la page d'un projet ----------
+  // Le canvas du moteur passe dans l'en-tête de la page, à sa taille, avec des glyphes un peu plus grands. Le
+  // plateau tourne comme sur la carte du centre (24 images par seconde au plus), seulement quand l'en-tête est à
+  // l'écran ; mouvement réduit : une image fixe. Le pointeur l'incline, comme sur la carte.
+  type Page = { c: Card; host: HTMLElement; vis: boolean; raf: number; ro: ResizeObserver; io: IntersectionObserver; off: () => void }
+  let pg: Page | null = null, pageTok = 0
+  function pageSize() {
+    if (!gr || !pg) return
+    const w = pg.host.clientWidth, h = pg.host.clientHeight
+    if (!w || !h) return
+    gr.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, lite ? 1.5 : 2))
+    gr.p.cell = w < 420 ? 8 : w < 640 ? 9 : 10
+    gr.setSize(w, h)
+    gr.regrid()
+    if (pg.c.dio) pg.c.dio.fit = null
+    draw(pg.c, true)
+  }
+  function pageTick(now: number) {
+    if (!pg) return
+    pg.raf = 0
+    if (!pg.vis || reduced || document.hidden) return
+    pg.raf = requestAnimationFrame(pageTick)
+    if (now - last < 1000 / 24 - 2) return
+    const dt = Math.min(0.1, (now - last) / 1000)
+    last = now
+    pg.c.t += dt
+    draw(pg.c, true)
+  }
+  const kick = () => { if (pg && !pg.raf && pg.vis && !reduced) { last = performance.now(); pg.raf = requestAnimationFrame(pageTick) } }
+  function unpage() {
+    pageTok++
+    if (!pg) return
+    const p = pg
+    pg = null
+    if (p.raf) cancelAnimationFrame(p.raf)
+    p.ro.disconnect(); p.io.disconnect(); p.off()
+    canvas?.remove()
+    ptr.x = ptr.y = ptr.tx = ptr.ty = 0
+    resize(true)
+    idle()
+  }
+  async function page(id: string, host: HTMLElement, thumb?: { id: string; canvas: HTMLCanvasElement }) {
+    unpage()
+    const tok = pageTok
+    await ensure()
+    if (tok !== pageTok || !host.isConnected) return true // la page a changé entre-temps
+    const c = cards.find((o) => o.id === id)
+    if (dead || !gr || !canvas || !c?.dio) return false
+    // la carte du centre rend son canvas (elle garde son image fixe), puis l'image du projet suivant, s'il en faut une
+    setLive(-1)
+    const tc = thumb && cards.find((o) => o.id === thumb.id)
+    if (tc?.dio && thumb) {
+      if (tc.dirty) snap(tc)
+      if (!tc.dirty) {
+        thumb.canvas.width = tc.snap.width; thumb.canvas.height = tc.snap.height
+        thumb.canvas.getContext('2d')!.drawImage(tc.snap, 0, 0)
+        thumb.canvas.classList.add('on')
+      }
+    }
+    for (const o of cards) if (o.dio) { o.dio.root.visible = false; o.dio.ov.visible = false }
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || reduced) return
+      const r = host.getBoundingClientRect()
+      ptr.tx = (e.clientX - r.left) / r.width - 0.5; ptr.ty = (e.clientY - r.top) / r.height - 0.5
+    }
+    const leave = () => { ptr.tx = 0; ptr.ty = 0 }
+    host.addEventListener('pointermove', move)
+    host.addEventListener('pointerleave', leave)
+    pg = {
+      c, host, vis: true, raf: 0,
+      ro: new ResizeObserver(() => pageSize()),
+      io: new IntersectionObserver(([en]) => { if (!pg) return; pg.vis = en.isIntersecting; kick() }),
+      off: () => { host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', leave) },
+    }
+    ptr.x = ptr.y = ptr.tx = ptr.ty = 0
+    host.appendChild(canvas)
+    pageSize()
+    pg.ro.observe(host)
+    pg.io.observe(host)
+    kick()
+    return true
   }
 
   new IntersectionObserver(([en]) => { onScreen = en.isIntersecting }).observe(root)
@@ -700,6 +798,7 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
       state.show = show && onScreen
       state.center = center
       if (!gr || !ready) { if (state.show) ensure(); return }
+      if (pg) return // une page projet a pris le moteur
       const want = state.show && center >= 0 && cards[center]?.dio ? center : -1
       if (want !== live) setLive(want)
       if (!state.show) return
@@ -723,9 +822,11 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
       if (x === null) { ptr.tx = 0; ptr.ty = 0; return }
       ptr.tx = x - 0.5; ptr.ty = y - 0.5
     },
+    page,
+    unpage,
     zoom(art) {
       const c = cards.find((o) => o.art === art)
-      if (!c || !c.dio || !gr || !canvas || !ready) return null
+      if (!c || !c.dio || !gr || !canvas || !ready || pg) return null
       const R = c.snap.getBoundingClientRect()
       if (!R.width) return null
       // l'image de la carte telle qu'on la voit (avec sa lueur), puis une image trois fois plus fine et sans

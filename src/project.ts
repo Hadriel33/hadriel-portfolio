@@ -1,35 +1,29 @@
-// Page projet plein écran : on est « entré » dans la carte. Elle prend les couleurs du projet (bg, ink, accent)
-// et garde la grammaire générale : titres Anybody italique, données en Departure Mono 11 / 22 px, traits de 1 px.
-// Ordre de lecture : la grande capture, ce que j'ai fait, les chiffres clés, le tableau de bord (un volet par
-// thème), la galerie, le projet suivant. Tout chiffre vient de dossiers.ts et affiche sa source.
+// Page projet plein écran : on est « entré » dans la carte. La page est dans la nuit, comme tout le site : fond
+// --night, encre, filets de 1 px, titres Anybody italique, texte Ronzino, étiquettes Departure Mono 11 / 22 px.
+// Chaque projet garde un accent, pris dans les couleurs des matières du voyage (NIGHT_ACC) : il marque le chiffre
+// clé, l'onglet actif, les tracés des graphiques, et rien d'autre.
+// Ordre de lecture : le diorama du projet en grand (le même que sur sa carte, src/dioramas.ts), ce que j'ai fait,
+// les chiffres clés, le tableau de bord (un volet par thème), la galerie de captures, le projet suivant.
+// Tout chiffre vient de dossiers.ts et affiche sa source.
 import { PROJECTS, type Project } from './content'
 import { DOSSIERS, type Dossier } from './dossiers'
 import { chartHTML, packSpans, kpiHTML, esc } from './charts'
+import './projet.css'
 
 export const ORDER = ['snipe', 'smash', 'echo', 'campus', 'village', 'nexta', 'oae', 'rhinov', 'audit']
-// Affiche en glyphes de chaque projet (src/posters.ts) : sa technique propre.
-export const POSTER_MODE: Record<string, 'dots' | 'chars' | 'lines' | 'pixels'> = { snipe: 'dots', smash: 'pixels', echo: 'dots', campus: 'chars', village: 'pixels', nexta: 'chars', oae: 'lines', rhinov: 'dots', audit: 'lines' }
-export const posterCanvas = (id: string, area: 'top' | 'right' | 'full') => `<canvas class="pst" data-poster="${id}" data-mode="${POSTER_MODE[id]}" data-area="${area}" aria-hidden="true"></canvas>`
 export const proj = (id: string) => PROJECTS.find((p) => p.id === id)!
-
-// Couverture typographique pour les projets sans capture : un vrai chiffre, en très grand, avec sa source.
-export function typoCover(p: Project, d: Dossier, big = false) {
-  const k = d.kpis[0]
-  return `<div class="tcover${big ? ' big' : ''}" aria-hidden="${big ? 'false' : 'true'}"><b>${esc(k.v)}</b><span>${esc(k.l)}</span><small>Source : ${esc(k.src)}</small></div>`
-}
+// l'accent de nuit de chaque projet : sa couleur ramenée à la matière la plus proche (bleu de lune, ambre de la
+// lanterne, lime de la lame, magenta de la cape, vert du serpent, cuir des bottes)
+const NIGHT_ACC: Record<string, string> = { snipe: '#9fb4ff', smash: '#ffb347', echo: '#d9ef3a', campus: '#ff2bd6', village: '#59c96b', nexta: '#ff2bd6', oae: '#ffb347', rhinov: '#d9a36e', audit: '#9fb4ff' }
+export const accOf = (id: string) => NIGHT_ACC[id] ?? '#f2efe8'
+export const NIGHT = '#07060b'
 
 function hero(p: Project, d: Dossier) {
-  const img = d.hero
-  const wide = img && !/echo|campus/.test(p.id) // captures de bureau ou de jeu : cadre de navigateur ; sinon téléphone
-  const alt = esc(d.gallery.find((g) => g.src === img)?.alt ?? 'Capture de ' + p.title)
   // les chiffres de content.ts qui ne sont pas déjà dans les chiffres clés de la page : ils restent dans l'en-tête
   const kv = new Set(d.kpis.map((k) => k.v))
   const facts = p.figures.filter((f) => !kv.has(f.v))
-  const media = !img
-    ? `<div class="pj-media typo poster"><div class="pst-box">${posterCanvas(p.id, 'top')}${typoCover(p, d, true)}</div></div>`
-    : wide
-      ? `<div class="pj-media wide"><div class="frame"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><img src="${img}" alt="${alt}" decoding="async"></div></div>`
-      : `<div class="pj-media phone"><img class="amb" src="${img}" alt="" aria-hidden="true"><div class="frame"><img src="${img}" alt="${alt}" decoding="async"></div></div>`
+  // le diorama de la carte, en grand : rendu par le moteur de la salle (main.ts), la scène 2D sinon
+  const media = `<div class="pj-media"><div class="pj-win" aria-hidden="true"><span class="pj-art" data-scene="${p.id}"></span></div></div>`
   return `<header class="pj-hero">
     ${media}
     <div class="pj-hero-txt">
@@ -76,7 +70,7 @@ function gallery(p: Project, d: Dossier) {
 export function projectHTML(id: string) {
   const p = proj(id), d = DOSSIERS[id]
   const next = proj(ORDER[(ORDER.indexOf(id) + 1) % ORDER.length])
-  return `<div class="pj-in" style="--bg:${p.bg};--ink:${p.ink};--acc:${p.accent}">
+  return `<div class="pj-in" style="--acc:${accOf(id)}">
     <div class="pj-bar">
       <button class="pj-close" type="button" aria-label="Retour aux projets"><span aria-hidden="true">←</span> <span>Retour<span class="lg"> aux projets</span></span></button>
       ${p.link ? `<a class="pj-link" href="${p.link.href}" target="_blank" rel="noopener"><span class="lg">${esc(p.link.label)}</span><span class="sm">Voir le site</span> <span aria-hidden="true">↗</span></a>` : '<span></span>'}
@@ -92,11 +86,12 @@ export function projectHTML(id: string) {
     </section>
     ${dashboard(p, d)}
     ${gallery(p, d)}
-    <a class="pj-next" href="#projet/${next.id}" data-next="${next.id}" style="--nbg:${next.bg};--nink:${next.ink};--nacc:${next.accent}">
+    <a class="pj-next" href="#projet/${next.id}" data-next="${next.id}" style="--nacc:${accOf(next.id)}">
       <span class="eyebrow">Projet suivant</span>
       <b>${esc(next.title)}</b>
       <span class="pj-next-k">${esc(next.kind)}</span>
       <span class="pj-next-go" aria-hidden="true">→</span>
+      <span class="pj-next-art" aria-hidden="true"><canvas></canvas></span>
     </a>
   </div>
   <div class="lb" hidden role="dialog" aria-modal="true" aria-label="Capture en plein écran"><img alt=""><p></p><button type="button" class="lb-x">Fermer</button></div>`
