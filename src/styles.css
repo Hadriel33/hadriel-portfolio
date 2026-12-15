@@ -107,6 +107,12 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 
 /* hero */
 .a-hero { --open: 0; --leave: 0; }
+/* un voile de nuit sous le texte de l'accueil : le titre et l'accroche restent nets sur le décor ; il part avec eux */
+.a-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(5, 4, 9, .82) 0%, rgba(5, 4, 9, .55) 30%, rgba(5, 4, 9, 0) 52%),
+    linear-gradient(0deg, rgba(5, 4, 9, .7) 0%, rgba(5, 4, 9, 0) 34%);
+  opacity: calc(1 - var(--leave) * 1.6); }
+@media (max-width: 760px) { .a-hero::before { background: linear-gradient(0deg, rgba(5, 4, 9, .85) 0%, rgba(5, 4, 9, 0) 42%), linear-gradient(180deg, rgba(5, 4, 9, .7) 0%, rgba(5, 4, 9, 0) 38%); } }
 .title { position: absolute; left: var(--gut); top: clamp(84px, 14vh, 136px); font-size: var(--t1); line-height: .84; display: grid; }
 .title .w { display: block; overflow: hidden; padding: 0 .12em .04em; margin: 0 -.12em; } /* marge : l'italique déborde de sa boîte */
 .title .c { display: inline-block; transform: translateY(110%); animation: rise 1s var(--ease) forwards; animation-delay: calc(1.1s + var(--i) * 45ms); }
@@ -122,7 +128,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .foot { position: absolute; left: var(--gut); bottom: clamp(var(--s5), 6vh, var(--s8)); max-width: min(520px, 60vw); opacity: calc(1 - var(--open) * 2.2); display: grid; gap: var(--s4); }
 .pitch { font-size: var(--t5); line-height: 1.45; }
 /* repère de défilement : un trait de 1 px où descend un segment citron, et un mot */
-.hint { display: flex; align-items: center; gap: var(--s3); font: 400 11px/1 var(--mono); color: var(--dim); }
+.hint { display: flex; align-items: center; gap: var(--s3); font: 400 11px/1 var(--mono); color: #b9b6c4; }
 .hint .k { position: relative; width: 1px; height: 24px; background: var(--line2); overflow: hidden; }
 .hint .k::after { content: ''; position: absolute; left: 0; top: -8px; width: 1px; height: 8px; background: var(--lime); animation: drip 1.8s var(--ease) infinite; }
 @keyframes drip { to { transform: translateY(32px); } }

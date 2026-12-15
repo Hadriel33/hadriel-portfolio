@@ -262,6 +262,28 @@ export function bootMesh() {
   return g
 }
 
+// Le modèle est un glTF en JSON dont les données sont embarquées en base64 (data:). L'aperçu des artefacts interdit
+// de lire une adresse data: avec fetch : on décode nous-mêmes chaque tampon en blob, puis on donne le JSON au
+// chargeur. Un seul fichier servi, aucune requête bloquée. Le modèle est partagé entre le voyage et la fiche du CV.
+const modelCache = new Map<string, Promise<string>>()
+async function modelJSON(url: string) {
+  const j = await (await fetch(url)).json()
+  for (const b of j.buffers ?? []) {
+    const m = /^data:[^;,]*;base64,(.*)$/.exec(b.uri ?? '')
+    if (!m) continue
+    const raw = atob(m[1])
+    const bytes = new Uint8Array(raw.length)
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i)
+    b.uri = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
+  }
+  return JSON.stringify(j)
+}
+export async function loadModel(url: string) {
+  if (!modelCache.has(url)) modelCache.set(url, modelJSON(url))
+  const text = await modelCache.get(url)!
+  return new GLTFLoader().parseAsync(text, url.replace(/[^/]*$/, ''))
+}
+
 export class Hero {
   root = new THREE.Group()
   model!: THREE.Object3D
@@ -281,7 +303,7 @@ export class Hero {
 
   static async load(url: string, lightIndex = 0) {
     const h = new Hero(lightIndex)
-    const gltf = await new GLTFLoader().loadAsync(url)
+    const gltf = await loadModel(url)
     h.build(gltf.scene, gltf.animations)
     return h
   }

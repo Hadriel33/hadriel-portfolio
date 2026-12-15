@@ -285,8 +285,9 @@ export function initWorld(host: HTMLElement): WorldAPI {
       log.position.y = 0.12
       fire.add(log)
     }
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.38, 8), lit('flamme', { emitBoost: 1.3 }))
-    flame.position.y = 0.3
+    // un cœur de braise, petit : le feu lui-même est fait de glyphes qui montent (couche fine)
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 8), lit('flamme', { emitBoost: 1.1 }))
+    flame.position.y = 0.2
     fire.add(flame)
     fire.position.set(fx, fy, fz)
     scene.add(fire)
@@ -578,6 +579,11 @@ export function initWorld(host: HTMLElement): WorldAPI {
       for (const n of near.slice(0, 4)) {
         const p = torches[n.i].p
         if (Math.random() < 0.7) sparks.emit(p.x + (Math.random() - 0.5) * 0.15, p.y, p.z + (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.25, 0.7 + Math.random() * 0.9, (Math.random() - 0.5) * 0.25, 0.5 + Math.random() * 0.8, FIRE[Math.floor(Math.random() * FIRE.length)], fireC[Math.floor(Math.random() * 3)], 0.15 + Math.random() * 0.1)
+        // le feu de camp : des langues de glyphes, serrées à la base, qui montent en s'effilant
+        if ((torches[n.i] as any).camp) for (let k = 0; k < 3; k++) {
+          const a = Math.random() * Math.PI * 2, r = Math.random() * 0.22
+          sparks.emit(p.x + Math.cos(a) * r, p.y - 0.4, p.z + Math.sin(a) * r, -Math.cos(a) * r * 0.6, 0.9 + Math.random() * 0.7, -Math.sin(a) * r * 0.6, 0.35 + Math.random() * 0.35, '^*\'/|'[Math.floor(Math.random() * 5)], fireC[Math.floor(Math.random() * 3)], 0.2 + Math.random() * 0.12)
+        }
       }
       if (Math.random() < 0.35) {
         const z = camS.z - 4 - Math.random() * 26, x = pathX(z) + (Math.random() - 0.5) * 22
