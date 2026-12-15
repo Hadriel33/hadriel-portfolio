@@ -35,7 +35,7 @@
   border: 1px solid var(--fr) !important; transition: background-color .2s, color .2s; white-space: nowrap; }
 .cvs-cmd:hover { background: var(--ink) !important; color: var(--night) !important; }
 
-.cvs-body { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); }
+.cvs-body { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); }
 
 /* ---------- le personnage ---------- */
 .cvs-char { border-right: 1px solid var(--fr); padding: var(--s5) var(--s5) var(--s6); display: grid; align-content: start; gap: var(--s6);
@@ -54,7 +54,8 @@
 .cvs-slot[aria-pressed="true"]::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 6px; height: 1px; margin-left: -3px; background: var(--c); }
 
 .cvs-por { display: grid; justify-items: center; gap: var(--s1); text-align: center; min-width: 0; }
-.cvs-emb { width: 100%; aspect-ratio: 1.44; display: block; }
+.cvs-emb { width: 100%; aspect-ratio: 0.72; display: block; cursor: grab; touch-action: pan-y; }
+.cvs-emb:active { cursor: grabbing; }
 .cvs-name { font: italic 900 var(--t4)/1 var(--title); font-stretch: var(--tw); word-spacing: .12em; letter-spacing: -.01em; color: var(--ink); margin-top: var(--s2); }
 .cvs-cls { font: 400 11px/16px var(--mono); color: var(--dim); max-width: 30ch; }
 

@@ -1,0 +1,139 @@
+// Le portrait de la fiche de personnage (CV) : le voyageur, entièrement équipé, rendu par le même moteur de glyphes
+// que le voyage de l'accueil. Il tourne lentement sur une dalle ; on le fait pivoter au pointeur ou au doigt.
+// Survoler un domaine de la fiche allume la pièce qui lui correspond (la lanterne pour Data, la lame pour Tech...).
+// Même interface que l'ancien emblème : open(), tint(couleur), plus focus(domaine).
+import * as THREE from 'three'
+import { GlyphRenderer } from './engine/renderer'
+import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
+import { makeRock, Sparks } from './engine/props'
+import { Hero, PIECES, type Piece } from './engine/hero'
+
+const PIECE_OF: Record<string, Piece | undefined> = { data: 'lanterne', ux: 'bottes', tech: 'lame', marketing: 'cape', ia: 'serpent' }
+const GLYPHS: Record<Piece, string> = { lanterne: '*~^', bottes: '=-:', lame: '@%/', cape: '(%&', serpent: 'vVA' }
+
+export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 60)
+  let gr: GlyphRenderer | null = null
+  let hero: Hero | null = null
+  let visible = false, opened = reduced ? 1 : 0, openT = -1, raf = 0
+  let tintCol = new THREE.Color('#9fb4ff'), tintK = 0, tintTarget = 0
+  let focusPiece: Piece | null = null
+  let yaw = 0.5, yawV = reduced ? 0 : 0.18, drag = false, dragX = 0
+  const sparks = new Sparks(400)
+
+  // dalle de pierre sous ses pieds
+  const slab = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.02, 0.18, 40, 2), lit('sol', { grain: 0.8, grainScale: 3, patch: 0.4 }))
+  slab.position.y = -0.11
+  scene.add(slab)
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.4
+    const r = makeRock(0.12 + (i % 3) * 0.05, 60 + i)
+    r.position.set(Math.cos(a) * 1.1, 0.0, Math.sin(a) * 1.1)
+    scene.add(r)
+  }
+
+  async function ensure() {
+    if (gr) return
+    gr = new GlyphRenderer(canvas, scene, camera, { cell: 9, ss: 2, bloom: 0.32, bloomThreshold: 0.95 })
+    gr.overlay.add(sparks.points)
+    resize()
+    hero = await Hero.load(new URL('./models/voyageur.json', document.baseURI).href, 0)
+    hero.addTo(scene)
+    for (const p of PIECES) hero.equip(p, 1)
+    hero.walk = 0
+    if (!raf && visible) loop()
+  }
+  function resize() {
+    if (!gr) return
+    const r = canvas.getBoundingClientRect()
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height))
+    gr.p.cell = w < 320 ? 8 : 9
+    gr.setSize(w, h)
+    gr.regrid()
+    sparks.px = h * gr.renderer.getPixelRatio() * 0.9
+  }
+  new ResizeObserver(resize).observe(canvas)
+
+  // la lumière de la fiche : la lune en face, un contre-jour de la couleur du domaine, la lanterne
+  function lights(t: number) {
+    LIGHTS.uMoonDir.value.set(0.45, 0.75, 0.55).normalize()
+    LIGHTS.uMoonCol.value.setRGB(0.42, 0.48, 0.66)
+    LIGHTS.uAmb.value.setRGB(0.03, 0.03, 0.045)
+    LIGHTS.uFog.value.set(30, 60)
+    LIGHTS.uFar.value = 60
+    for (let i = 1; i < MAX_PTS; i++) LIGHTS.uPtC.value[i].w = 0
+    // contre-jour coloré (derrière, en haut)
+    const c = new THREE.Color('#9fb4ff').lerp(tintCol, tintK)
+    setPoint(1, new THREE.Vector3(-1.4, 2.6, -1.6), 5, c, 1.1 + tintK * 0.8)
+    // la pièce mise en avant reçoit sa propre lumière
+    if (focusPiece && hero) {
+      const o = hero.pieces[focusPiece][0]
+      const p = o.getWorldPosition(new THREE.Vector3())
+      if (focusPiece === 'cape') p.copy(hero.cloth.pos[Math.floor(hero.cloth.pos.length / 2)])
+      setPoint(2, p.add(new THREE.Vector3(0.3, 0.3, 0.6)), 1.6, tintCol, 1.6 + Math.sin(t * 4) * 0.2)
+    }
+  }
+
+  const clock = new THREE.Clock()
+  let t = 0, acc = 0
+  function loop() {
+    raf = requestAnimationFrame(loop)
+    if (!gr || !visible) { cancelAnimationFrame(raf); raf = 0; return }
+    const dt = Math.min(clock.getDelta(), 1 / 20)
+    t += dt
+    if (openT >= 0) opened = Math.min(1, (performance.now() - openT) / 1400)
+    const o = opened * opened * (3 - 2 * opened)
+    tintK += (tintTarget - tintK) * Math.min(1, dt * 5)
+    if (!drag) { yaw += yawV * dt; yawV += ((reduced ? 0 : 0.18) - yawV) * Math.min(1, dt * 1.5) }
+    if (hero) {
+      hero.root.rotation.y = yaw
+      hero.root.position.y = -0.6 * (1 - o)
+      hero.update(reduced ? 0 : dt)
+      // éclats de la pièce mise en avant
+      acc += dt
+      if (focusPiece && !reduced) while (acc > 1 / 30) {
+        acc -= 1 / 30
+        const p = focusPiece === 'cape' ? hero.cloth.pos[Math.floor(Math.random() * hero.cloth.pos.length)].clone() : hero.pieces[focusPiece][0].getWorldPosition(new THREE.Vector3())
+        const g = GLYPHS[focusPiece]
+        sparks.emit(p.x + (Math.random() - 0.5) * 0.2, p.y + (Math.random() - 0.5) * 0.2, p.z + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.2, 0.9, g[Math.floor(Math.random() * g.length)], tintCol.clone().multiplyScalar(1.4), 0.09)
+      } else acc = 0
+    }
+    sparks.tick(dt)
+    camera.position.set(0, 1.2, 4.5)
+    camera.lookAt(0, 0.92, 0)
+    camera.updateProjectionMatrix()
+    lights(t)
+    // sur un petit cadre, la lanterne éblouirait : on la baisse (la lumière 0 vient d'être posée par hero.update)
+    LIGHTS.uPtC.value[0].w *= 0.45
+    gr.render()
+  }
+
+  // pivoter au pointeur / au doigt
+  canvas.addEventListener('pointerdown', (e) => { drag = true; dragX = e.clientX; canvas.setPointerCapture(e.pointerId) })
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag) return
+    const dx = e.clientX - dragX
+    dragX = e.clientX
+    yaw += dx * 0.012
+    yawV = dx * 0.6
+  })
+  const end = () => { drag = false }
+  canvas.addEventListener('pointerup', end)
+  canvas.addEventListener('pointercancel', end)
+
+  new IntersectionObserver(([en]) => {
+    visible = en.isIntersecting
+    if (visible) { ensure(); if (gr && !raf) { clock.getDelta(); loop() } }
+  }, { rootMargin: '120px' }).observe(host)
+
+  return {
+    open() { if (reduced) opened = 1; else openT = performance.now() },
+    tint(col: string) {
+      if (col) { tintCol = new THREE.Color(col); tintTarget = 1 } else tintTarget = 0
+    },
+    /** domaine survolé : sa pièce brille (rien pour les domaines sans pièce) */
+    focus(id: string) { focusPiece = (id && PIECE_OF[id]) || null },
+  }
+}

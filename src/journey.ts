@@ -157,10 +157,16 @@ export function initWorld(host: HTMLElement): WorldAPI {
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 260)
   const gr = new GlyphRenderer(canvas, scene, camera, { cell: lite ? 10 : 12, ss: lite ? 1 : 2, bloom: 0.75 })
-  LIGHTS.uFog.value.set(16, 62)
-  LIGHTS.uFar.value = 200
-  LIGHTS.uMoonCol.value.setRGB(0.2, 0.25, 0.4) // la lune dessine les formes ; la lumière vient des flammes
-  LIGHTS.uAmb.value.setRGB(0.018, 0.02, 0.03)
+  // la grille de glyphes fixe la finesse : au-delà de 1,5 pixel physique par pixel CSS, le gain ne se voit pas
+  gr.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
+  // la lumière du voyage ; réappliquée à chaque image (la fiche du CV a sa propre lumière sur les mêmes uniformes)
+  const applyLights = () => {
+    LIGHTS.uFog.value.set(16, 62)
+    LIGHTS.uFar.value = 200
+    LIGHTS.uMoonDir.value.set(-0.4, 0.8, -0.45).normalize()
+    LIGHTS.uMoonCol.value.setRGB(0.2, 0.25, 0.4) // la lune dessine les formes ; la lumière vient des flammes
+    LIGHTS.uAmb.value.setRGB(0.018, 0.02, 0.03)
+  }
 
   // --- sol, sentier, eau ---
   const ground = makeGround(110, 170, lite ? 140 : 220, 0.5)
@@ -376,11 +382,26 @@ export function initWorld(host: HTMLElement): WorldAPI {
   let viewShift = 0
   const tmp = V(), proj = V()
 
+  // hors de l'écran (sections du bas, page projet), le monde ne se dessine plus
+  let onScreen = true
+  new IntersectionObserver(([en]) => { onScreen = en.isIntersecting }).observe(host)
+  // qualité adaptative : si les images prennent trop de temps, on allège (échantillons, densité de pixels)
+  let slow = 0, level = 0
+  const degrade = () => {
+    level++
+    if (level === 1) { gr.p.ss = 1; gr.regrid() }
+    else if (level === 2) { gr.renderer.setPixelRatio(1); resize() }
+    else if (level === 3) { gr.p.bloom = 0.4; grass.mesh.visible = !lite }
+  }
+
   function frame() {
     requestAnimationFrame(frame)
-    if (paused || document.hidden) { clock.getDelta(); return }
-    const dt = Math.min(clock.getDelta(), 1 / 20)
+    if (paused || document.hidden || !onScreen) { clock.getDelta(); return }
+    const raw = clock.getDelta()
+    const dt = Math.min(raw, 1 / 20)
     t += dt
+    if (t > 2 && level < 3) { slow = raw > 1 / 38 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90) { slow = 0; degrade() } }
+    applyLights()
     const open = sss(S.open), leave = sss(S.leave), d = clamp(S.dive)
 
     // --- le voyageur suit le scroll, à son pas (il ne téléporte pas : il marche ou court pour rattraper) ---

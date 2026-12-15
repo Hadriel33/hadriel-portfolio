@@ -226,6 +226,7 @@ export class GlyphRenderer {
   get matTex() { return this.glyphs.matTex }
   setSize(w: number, h: number) {
     this.renderer.setSize(w, h, false)
+    ;(this.glyphs as any).dpr = this.renderer.getPixelRatio() // la densité peut changer (qualité adaptative)
     this.composer.setPixelRatio(this.renderer.getPixelRatio())
     this.composer.setSize(w, h)
     this.camera.aspect = w / h
