@@ -6,7 +6,7 @@ description: Règles de direction artistique du portfolio d'Hadriel Dié (v6, «
 # Le voyage de nuit
 
 ## L'idée en une phrase
-Un MMORPG en ASCII, de nuit : on arrive dans le marais de la bécassine (l'oiseau du logo), l'objet HD se démonte, on marche sur le sentier entre les torches, on passe la porte de pierre et on entre dans la salle où les projets sont exposés ; au clic, on entre dans une carte jusqu'à la page du projet, à sa couleur.
+Un MMORPG en ASCII, de nuit : un voyageur traverse le marais, chaque compétence devient une pièce de son équipement, il passe la porte de pierre et entre dans la salle où les projets sont exposés ; au clic, on entre dans une carte jusqu'à la page du projet. Sa fiche de personnage est le CV.
 
 Référence principale : le jeu ASCII d'Ansenjeo (décor peint puis converti en caractères, personnages en glyphes éclairés, interface en panneaux sombres à filets gris). Secondaire : les ouvertures ASCII d'Omalauncher (caractères brouillés qui se fixent). On reprend la méthode, jamais l'image.
 
@@ -52,12 +52,12 @@ Chaque projet a sa DA (`bg`, `ink`, `accent` dans `content.ts`) pour sa carte, s
 ## Espacements
 Échelle unique, en px : 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192. Marge de page `max(5vw, 20px)`, lecture 1 280 px au plus, une bordure fait 1 px.
 
-## Le monde (src/world.ts, src/decor.ts)
-- Le scroll de la scène (`#stage`, 1 300 vh) : accueil, puis le voyage (un tiers de la scène), puis la salle des projets. La caméra marche à hauteur d'homme, pas de vol, pas de roulis marqué.
-- Accueil : l'objet HD (sept couches, la face porte le logo) au-dessus du marais. Le marais apparaît en caractères brouillés qui se fixent.
-- Marais : roseaux en colonnes de glyphes dont le caractère suit la pente (`| / \`), vent en vagues, curseur qui couche les roseaux, eau en `~ - _`, lac côté lune, lucioles lime. Le sentier reste dégagé.
-- Décor : ciel presque noir, lune et halo, étoiles, trois lointains (montagnes, collines, forêt), saules (brins qui pendent), pins, rochers, torches qui éclairent les roseaux, brume qui dérive, ruines, porte de pierre, salle à colonnade.
-- Aucune allocation par image ; rendu suspendu quand une page projet couvre l'écran.
+## Le monde et le voyageur (src/journey.ts, src/engine/)
+- Un seul moteur de rendu pour tout le site (`src/engine/`) : la scène est rendue en vrais volumes, puis chaque case de la grille reçoit le glyphe de sa **matière** selon la lumière (rampe par matière dans `materials.ts` : sol, pierre, bois, eau, tissu, cuir, acier, braise, cape, écailles...). Contours orientés, tramage, éclat propre à chaque matière : le décor reste en retrait, le personnage ressort. Herbe, rameaux, braises et lucioles en couche fine par-dessus. Réglages à l'œil dans `studio.html` (hors publication), jamais à la valeur par défaut.
+- L'histoire : un voyageur part d'un feu de camp au bord du marais (accueil, portrait de trois quarts à droite du titre), puis la caméra passe derrière son épaule et il suit le sentier au rythme du scroll. Cinq stèles, dans l'ordre du titre : Data = la lanterne (vraie lumière), UX/UI = les bottes, Tech = la lame, Marketing = la cape à l'emblème, IA = le serpent (son compagnon). Une ligne sourcée par stèle, rien d'autre. Pas de dialogue, pas de points de vie, pas de quête.
+- Les couleurs des domaines (fiche du CV, `player.ts`) suivent les pièces : ambre, cuir, lime, magenta, vert.
+- Le corps du voyageur : mannequin animé CC0 de Quaternius (voir `docs/SOURCES.md`), habillé d'enveloppes moulées sur le corps.
+- Perf : le monde ne se dessine pas hors de l'écran, densité de pixels plafonnée à 1,5, qualité qui baisse d'elle-même si les images ralentissent. Aucune allocation lourde par image.
 
 ## Les transitions
 - Entre deux parties de la page, la précédente se défait en caractères dans la suivante, au rythme du scroll (`src/curtain.ts`). Rien ne joue tout seul.
@@ -66,7 +66,7 @@ Chaque projet a sa DA (`bg`, `ink`, `accent` dans `content.ts`) pour sa carte, s
 
 ## La salle des projets
 - Neuf projets : Padel Snipe (projet phare, au centre en arrivant), Padel Snipe Smash, Écho, Post-it campus, Village Vivant, Nexta, Orchestre à l'École, Rhinov, Audit MaCoque. Pas de numéro.
-- Cartes en panneaux de MMO (voir « Le panneau »), affiche en glyphes à la manière d'un décor converti en caractères. Titre de la salle : « Projets », rien d'autre.
+- Cartes sobres : une scène animée en glyphes (la plus grande partie de la carte), le titre, une seule ligne (un fait sourcé). Rien d'autre sur la face : pas de surtitre, pas de chiffres en liste, pas de tags, pas de bouton. Titre de la salle : « Projets », rien d'autre.
 
 ## Page projet
 `#projet/<id>`. En-tête, ce qu'il a fait, chiffres clés sourcés, dashboard (un onglet par thème, graphiques SVG faits main, source sous chaque panneau), galerie, projet suivant. Pas de requête SQL, pas de touche affichée.

@@ -131,3 +131,8 @@ Les schémas en glyphes sont des illustrations du fonctionnement : la jauge de d
 ## Boîte à outils (`TOOLS` dans `src/content.ts`)
 
 Chaque outil et son usage reprennent une mention déjà présente dans `src/content.ts` ou `src/dossiers.ts` (piles des projets, `AI_SYSTEMS`, `AI_STACK`, CV). Aucun chiffre n'y figure.
+
+## Le voyageur (v6)
+
+- Corps et animations : « Universal Animation Library » (version gratuite) de Quaternius, licence CC0 1.0, copie au format glTF publiée sur GitHub (J-Ponzo/gltf-universal-animation-library). Quatre animations gardées : repos, marche, repos avec une torche, ramasser. Converti en glTF JSON (`public/models/voyageur.json`). Les vêtements, la capuche, la lanterne, la lame, la cape et le serpent sont faits pour ce site.
+- Les lignes des cinq stèles reprennent des chiffres déjà sourcés : 64 388 conversations du Compagnon IA (`dossiers.ts`, Rhinov) ; 127 tickets de recette, 115 validés (`dossiers.ts`, Rhinov) ; 2 992 commits et environ 10 100 cas de test (`dossiers.ts`, Padel Snipe) ; 2 109 anciennes adresses testées (`dossiers.ts`, Rhinov) ; Écho 93 % (28 sur 30) (`dossiers.ts`, Écho).

@@ -310,6 +310,13 @@ export function initWorld(host: HTMLElement): WorldAPI {
     return { s, stele: st, top, el, item, done: false }
   })
 
+  // les étapes, pour les lecteurs d'écran (le monde lui-même est décoratif)
+  const sr = document.createElement('ol')
+  sr.className = 'sr-only'
+  sr.setAttribute('aria-label', 'Les étapes du voyage')
+  sr.innerHTML = STATIONS.map((s) => `<li>${s.skill}, ${s.name} : ${s.line}</li>`).join('')
+  host.parentElement?.appendChild(sr)
+
   // --- la porte de pierre et la salle ---
   {
     const gx = pathX(GATE_Z)
@@ -324,15 +331,36 @@ export function initWorld(host: HTMLElement): WorldAPI {
     const emb = new THREE.Mesh(new THREE.CircleGeometry(0.45, 32), lit('or'))
     emb.position.set(gx, 6.6, GATE_Z + 0.66)
     scene.add(emb)
-    // salle : dalles et colonnes
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40, 40, 40).rotateX(-Math.PI / 2), lit('pierre', { grain: 0.5, grainScale: 1, patch: 0.5 }))
+    // salle : dalles, colonnes à base et chapiteau, braseros entre les colonnes, mur du fond percé d'une arche
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 40, 52, 80).rotateX(-Math.PI / 2), lit('pierre', { grain: 0.6, grainScale: 1.2, patch: 0.6 }))
     floor.position.set(gx, 0.02, HALL_Z)
     scene.add(floor)
-    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) {
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 8, 12, 8), lit('pierre', { grain: 0.8, grainScale: 4 }))
-      c.position.set(gx + s * (7 + (i % 2) * 0.3), 4, HALL_Z + 10 - i * 5)
-      scene.add(c)
+    const colMat = lit('pierre', { grain: 0.8, grainScale: 4, patch: 0.3 })
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) {
+      const z = HALL_Z + 9 - i * 6, x = gx + s * 7.2
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.58, 7, 16, 6), colMat)
+      shaft.position.set(x, 3.7, z)
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.4, 1.5), colMat)
+      base.position.set(x, 0.2, z)
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 1.5), colMat)
+      cap.position.set(x, 7.4, z)
+      scene.add(shaft, base, cap)
+      if (i < 4) {
+        // brasero : un pied de pierre, une coupe, une flamme ; il compte parmi les torches (lumière la plus proche)
+        const bz = z - 3, bx = gx + s * 5.6
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 1.1, 10), colMat)
+        ped.position.set(bx, 0.55, bz)
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.22, 0.28, 14), lit('acier'))
+        bowl.position.set(bx, 1.2, bz)
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 10), lit('flamme', { emitBoost: 1.4 }))
+        fl.position.set(bx, 1.6, bz)
+        scene.add(ped, bowl, fl)
+        torches.push({ flame: fl, p: V(bx, 1.85, bz) })
+      }
     }
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(26, 12, 1.2, 26, 12, 1), lit('pierre', { grain: 0.9, grainScale: 2, patch: 0.5 }))
+    wall.position.set(gx, 6, HALL_Z - 20)
+    scene.add(wall)
   }
   // --- ciel : la lune ---
   const moon = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 16), lit('lune'))
@@ -346,6 +374,12 @@ export function initWorld(host: HTMLElement): WorldAPI {
     h.addTo(scene)
     h.root.position.set(pathX(START_Z), H(pathX(START_Z), START_Z), START_Z)
     h.root.rotation.y = Math.PI // il regarde le sentier (vers -z)
+    // il apparaît dans une gerbe de glyphes (le modèle arrive après le décor)
+    if (!reduced) for (let i = 0; i < 90; i++) {
+      const a = Math.random() * Math.PI * 2, r = 0.3 + Math.random() * 0.6, y = Math.random() * 1.9
+      const p = h.root.position
+      sparks.emit(p.x + Math.cos(a) * r, p.y + y, p.z + Math.sin(a) * r, -Math.cos(a) * 0.5, 0.2 + Math.random() * 0.4, -Math.sin(a) * 0.5, 0.6 + Math.random() * 0.5, '.:*+%'[Math.floor(Math.random() * 5)], new THREE.Color(0.9, 0.95, 1.2), 0.14)
+    }
   })
 
   // --- particules : braises, lucioles, éclats des pièces ---
