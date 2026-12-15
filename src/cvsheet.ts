@@ -51,7 +51,7 @@ function frise(list: Entry[], id: string) {
   const years: number[] = []
   for (let y = y0; y <= y1; y++) years.push(y)
   return `<div class="g" aria-hidden="true" data-g="${id}">
-    <div class="g-row g-axis"><span class="g-lbl"></span><span class="g-years">${years.map((y, i) => `<span style="left:${pc(y)}" class="${i % 2 ? 'odd' : ''}${i === years.length - 1 ? ' end' : ''}">${y}</span>`).join('')}</span></div>
+    <div class="g-row g-axis"><span class="g-lbl"></span><span class="g-years">${years.map((y, i) => `<span style="left:${pc(y)}" class="${i % 2 ? 'odd' : ''}${i === years.length - 1 ? ' end' : ''}${i === years.length - 2 ? ' pre' : ''}">${y}</span>`).join('')}</span></div>
     ${list.map((w, i) => `<div class="g-row" data-i="${i}"><span class="g-lbl">${esc(place(w))}</span><span class="g-track">${years.map((y) => `<b style="left:${pc(y)}"></b>`).join('')}<i class="${sp[i].point ? 'pt' : ''}${w.now ? ' now' : ''}" style="left:${pc(sp[i].a)};width:${sp[i].point ? '0' : pc(y0 + (sp[i].b - sp[i].a))}"></i></span></div>`).join('')}
   </div>`
 }

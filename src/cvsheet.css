@@ -100,6 +100,8 @@
 .g-years { position: relative; height: 16px; }
 .g-years span { position: absolute; top: 0; font: 400 11px/16px var(--mono); color: var(--dim); padding-left: 3px; border-left: 1px solid var(--fr2); }
 .g-years span.end { transform: translateX(-100%); padding: 0 3px 0 0; border-left: 0; border-right: 1px solid var(--fr2); }
+/* l'avant-dernière année et la dernière (alignée à droite) se touchaient : « 20272028 » ; on garde la dernière */
+.g-years span.pre { display: none; }
 .g-lbl { font: 400 11px/16px var(--mono); color: #a9a5b5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .2s; }
 .g-track { position: relative; height: 16px; }
 .g-track b { position: absolute; top: 7px; width: 1px; height: 3px; background: var(--fr2); }

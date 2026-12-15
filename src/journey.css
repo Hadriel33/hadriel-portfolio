@@ -10,7 +10,7 @@
   transition: opacity .25s linear;
 }
 .st-label.left { padding: 10px 14px 12px 18px; border-left: 0; border-right: 1px solid rgba(242, 239, 232, .32); text-align: right; background: linear-gradient(270deg, rgba(5, 4, 9, .88), rgba(5, 4, 9, .7) 70%, rgba(5, 4, 9, 0)); }
-.st-label.mid { text-align: center; border-left: 0; padding: 12px 16px; background: rgba(5, 4, 9, .8); justify-items: center; }
+.st-label.mid { text-align: center; border-left: 0; padding: 14px 22px; background: rgba(5, 4, 9, .86); box-shadow: 0 0 0 1px rgba(242, 239, 232, .14); justify-items: center; width: min(420px, 82vw); }
 .st-skill { font: 900 italic 38px/.9 var(--title); font-stretch: var(--tw); color: var(--ink); }
 .st-piece { font: 400 11px/1.2 var(--mono); color: #a9a6b5; text-transform: lowercase; }
 .st-line { font: 400 15px/1.45 var(--text); color: rgba(242, 239, 232, .86); text-wrap: pretty; }

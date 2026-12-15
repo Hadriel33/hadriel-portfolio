@@ -73,17 +73,22 @@ function heroZAt(d: number) {
 
 // ---------- décor ----------
 function stele(seed: number) {
-  const g = new THREE.BoxGeometry(0.75, 1.9, 0.32, 6, 12, 3)
+  // un menhir : plus haut que large, irrégulier, le sommet en pointe de biais (pas une pierre tombale arrondie)
+  const g = new THREE.BoxGeometry(0.8, 2.6, 0.45, 6, 16, 3)
   const p = g.attributes.position as THREE.BufferAttribute
+  const tilt = (seed % 2 ? 1 : -1) * 0.35
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
-    const k = 1 - (y + 0.95) * 0.12 // s'affine vers le haut
-    const r = 1 + fbm(x * 3 + seed, y * 3, z * 3, 3) * 0.08
-    p.setXYZ(i, x * k * r, y + (y > 0.9 ? Math.abs(x) * -0.25 : 0), z * k * r)
+    const t = (y + 1.3) / 2.6
+    const k = 1 - t * 0.38 // s'affine vers le haut
+    const r = 1 + fbm(x * 2.5 + seed, y * 2, z * 2.5, 3) * 0.14
+    // le sommet monte en biais : une pointe d'un côté
+    const top = y > 1.1 ? (x * tilt + 0.15) * (y - 1.1) * 4 : 0
+    p.setXYZ(i, x * k * r, y + top, z * k * r)
   }
-  g.translate(0, 0.95, 0)
+  g.translate(0, 1.3, 0)
   g.computeVertexNormals()
-  return new THREE.Mesh(g, lit('pierre', { grain: 0.8, grainScale: 6 }))
+  return new THREE.Mesh(g, lit('pierre', { grain: 0.9, grainScale: 5 }))
 }
 /** Le symbole de la pièce, gravé sur la face de la stèle et éclairé de sa couleur : on lit la stèle de loin. */
 function rune(piece: Piece, col: THREE.Color) {
@@ -109,7 +114,7 @@ function rune(piece: Piece, col: THREE.Color) {
       g = ext(sh)
     } else if (piece === 'lame') {
       sh.moveTo(-0.025, -0.06); sh.lineTo(0.025, -0.06); sh.lineTo(0.025, 0.2); sh.lineTo(0, 0.26); sh.lineTo(-0.025, 0.2); sh.closePath()
-      const guard = new THREE.Shape(); guard.moveTo(-0.11, -0.1); guard.lineTo(0.11, -0.1); guard.lineTo(0.11, -0.06); guard.lineTo(-0.11, -0.06); guard.closePath()
+      const guard = new THREE.Shape(); guard.moveTo(-0.065, -0.1); guard.lineTo(0.065, -0.1); guard.lineTo(0.065, -0.065); guard.lineTo(-0.065, -0.065); guard.closePath()
       const grip = new THREE.Shape(); grip.moveTo(-0.018, -0.24); grip.lineTo(0.018, -0.24); grip.lineTo(0.018, -0.1); grip.lineTo(-0.018, -0.1); grip.closePath()
       g = mergeTwo(mergeTwo(ext(sh), ext(guard)), ext(grip))
     } else {
@@ -410,12 +415,13 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // le symbole gravé, sur la face tournée vers le sentier
     const rc = PIECE_COL[s.piece].clone().multiplyScalar(1 / Math.max(PIECE_COL[s.piece].r, PIECE_COL[s.piece].g, PIECE_COL[s.piece].b))
     const rn = rune(s.piece, rc)
-    rn.position.set(0, 1.12, 0.15)
+    rn.position.set(0, 1.35, 0.2)
+    if (s.piece === 'lame') rn.rotation.z = -0.6 // la lame en biais : droite, elle se lisait comme une croix
     st.add(rn)
     const el = labelEl(s)
     host.appendChild(el)
     // la pièce attend au-dessus de la stèle, elle tourne lentement dans sa propre lumière
-    const top = V(x, H(x, s.z) + 2.45, s.z)
+    const top = V(x, H(x, s.z) + 3.05, s.z)
     const item = replica(s.piece)
     item.position.copy(top)
     scene.add(item)
@@ -757,9 +763,11 @@ function initWorld3D(host: HTMLElement): WorldAPI {
         proj.copy(hp).add(tmp.set(0, 1.2, 0)).project(camera)
         const heroLeft = proj.x < 0
         const nwL = w < 760
-        const sx = nwL ? w / 2 : heroLeft ? w - Math.max(48, w * 0.06) : Math.max(48, w * 0.06)
-        const sy = nwL ? h * 0.2 : h * 0.3
-        const side = nwL ? 0 : heroLeft ? -1 : 1
+        // en haut, au centre, comme un sous-titre de jeu : ni sur la stèle ni sur le voyageur, quel que soit le plan
+        void heroLeft
+        const sx = w / 2
+        const sy = nwL ? h * 0.2 : Math.max(150, h * 0.19)
+        const side = 0
         o.el.style.transform = `translate(${sx.toFixed(0)}px, ${sy.toFixed(0)}px) translate(${side > 0 ? '0' : side < 0 ? '-100%' : '-50%'}, -50%)`
         o.el.classList.toggle('mid', side === 0)
         o.el.classList.toggle('left', side < 0)

@@ -40,11 +40,11 @@ const NX = 'Livrables de Nexta : inventaire des sources, liste des Skills et feu
 const OAE_J = 'Prototype de la jauge de dons, grille des paliers'
 const OAE_L = 'Page de la campagne de dons d’Orchestre à l’École'
 const SMASH_DOC = 'Journal de développement du jeu, « Où on en est », du 26 sept. au 19 oct. 2026'
-const RH_RECETTE = 'Récap de recette de la refonte, suivi tenu par Hadriel, 4 juin 2026'
-const RH_KPI = 'Grille « KPIs rebranding » écrite par Hadriel, 4 juin 2026'
-const RH_BLOG = 'E-mail d’Hadriel à l’équipe, « Nouveau blog : 2 décisions à prendre », 25 nov. 2026'
-const RH_NOEL = 'Plan de marquage V2 du diagnostic déco de Noël, deck d’Hadriel (nov. 2026), validé par le partenaire le 23 nov. 2026'
-const RH_COACH = 'Coach Cadeaux, retours de recette du partenaire triés par Hadriel, 3 nov. 2026'
+const RH_RECETTE = 'Mon suivi de recette de la refonte, 4 juin 2026'
+const RH_KPI = 'Ma grille « KPIs rebranding », 4 juin 2026'
+const RH_BLOG = 'Mon e-mail à l’équipe, « Nouveau blog : 2 décisions à prendre », 25 nov. 2026'
+const RH_NOEL = 'Mon plan de marquage V2 du diagnostic déco de Noël (nov. 2026), validé par le partenaire le 23 nov. 2026'
+const RH_COACH = 'Coach Cadeaux, retours de recette du partenaire que j’ai triés, 3 nov. 2026'
 const RH_EVOL = 'Deck « Évolutions IA 05/26, cahier des charges », 17 juin 2026'
 
 const brave = [
