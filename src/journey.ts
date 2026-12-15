@@ -148,6 +148,7 @@ function labelEl(s: Station) {
   el.className = 'st-label'
   el.setAttribute('aria-hidden', 'true')
   el.innerHTML = `<span class="st-skill">${s.skill}</span><span class="st-piece">${s.name}</span><span class="st-line">${s.line}</span>`
+  el.style.opacity = '0'
   return el
 }
 
@@ -312,7 +313,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
     const item = replica(s.piece)
     item.position.copy(top)
     scene.add(item)
-    return { s, stele: st, top, el, item, done: false }
+    return { s, stele: st, top, el, item, done: false, dwell: 0, level: 0, hk: 0 }
   })
 
   // les étapes, pour les lecteurs d'écran (le monde lui-même est décoratif)
@@ -485,21 +486,32 @@ export function initWorld(host: HTMLElement): WorldAPI {
       heroYaw += dy * Math.min(1, dt * 5)
       hero.root.rotation.y = heroYaw
       hero.speed = 1.3
-      // pièces : chaque stèle passée équipe sa pièce ; on remonte, elle repart
+      // l'arrêt à la stèle : il arrive, se tourne vers elle, ramasse la pièce qui vole jusqu'à lui.
+      // Une stèle dépassée laisse sa pièce équipée ; on remonte avant elle, la pièce repart.
       for (const o of stationObjs) {
-        const k = clamp((o.s.z + 1.6 - heroZ) / 0.8)
-        if (k > 0.5 && !o.done) {
+        const hold = o.s.z + 1.4
+        const atStop = Math.abs(heroZ - hold) < 0.35 && speed < 0.4
+        o.dwell = atStop ? o.dwell + dt : 0
+        const passed = heroZ < hold - 0.6
+        const before = heroZ > hold + 1.2
+        if (!o.done && (o.dwell > 0.45 || passed)) {
           o.done = true
+          if (!reduced && !passed) hero.gesture('PickUp_Table', 0.35)
           if (!reduced) for (let i = 0; i < 45; i++) {
             const a = Math.random() * Math.PI * 2, r = Math.random() * 0.5
             const g = PIECE_GLYPH[o.s.piece]
             const dst = hero.root.position.clone().add(V(0, 1.2, 0))
             const src = o.top.clone().add(V(Math.cos(a) * r, (Math.random() - 0.5) * 0.4, Math.sin(a) * r))
-            const v = dst.sub(src).multiplyScalar(1 / (0.5 + Math.random() * 0.4))
-            sparks.emit(src.x, src.y, src.z, v.x, v.y, v.z, 0.55 + Math.random() * 0.3, g[Math.floor(Math.random() * g.length)], PIECE_COL[o.s.piece], 0.2 + Math.random() * 0.12)
+            const v = dst.sub(src).multiplyScalar(1 / (0.6 + Math.random() * 0.4))
+            sparks.emit(src.x, src.y, src.z, v.x, v.y, v.z, 0.65 + Math.random() * 0.3, g[Math.floor(Math.random() * g.length)], PIECE_COL[o.s.piece], 0.2 + Math.random() * 0.12)
           }
-        } else if (k < 0.5 && o.done) o.done = false
-        hero.equip(o.s.piece, k)
+        } else if (o.done && before) o.done = false
+        // le moment de l'arrêt (0..1) : il cadre la caméra et fait apparaître l'étiquette
+        const nearStop = Math.abs(heroZ - hold) < 1.0 && speed < 0.9 ? 1 : 0
+        o.hk += (nearStop - o.hk) * Math.min(1, dt * (nearStop ? 2.2 : 3.5))
+        // la pièce se forme sur lui pendant que les éclats arrivent
+        o.level += ((o.done ? 1 : 0) - o.level) * Math.min(1, dt * (reduced ? 20 : 2.6))
+        hero.equip(o.s.piece, o.level)
       }
       hero.update(dt)
       grass.mat.uniforms.uPush.value.copy(hero.root.position)
@@ -520,6 +532,16 @@ export function initWorld(host: HTMLElement): WorldAPI {
     look.set(hp.x - 0.3 * k, hp.y + mix(nw ? 1.75 : 1.0, 1.25, k), hp.z - 5 * k)
     // à l'accueil, le voyageur passe dans le tiers droit (le titre occupe la gauche)
     viewShift = mix(nw ? 0 : -0.2, 0, sss(leave))
+    // l'arrêt : la caméra se rapproche et cadre le voyageur avec la stèle (de l'autre côté du sentier)
+    const stop = stationObjs.reduce((b, o) => (o.hk > b.hk ? o : b), stationObjs[0])
+    if (stop.hk > 0.001 && hero) {
+      const sp = stop.stele.position, sd = stop.s.side
+      const mid = V((hp.x + sp.x) / 2, hp.y + 1.35, (hp.z + sp.z) / 2)
+      const stopCam = V(hp.x - sd * 1.7, hp.y + 1.95, hp.z + 3.7)
+      const kk = sss(stop.hk) * (1 - sss((d - 0.86) / 0.04))
+      cam.lerp(stopCam, kk)
+      look.lerp(mid, kk)
+    }
     // la porte : la caméra lève les yeux vers le linteau et le logo, puis passe sous l'arche et entre dans la salle
     const gx = pathX(GATE_Z)
     const gate = sss((d - 0.88) / 0.05)
@@ -560,7 +582,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
       o.item.position.y = o.top.y + Math.sin(t * 1.4 + o.s.z) * 0.08
     }
     // une lumière froide accompagne le voyageur (au-dessus, côté caméra) : il reste lisible dans la nuit
-    setPoint(6, V(hp.x + 0.6, hp.y + 2.3, hp.z + 1.3), 6, '#a9bcff', 1.5)
+    setPoint(6, V(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 6, '#a9bcff', 1.5) // à mi-hauteur : le buste et les jambes
     // la prochaine pièce flotte au-dessus de sa stèle, dans sa lumière
     const next = stationObjs.find((o) => !o.done)
     if (next && gate < 0.01) {
@@ -602,8 +624,8 @@ export function initWorld(host: HTMLElement): WorldAPI {
 
     // --- étiquettes : visibles quand le voyageur est à la stèle ---
     for (const o of stationObjs) {
-      const near = 1 - clamp((Math.abs(heroZ - (o.s.z + 1.4)) - 1.2) / 2.5)
-      const vis = near * (1 - gate)
+      const vis = sss(o.hk) * (1 - gate)
+      o.el.classList.toggle('on', vis > 0.6)
       o.el.style.opacity = vis.toFixed(3)
       o.el.style.visibility = vis < 0.01 ? 'hidden' : ''
       if (vis > 0.01) {
@@ -621,7 +643,7 @@ export function initWorld(host: HTMLElement): WorldAPI {
   }
   frame()
 
-  if (import.meta.env.DEV) (window as any).__journey = { scene, LIGHTS, camera }
+  if (import.meta.env.DEV) (window as any).__journey = { scene, LIGHTS, camera, stationObjs, hz: () => heroZ }
   return {
     set: (s) => Object.assign(S, s),
     layout: () => {},
@@ -641,4 +663,4 @@ export function initWorld(host: HTMLElement): WorldAPI {
   }
 }
 // pour les tests et l'atelier
-export const JOURNEY = { STATIONS, heroZAt, MAX_PTS }
+export const JOURNEY = { STATIONS, heroZAt, MAX_PTS, WALK, HOLD }

@@ -17,3 +17,11 @@
   .st-skill { font-size: 30px; }
   .st-line { font-size: 14px; }
 }
+
+/* l'arrêt : les trois lignes arrivent l'une après l'autre, quand le voyageur ramasse la pièce */
+.st-label > span { opacity: 0; transform: translateY(8px); transition: opacity .5s var(--ease, ease), transform .5s var(--ease, ease); }
+.st-label.on > span { opacity: 1; transform: none; }
+.st-label.on > .st-piece { transition-delay: .12s; }
+.st-label.on > .st-line { transition-delay: .26s; }
+@media (min-width: 761px) { .st-skill { font-size: 46px; } }
+@media (prefers-reduced-motion: reduce) { .st-label > span { transition: none; transform: none; } }

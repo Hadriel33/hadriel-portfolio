@@ -33,9 +33,13 @@ function shell(src: THREE.SkinnedMesh, zoneIdx: Uint8Array, zones: Zone[], off: 
   const index = g.index!
   const keep: number[] = []
   const want = new Set(zones.map((z) => ZONES.indexOf(z)))
+  // chaque triangle va à la zone de la majorité de ses sommets : aucun triangle n'est perdu entre deux zones
+  // (exiger les trois sommets dans la zone laissait des trous aux coutures, au genou et à la taille)
   for (let i = 0; i < index.count; i += 3) {
     const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2)
-    if (want.has(zoneIdx[a]) && want.has(zoneIdx[b]) && want.has(zoneIdx[c])) keep.push(a, b, c)
+    const za = zoneIdx[a], zb = zoneIdx[b], zc = zoneIdx[c]
+    const zone = za === zb || za === zc ? za : zb === zc ? zb : za
+    if (want.has(zone)) keep.push(a, b, c)
   }
   const n = pos.count
   const p2 = new Float32Array(n * 3)
@@ -424,11 +428,15 @@ export class Hero {
   update(dt: number, wind = V(0.12, 0.05, -0.5)) {
     this.t += dt
     const w = this.walk, lan = this.level.lanterne > 0.5 ? 1 : 0
-    this.actions.idle.setEffectiveWeight(1 - w)
-    this.actions.walk.setEffectiveWeight(w)
-    this.actions.armIdle.setEffectiveWeight((1 - lan) * (1 - w))
-    this.actions.armWalk.setEffectiveWeight((1 - lan) * w)
-    this.actions.armTorch.setEffectiveWeight(lan)
+    // un geste en cours (ramasser une pièce) prend le pas sur la base, sans s'y mélanger à moitié
+    let gw = 0
+    for (const n of ['PickUp_Table', 'Interact']) { const a = this.actions[n]; if (a?.isRunning()) gw = Math.max(gw, a.getEffectiveWeight()) }
+    const base = 1 - Math.min(1, gw)
+    this.actions.idle.setEffectiveWeight((1 - w) * base)
+    this.actions.walk.setEffectiveWeight(w * base)
+    this.actions.armIdle.setEffectiveWeight((1 - lan) * (1 - w) * base)
+    this.actions.armWalk.setEffectiveWeight((1 - lan) * w * base)
+    this.actions.armTorch.setEffectiveWeight(lan * base)
     this.mixer.update(dt)
     this.root.updateMatrixWorld(true)
 

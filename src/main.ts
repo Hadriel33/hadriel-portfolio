@@ -11,7 +11,7 @@ import '@fontsource/departure-mono/400.css'
 import { initIA } from './ia'
 import { initCurtains } from './curtain'
 import { DOSSIERS } from './dossiers'
-import { initWorld } from './journey'
+import { initWorld, JOURNEY } from './journey'
 import { initMascot, type Dock } from './mascot'
 import { initCursor } from './cursor'
 import { initToolbox } from './toolbox'
@@ -29,17 +29,20 @@ const sss = (t: number) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ---------- découpage du scroll de la scène ----------
-// le voyage (dive) prend un tiers de la scène : on marche du marais jusqu'à la porte avant de voir les cartes
-const T = { open: [0.012, 0.075], leave: [0.075, 0.13], dive: [0.095, 0.44], matrix: [0.45, 0.985] } as const
+// le voyage (dive) prend l'essentiel de la scène : on marche du marais jusqu'à la porte ; la salle des projets
+// n'occupe ensuite qu'un temps de scroll (on ne fait pas défiler les neuf cartes au scroll, on les parcourt au clic,
+// au glissé ou avec les flèches)
+const T = { open: [0.018, 0.1], leave: [0.1, 0.17], dive: [0.135, 0.84], matrix: [0.86, 1] } as const
 const seg = (p: number, k: keyof typeof T) => clamp((p - T[k][0]) / (T[k][1] - T[k][0]))
 const N = ORDER.length
-/** carte au centre (continu). Chaque carte a un temps de repos : 20 % du trajet de part et d'autre, rien ne bouge. */
-function matrixU(p: number) {
-  const v = seg(p, 'matrix') * (N - 1)
-  const i = Math.min(N - 2, Math.floor(v))
-  return i + sss((v - i - 0.2) / 0.6)
+/** carte au centre (continu) : elle glisse vers la carte choisie (clic, glissé, flèches), le scroll n'y touche plus */
+let uTarget = 0, uCur = 0
+function matrixU() {
+  uCur += (uTarget - uCur) * (reduced ? 1 : 0.14)
+  if (Math.abs(uTarget - uCur) < 0.0005) uCur = uTarget
+  return uCur
 }
-const pOfCard = (i: number) => T.matrix[0] + (i / (N - 1)) * (T.matrix[1] - T.matrix[0])
+const pOfCard = (_i?: number) => T.matrix[0] + 0.04 // la salle : un seul point du scroll, quelle que soit la carte
 
 // ---------- boot : on compte en binaire jusqu'à 100 ----------
 {
@@ -116,7 +119,7 @@ function frame() {
   const p = stageP()
   const H = innerHeight, W = innerWidth
   const open = seg(p, 'open'), leave = seg(p, 'leave'), dive = seg(p, 'dive')
-  const u = matrixU(p)
+  const u = matrixU()
   curU = u
   const nearest = Math.round(u)
   const P = proj(ORDER[nearest])
@@ -252,10 +255,44 @@ let act = ''
 const setAct = (a: string) => { if (a && a !== act) { act = a; dispatchEvent(new CustomEvent('act', { detail: a })) } }
 
 function goCard(i: number) {
-  i = clamp(i, 0, N - 1)
-  const y = stage.offsetTop + pOfCard(i) * (stage.offsetHeight - innerHeight)
-  if (lenis) lenis.scrollTo(y, { duration: 1.1 })
-  else scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' })
+  uTarget = clamp(Math.round(i), 0, N - 1)
+  // hors de la salle (lien du menu, retour d'une page projet), on y descend d'abord
+  const y = stage.offsetTop + pOfCard() * (stage.offsetHeight - innerHeight)
+  if (!matrixOn && Math.abs(scrollY - y) > innerHeight * 0.5) {
+    if (lenis) lenis.scrollTo(y, { duration: 1.1 })
+    else scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' })
+  }
+}
+
+// parcourir les cartes : glisser (souris, doigt), molette horizontale, deux flèches
+{
+  let down = false, x0 = 0, u0 = 0, moved = false
+  mxStage.addEventListener('pointerdown', (e) => { if (!matrixOn) return; down = true; moved = false; x0 = e.clientX; u0 = uTarget })
+  addEventListener('pointermove', (e) => {
+    if (!down) return
+    const dx = e.clientX - x0
+    if (Math.abs(dx) > 6) moved = true
+    if (moved) { uTarget = clamp(u0 - dx / spacing, -0.3, N - 0.7); uCur = uTarget }
+  })
+  addEventListener('pointerup', () => { if (!down) return; down = false; if (moved) uTarget = clamp(Math.round(uTarget), 0, N - 1) })
+  // un glissé ne doit pas ouvrir la carte sous le doigt
+  mxStage.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false } }, true)
+  let wheelAcc = 0, wheelT = 0
+  mxStage.addEventListener('wheel', (e) => {
+    if (!matrixOn || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
+    e.preventDefault()
+    wheelAcc += e.deltaX
+    const now = performance.now()
+    if (Math.abs(wheelAcc) > 60 && now - wheelT > 280) { goCard(uTarget + Math.sign(wheelAcc)); wheelAcc = 0; wheelT = now }
+  }, { passive: false })
+  const nav = document.createElement('div')
+  nav.className = 'mx-nav'
+  nav.innerHTML = '<button type="button" class="mx-prev" aria-label="Projet précédent"><span aria-hidden="true">←</span></button><button type="button" class="mx-next" aria-label="Projet suivant"><span aria-hidden="true">→</span></button>'
+  aMatrix.appendChild(nav)
+  nav.querySelector('.mx-prev')!.addEventListener('click', () => goCard(uTarget - 1))
+  nav.querySelector('.mx-next')!.addEventListener('click', () => goCard(uTarget + 1))
+  const sync = () => { nav.querySelector<HTMLButtonElement>('.mx-prev')!.disabled = uTarget <= 0; nav.querySelector<HTMLButtonElement>('.mx-next')!.disabled = uTarget >= N - 1; requestAnimationFrame(sync) }
+  sync()
 }
 
 // ---------- page projet ----------
@@ -281,7 +318,8 @@ function render(id: string) {
 
 // la matrice se cale sur un projet : en fermant sa page, on retrouve sa carte au centre
 function syncMatrix(id: string) {
-  const y = stage.offsetTop + pOfCard(ORDER.indexOf(id)) * (stage.offsetHeight - innerHeight)
+  uTarget = uCur = ORDER.indexOf(id)
+  const y = stage.offsetTop + pOfCard() * (stage.offsetHeight - innerHeight)
   if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y)
 }
 
@@ -438,7 +476,7 @@ const lenis = reduced ? null : new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 })
 $$<HTMLAnchorElement>('a[href^="#"]:not(.pj-next)').forEach((a) => a.addEventListener('click', (e) => {
   const pAttr = a.dataset.p
   const el = document.querySelector<HTMLElement>(a.getAttribute('href')!)
-  const pv = pAttr === 'matrix' ? pOfCard(0) : pAttr != null ? parseFloat(pAttr) : null
+  const pv = pAttr === 'matrix' ? pOfCard() : pAttr != null ? parseFloat(pAttr) : null
   const target: number | HTMLElement | null = pv != null ? stage.offsetTop + pv * (stage.offsetHeight - innerHeight) : el
   if (target == null) return
   e.preventDefault()
@@ -446,6 +484,29 @@ $$<HTMLAnchorElement>('a[href^="#"]:not(.pj-next)').forEach((a) => a.addEventLis
   else if (typeof target === 'number') scrollTo(0, target)
   else target.scrollIntoView()
 }))
+// un aimant doux : quand le scroll s'arrête près d'une stèle, la page se cale sur son arrêt (le voyageur s'y arrête,
+// ramasse la pièce, l'étiquette apparaît). Il ne retient jamais un scroll en cours.
+if (lenis) {
+  let idle = 0
+  lenis.on('scroll', () => {
+    clearTimeout(idle)
+    idle = window.setTimeout(() => {
+      if (openId) return
+      const p = stageP(), d = seg(p, 'dive')
+      if (p <= T.dive[0] || p >= T.dive[1]) return
+      const { WALK, HOLD, STATIONS } = JOURNEY
+      for (let i = 0; i < STATIONS.length; i++) {
+        const c = i * (WALK + HOLD) + WALK + HOLD / 2
+        const off = Math.abs(d - c)
+        if (off < HOLD / 2 + 0.03 && off > 0.006) {
+          const pc = T.dive[0] + c * (T.dive[1] - T.dive[0])
+          lenis.scrollTo(stage.offsetTop + pc * (stage.offsetHeight - innerHeight), { duration: 0.9 })
+          return
+        }
+      }
+    }, 220)
+  })
+}
 function raf(t: number) { lenis?.raf(t); frame(); requestAnimationFrame(raf) }
 
 frTypo(document.body)
