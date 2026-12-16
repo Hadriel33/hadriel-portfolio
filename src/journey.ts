@@ -6,7 +6,7 @@
 // Même interface que l'ancien monde (set, layout, pause, pulse) : main.ts n'a presque rien à changer.
 import * as THREE from 'three'
 import './journey.css'
-import { GlyphRenderer } from './engine/renderer'
+import { GlyphRenderer, type SkyParams } from './engine/renderer'
 import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
 import { makeGround, makeRock, makeTorch, Grass, Sparks, rng, fbm, logoGeometry } from './engine/props'
 import { Hero, lantern, blade, snakeCoil, bootMesh, type Piece } from './engine/hero'
@@ -267,16 +267,37 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   host.appendChild(canvas)
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 260)
-  const gr = new GlyphRenderer(canvas, scene, camera, { cell: lite ? 10 : 12, ss: lite ? 1 : 2, bloom: 0.75 })
+  // L'heure bleue : le soleil vient de passer sous l'horizon, devant le voyageur, un peu à droite du sentier.
+  // Le ciel va du bleu profond (en haut) au violet puis à la braise (sur l'horizon, côté couchant) ; de l'autre
+  // côté, l'ombre de la Terre, sa bande rose et la pleine lune qui se lève. Le décor lointain se fond dans le ciel, le proche s'y découpe.
+  const SUN = V(0.5, -0.05, -0.86).normalize()
+  const C = (h: string) => new THREE.Color(h)
+  const sky: SkyParams = {
+    zenith: C('#0e1b4d'), upper: C('#2b2c72'), low: C('#6b3d7e'), ember: C('#e2733c'), glow: C('#d9662e'),
+    shadow: C('#2f3762'), belt: C('#9c5a86'), ground: C('#0d0b18'),
+    sunDir: SUN, moonDir: V(-0.267, 0.03, 0.963).normalize(), silhouette: C('#0d0c1c'),
+    backdrop: 0.5, glyphs: 1.35, clouds: 1, stars: 1, fogNear: 18, fogFar: 74, far: 200, time: 0,
+  }
+  const gr = new GlyphRenderer(canvas, scene, camera, { cell: lite ? 10 : 12, ss: lite ? 1 : 2, bloom: 0.75, fill: 0.1, sky })
   // la grille de glyphes fixe la finesse : au-delà de 1,5 pixel physique par pixel CSS, le gain ne se voit pas
   gr.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
-  // la lumière du voyage ; réappliquée à chaque image (la fiche du CV a sa propre lumière sur les mêmes uniformes)
+  // la lumière du voyage ; réappliquée à chaque image (la fiche du CV et les dioramas ont leur propre lumière sur
+  // les mêmes uniformes) : une lumière rasante chaude venue du couchant, un appoint froid venu du ciel opposé,
+  // un contre-jour qui brille quand on regarde vers le couchant
+  const KEY = V(SUN.x, 0.3, SUN.z).normalize()
   const applyLights = () => {
-    LIGHTS.uFog.value.set(16, 62)
-    LIGHTS.uFar.value = 200
-    LIGHTS.uMoonDir.value.set(-0.4, 0.8, -0.45).normalize()
-    LIGHTS.uMoonCol.value.setRGB(0.2, 0.25, 0.4) // la lune dessine les formes ; la lumière vient des flammes
-    LIGHTS.uAmb.value.setRGB(0.018, 0.02, 0.03)
+    LIGHTS.uFog.value.set(sky.fogNear, sky.fogFar)
+    LIGHTS.uFar.value = sky.far
+    LIGHTS.uMoonDir.value.copy(KEY)
+    LIGHTS.uMoonCol.value.setRGB(0.6, 0.34, 0.19)
+    LIGHTS.uAmb.value.setRGB(0.03, 0.03, 0.055)
+    LIGHTS.uFillDir.value.set(-0.55, 0.6, 0.6).normalize()
+    LIGHTS.uFillCol.value.setRGB(0.1, 0.14, 0.32)
+    LIGHTS.uRim.value = 0.7
+    LIGHTS.uRimSun.value = 1
+    LIGHTS.uFogCol.value.setRGB(0.05, 0.045, 0.13)
+    LIGHTS.uFogSun.value.setRGB(0.42, 0.15, 0.1)
+    LIGHTS.uFogSunK.value = 1
   }
 
   // --- sol, sentier, eau ---
@@ -303,7 +324,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     if (dx > 5 && pond > 0.12) y -= (pond - 0.12) * 4
     return y
   }
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(110, 170, 1, 1).rotateX(-Math.PI / 2), lit('eau', { grain: 0.3, grainScale: 1.5 }))
+  // l'eau du marais s'étend jusqu'à l'horizon : elle prend le reflet du couchant, le sol ne s'arrête plus net
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(700, 700, 1, 1).rotateX(-Math.PI / 2), lit('eau', { grain: 0.3, grainScale: 1.5 }))
   water.position.set(0, -0.32, -55)
   scene.add(water)
   // le sentier : un ruban de terre battue qui suit la courbe
@@ -506,10 +528,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const arch = new THREE.Mesh(new THREE.TorusGeometry(3, 0.35, 8, 40, Math.PI), lit('pierre', { grain: 0.8, grainScale: 3 }))
     arch.position.set(gx, 7.6, wz + 0.7)
     scene.add(arch)
-    // par l'arche, la lune et la nuit : une profondeur derrière les cartes
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), lit('sol', { grain: 0.4 }))
-    back.position.set(gx, 4, wz - 30); back.rotation.x = -0.2
-    scene.add(back)
+    // par l'arche, le ciel du couchant : une profondeur derrière les cartes
     for (const sd of [-1, 1]) {
       const bx = gx + sd * 4.2, bz = wz + 1.6
       const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.4, 10), lit('pierre', { grain: 0.8, grainScale: 4 }))
@@ -522,10 +541,38 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       torches.push({ flame: fl, p: V(bx, 1.95, bz), wall: true } as any)
     }
   }
-  // --- ciel : la lune ---
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 16), lit('lune'))
-  moon.position.set(40, 48, -210)
-  scene.add(moon)
+  // le ciel (dégradé, nuages, étoiles, pleine lune) est dessiné par le moteur derrière le décor : `sky`.
+  // Tout autour, au loin, des crêtes basses : sur le couchant elles se découpent en contre-jour, à l'opposé elles
+  // s'ouvrent en vallée là où la lune se lève
+  {
+    const N = 320, cz = -55, rows = 4, sunTh = Math.atan2(SUN.x, SUN.z)
+    const pos: number[] = [], idx: number[] = []
+    for (let i = 0; i <= N; i++) {
+      const th = (i / N) * Math.PI * 2 - Math.PI
+      const cx = Math.sin(th), cs = Math.cos(th)
+      const valley = 1 - 0.85 * Math.exp(-(((th + 0.2) / 0.32) ** 2))
+      // côté couchant, les crêtes restent basses : la braise de l'horizon passe au-dessus
+      const sunK = 1 - 0.6 * Math.pow(Math.max(0, Math.cos(th - sunTh)), 1.4)
+      const hgt = (7 + 15 * Math.max(0, fbm(cx * 2.2 + 3, cs * 2.2, 0.5, 4) + 0.35) + 5 * Math.abs(fbm(cx * 9, cs * 9, 2, 2))) * valley * sunK
+      const R = 150 + fbm(cx * 3, cs * 3, 9, 3) * 18
+      for (let r = 0; r < rows; r++) {
+        const t = r / (rows - 1)
+        const rr = R - (1 - t) * 26, y = -3 + (hgt + 3) * Math.pow(t, 0.8)
+        pos.push(cx * rr, y, cz + cs * rr)
+      }
+      if (i < N) for (let r = 0; r < rows - 1; r++) {
+        const a = i * rows + r, b = a + rows
+        idx.push(a, b, a + 1, a + 1, b, b + 1)
+      }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    const ridge = new THREE.Mesh(g, lit('crête', { side: THREE.DoubleSide, fog: 0.55 }))
+    ridge.frustumCulled = false
+    scene.add(ridge)
+  }
 
   // --- le voyageur ---
   let hero: Hero | null = null
@@ -557,6 +604,9 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   const resize = () => {
     w = innerWidth; h = innerHeight
     gr.p.cell = innerWidth < 760 ? 10 : 12
+    // la lune se lève entre le titre et le voyageur (bureau), au-dessus de son épaule (téléphone, cadre étroit)
+    const mAz = narrow() ? -0.47 : -0.27, mEl = narrow() ? 0.075 : 0.045
+    sky.moonDir.set(Math.sin(mAz) * Math.cos(mEl), Math.sin(mEl), Math.cos(mAz) * Math.cos(mEl))
     gr.setSize(w, h); gr.regrid()
     sparks.px = h * gr.renderer.getPixelRatio() * 0.9
   }
@@ -574,6 +624,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   const flashCol = new THREE.Color()
   let snakeLeft = false
   let viewShift = 0
+  let hallK = 0
   const tmp = V(), proj = V()
 
   // hors de l'écran (sections du bas, page projet), le monde ne se dessine plus
@@ -596,6 +647,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     t += dt
     if (t > 2 && level < 3) { slow = raw > 1 / 38 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90) { slow = 0; degrade() } }
     applyLights()
+    sky.time = reduced ? 0 : t
     const open = sss(S.open), leave = sss(S.leave), d = clamp(S.dive)
 
     // --- le voyageur suit le scroll, à son pas (il ne téléporte pas : il marche ou court pour rattraper) ---
@@ -703,6 +755,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       look.lerp(V(gx, 5.9, GATE_Z), gate)
     }
     const hall = sss((d - 0.93) / 0.07)
+    hallK = hall
     if (hall > 0) {
       cam.lerp(V(gx, 2.6, HALL_Z + 9.5), hall)
       look.lerp(V(gx, 2.2, HALL_Z - 6), hall)
@@ -726,7 +779,9 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       const o = torches[n.i]
       const fl = reduced ? 0.9 : 0.85 + Math.sin(t * 11 + n.i * 3) * 0.08 + Math.sin(t * 23 + n.i) * 0.06
       const camp = (o as any).camp
-      setPoint(1 + j, o.p, camp ? 7 : 5.5, '#ff9a3c', (camp ? 2.6 : 2.0) * fl)
+      // dans la salle, les braseros portent plus loin : des flaques chaudes sur les dalles et les colonnes
+      const hk = 1 + hallK * 0.45
+      setPoint(1 + j, o.p, (camp ? 7 : 5.5) * hk, '#ff9a3c', (camp ? 2.6 : 2.0) * fl * (1 + hallK * 0.2))
       o.flame.scale.set(1, fl * 1.1, 1)
     })
     for (const o of stationObjs) {

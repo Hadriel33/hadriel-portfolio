@@ -13,6 +13,14 @@ export const LIGHTS = {
   uMoonCol: { value: new THREE.Color(0.32, 0.38, 0.55) },
   uAmb: { value: new THREE.Color(0.05, 0.06, 0.09) },
   uRim: { value: 0.55 },
+  // appoint froid (le ciel de l'autre côté du soleil couché) ; noir = éteint
+  uFillDir: { value: new THREE.Vector3(0, 1, 0) },
+  uFillCol: { value: new THREE.Color(0, 0, 0) },
+  // 0 : contre-jour égal tout autour ; 1 : il ne brille que face à la lumière principale (le couchant)
+  uRimSun: { value: 0 },
+  // brume orientée : vers la lumière principale elle prend cette couleur (0 = brume unie)
+  uFogSun: { value: new THREE.Color(0, 0, 0) },
+  uFogSunK: { value: 0 },
   uBlob: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 1, 0)) },
   uPt: { value: Array.from({ length: MAX_PTS }, () => new THREE.Vector4(0, -999, 0, 1)) }, // xyz, rayon
   uPtC: { value: Array.from({ length: MAX_PTS }, () => new THREE.Vector4(1, 0.7, 0.4, 0)) }, // rgb, intensité
@@ -59,7 +67,8 @@ layout(location = 0) out vec4 gColor;
 layout(location = 1) out vec4 gInfo;
 uniform sampler2D uMat;
 uniform float uMatId, uEmitBoost, uFar, uRim;
-uniform vec3 uMoonDir, uMoonCol, uAmb, uFogCol;
+uniform vec3 uMoonDir, uMoonCol, uAmb, uFogCol, uFillDir, uFillCol, uFogSun;
+uniform float uRimSun, uFogSunK, uFogK;
 uniform vec2 uFog;
 uniform vec4 uPt[${MAX_PTS}]; uniform vec4 uPtC[${MAX_PTS}];
 uniform float uGrain, uGrainScale, uPatch;
@@ -90,6 +99,7 @@ void main() {
   float nl = dot(N, uMoonDir);
   vec3 light = uAmb + uMoonCol * pow(clamp(nl * 0.5 + 0.5, 0.0, 1.0), 2.0);
   vec3 spec = uMoonCol * shine * pow(max(dot(N, normalize(uMoonDir + V)), 0.0), 8.0 + 56.0 * shine);
+  light += uFillCol * pow(clamp(dot(N, uFillDir) * 0.5 + 0.5, 0.0, 1.0), 2.0);
   for (int i = 0; i < ${MAX_PTS}; i++) {
     vec4 P = uPt[i]; vec4 C = uPtC[i];
     if (C.a <= 0.0) continue;
@@ -101,6 +111,7 @@ void main() {
   }
   // contre-jour : détache la silhouette du fond
   float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * uRim;
+  rim *= mix(1.0, 0.25 + 1.6 * pow(clamp(dot(-V, uMoonDir) * 0.5 + 0.5, 0.0, 1.0), 3.0), uRimSun);
   light += uMoonCol * rim;
   float occ = 1.0;
   for (int i = 0; i < 4; i++) {
@@ -112,15 +123,17 @@ void main() {
   light *= occ; spec *= occ;
   vec3 c = alb * light + spec + alb * emit;
   float lvl = dot(light, vec3(0.3, 0.5, 0.2)) + dot(spec, vec3(0.33)) + emit;
-  float f = smoothstep(uFog.x, uFog.y, vVD);
-  c = mix(c, uFogCol, f);
+  float f = smoothstep(uFog.x, uFog.y, vVD) * uFogK;
+  vec2 vd = normalize((vW - cameraPosition).xz + 1e-5), sd = normalize(uMoonDir.xz + 1e-5);
+  vec3 fogC = mix(uFogCol, uFogSun, uFogSunK * pow(clamp(dot(vd, sd) * 0.5 + 0.5, 0.0, 1.0), 2.0));
+  c = mix(c, fogC, f);
   lvl *= 1.0 - f;
   gColor = vec4(c, (uMatId + 0.5) / 255.0);
   gInfo = vec4(normalize(vNV).xy * 0.5 + 0.5, clamp(vVD / uFar, 0.0, 1.0), lvl);
 }
 `
 
-export type LitOpts = { vertexColors?: boolean; emitBoost?: number; side?: THREE.Side; grain?: number; grainScale?: number; patch?: number }
+export type LitOpts = { vertexColors?: boolean; emitBoost?: number; side?: THREE.Side; grain?: number; grainScale?: number; patch?: number; fog?: number }
 
 /** Matériau de scène pour la matière `mat` (index dans MATS ou nom). */
 export function lit(mat: number | string, o: LitOpts = {}): THREE.ShaderMaterial {
@@ -138,6 +151,7 @@ export function lit(mat: number | string, o: LitOpts = {}): THREE.ShaderMaterial
       uGrain: { value: o.grain ?? MATS[id].grain ?? 0.35 },
       uGrainScale: { value: o.grainScale ?? MATS[id].grainScale ?? 9 },
       uPatch: { value: o.patch ?? MATS[id].patch ?? 0 },
+      uFogK: { value: o.fog ?? 1 }, // 1 : la brume complète ; moins : l'objet reste dessiné au loin (les crêtes)
     },
     side: o.side ?? THREE.FrontSide,
   })

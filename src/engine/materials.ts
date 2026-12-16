@@ -16,6 +16,7 @@ export type Mat = {
   patch?: number // grandes taches de lumière (sol, pierre)
   dither?: number // tramage propre à la matière (1 = normal ; plus = glyphes plus variés)
   bright?: number // éclat propre : le décor reste en retrait, le personnage ressort
+  haze?: number // part de la brume du ciel qu'elle prend au loin (1 = toute ; moins = la silhouette reste lisible)
 }
 
 export const MATS: Mat[] = [
@@ -58,6 +59,12 @@ export const MATS: Mat[] = [
   { name: 'mur', ramp: ' ..,::;=', color: '#ffffff', grain: 0.35, grainScale: 6, dither: 1.4, bright: 0.32 },
   // le sol de la salle des projets : discret, il ne doit pas concurrencer les cartes
   { name: 'dalle', ramp: '   ..::;', edge: '    ', color: '#6b6d7a', grain: 0.5, patch: 0.5, dither: 1.2, bright: 0.26 },
+  // le ciel du crépuscule (renderer.ts, `sky`) : poussière de lumière, puis traits de nuages vers l'horizon ;
+  // les astres : étoiles et croissant de lune
+  { name: 'ciel', ramp: " .`'-~=~", color: '#ffffff' },
+  { name: 'astre', ramp: ' .+*oO0@', color: '#ffffff' },
+  // les crêtes lointaines : une silhouette en contre-jour sur le couchant, à peine dessinée
+  { name: 'crête', ramp: ' ..,:;-=', color: '#6a5f8f', grain: 0.4, grainScale: 0.08, dither: 1.5, bright: 0.55, haze: 0.5 },
 ]
 export const MAT = Object.fromEntries(MATS.map((m, i) => [m.name, i])) as Record<string, number>
 
@@ -79,6 +86,7 @@ export function matTexture(): THREE.DataTexture {
     data[o + 4] = m.emit ?? 0
     data[o + 5] = m.dither ?? 1
     data[o + 6] = m.bright ?? 1
+    data[o + 7] = m.haze ?? 1
   })
   const t = new THREE.DataTexture(data, ROW_W, n, THREE.RGBAFormat, THREE.FloatType)
   t.minFilter = t.magFilter = THREE.NearestFilter

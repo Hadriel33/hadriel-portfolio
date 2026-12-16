@@ -595,29 +595,37 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
   const keep = (() => {
     const L = LIGHTS
     const moonDir = V(), moonCol = new THREE.Color(), amb = new THREE.Color(), fogCol = new THREE.Color(), fog = new THREE.Vector2()
+    const fillDir = V(), fillCol = new THREE.Color(), fogSun = new THREE.Color()
+    let rimSun = 0, fogSunK = 0
     const pt = L.uPt.value.map((v) => v.clone()), ptc = L.uPtC.value.map((v) => v.clone()), blob = L.uBlob.value.map((v) => v.clone())
     let rim = 0, far = 0
     return {
       save() {
         moonDir.copy(L.uMoonDir.value); moonCol.copy(L.uMoonCol.value); amb.copy(L.uAmb.value); fogCol.copy(L.uFogCol.value); fog.copy(L.uFog.value)
         rim = L.uRim.value; far = L.uFar.value
+        fillDir.copy(L.uFillDir.value); fillCol.copy(L.uFillCol.value); fogSun.copy(L.uFogSun.value); rimSun = L.uRimSun.value; fogSunK = L.uFogSunK.value
         pt.forEach((v, i) => v.copy(L.uPt.value[i])); ptc.forEach((v, i) => v.copy(L.uPtC.value[i])); blob.forEach((v, i) => v.copy(L.uBlob.value[i]))
       },
       restore() {
         L.uMoonDir.value.copy(moonDir); L.uMoonCol.value.copy(moonCol); L.uAmb.value.copy(amb); L.uFogCol.value.copy(fogCol); L.uFog.value.copy(fog)
         L.uRim.value = rim; L.uFar.value = far
+        L.uFillDir.value.copy(fillDir); L.uFillCol.value.copy(fillCol); L.uFogSun.value.copy(fogSun); L.uRimSun.value = rimSun; L.uFogSunK.value = fogSunK
         pt.forEach((v, i) => L.uPt.value[i].copy(v)); ptc.forEach((v, i) => L.uPtC.value[i].copy(v)); blob.forEach((v, i) => L.uBlob.value[i].copy(v))
       },
     }
   })()
 
-  // la lumière de la salle : la lune derrière (elle dessine les contours), l'appoint chaud devant, la lumière
-  // propre de l'objet (fenêtre, écran, lampe)
+  // la lumière de la salle, à l'heure bleue comme le voyage : le couchant derrière (un contour chaud), le ciel
+  // froid en appoint de face, l'appoint chaud devant, la lumière propre de l'objet (fenêtre, écran, lampe)
   const tmp = V()
   function lights(b: Built) {
     LIGHTS.uMoonDir.value.set(-0.5, 0.75, -0.45).normalize()
-    LIGHTS.uMoonCol.value.setRGB(0.22, 0.27, 0.46)
-    LIGHTS.uAmb.value.setRGB(0.018, 0.02, 0.035)
+    LIGHTS.uMoonCol.value.setRGB(0.34, 0.25, 0.34)
+    LIGHTS.uAmb.value.setRGB(0.022, 0.022, 0.04)
+    LIGHTS.uFillDir.value.set(0.4, 0.5, 0.75).normalize()
+    LIGHTS.uFillCol.value.setRGB(0.05, 0.07, 0.15)
+    LIGHTS.uRimSun.value = 0
+    LIGHTS.uFogSunK.value = 0
     LIGHTS.uFogCol.value.setRGB(0.02, 0.016, 0.03)
     LIGHTS.uFog.value.set(40, 80)
     LIGHTS.uFar.value = 20

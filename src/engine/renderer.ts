@@ -9,7 +9,7 @@ import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { engineAtlas, ACOLS, AROWS } from './atlas'
-import { matTexture, RAMP_W } from './materials'
+import { matTexture, RAMP_W, MAT } from './materials'
 import { LIGHTS } from './lit'
 
 export type GlyphParams = {
@@ -29,11 +29,35 @@ export type GlyphParams = {
   dither: number // tramage entre deux niveaux de rampe
   sat: number // saturation des glyphes
   jitter: number // éclat propre à chaque case
+  sky: SkyParams | null // ciel en dégradé et en glyphes derrière le décor (null = fond uni `bg`)
+}
+
+/** Le ciel du crépuscule : un dégradé calculé selon la direction regardée (il reste accroché au monde quand la
+ *  caméra tourne), semé de glyphes (nuages en traits, étoiles, pleine lune). Le décor lointain s'y fond. */
+export type SkyParams = {
+  zenith: THREE.Color // haut du ciel
+  upper: THREE.Color // mi-hauteur
+  low: THREE.Color // au-dessus de l'horizon
+  ember: THREE.Color // l'horizon du côté du soleil couché
+  glow: THREE.Color // la lueur autour du soleil (ajoutée)
+  shadow: THREE.Color // l'horizon à l'opposé (l'ombre de la Terre)
+  belt: THREE.Color // la bande rose au-dessus de l'ombre de la Terre
+  ground: THREE.Color // sous l'horizon, là où il n'y a pas de sol
+  sunDir: THREE.Vector3 // vers le soleil (sous l'horizon)
+  moonDir: THREE.Vector3 // la pleine lune qui se lève (à l'opposé du couchant)
+  silhouette: THREE.Color // fond des cases couvertes par un objet proche (contre-jour)
+  backdrop: number // éclat du dégradé entre les glyphes (0..1)
+  glyphs: number // éclat des glyphes du ciel
+  clouds: number // quantité de nuages
+  stars: number // quantité d'étoiles
+  fogNear: number; fogFar: number; far: number // le décor lointain se fond dans le ciel (mêmes valeurs que LIGHTS)
+  time: number
 }
 
 export const DEFAULT_PARAMS: GlyphParams = {
   cell: 12, aspect: 0.62, gain: 1.7, gamma: 0.95, boost: 2.1, fill: 0.0, edge: 0.04, edgeK: 1.25,
   bg: new THREE.Color('#030306'), bloom: 0.7, bloomRadius: 0.5, bloomThreshold: 0.8, ss: 2, dither: 0.9, sat: 0.75, jitter: 0.35,
+  sky: null,
 }
 
 const QUAD_V = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
@@ -48,6 +72,12 @@ uniform float uSS, uGain, uGamma, uBoost, uFill, uEdge, uEdgeK, uDither, uSat, u
 uniform vec3 uBg;
 uniform vec2 uAtlasGrid;
 varying vec2 vUv;
+// le ciel
+uniform float uSkyOn, uSkyBack, uSkyGlyph, uClouds, uStars, uTime, uSkyRow, uStarRow, uWaterRow, uFarS;
+uniform vec2 uFogS;
+uniform mat4 uInvProj, uCamWorld;
+uniform vec3 uZen, uUp, uLow, uEmber, uGlow, uShadow, uBelt, uGnd, uSunD, uMoonD, uSil;
+
 
 // échantillon le plus proche de la caméra parmi les sous-échantillons de la case
 void cellSample(ivec2 cell, out vec4 C, out vec4 I, out float cover) {
@@ -86,6 +116,89 @@ float glyph(float idx, vec2 f) {
   return textureLod(uAtlas, uv, max(0.0, log2(48.0 / uCellPx.y) - 0.6)).r;
 }
 
+float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise2(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm2(vec2 p) { return vnoise2(p) * 0.55 + vnoise2(p * 2.1 + 5.3) * 0.3 + vnoise2(p * 4.3 + 1.7) * 0.15; }
+vec3 rayAt(vec2 px) {
+  vec2 ndc = px / (uGrid * uCellPx) * 2.0 - 1.0;
+  vec4 v = uInvProj * vec4(ndc, 1.0, 1.0);
+  return normalize(mat3(uCamWorld) * (v.xyz / v.w));
+}
+// la couleur du ciel dans la direction d (linéaire)
+vec3 skyCol(vec3 d, out float sunSide) {
+  float e = d.y;
+  vec2 hz = normalize(d.xz + 1e-5), sz = normalize(uSunD.xz);
+  sunSide = dot(hz, sz) * 0.5 + 0.5;
+  vec3 c = mix(uLow, uUp, smoothstep(0.03, 0.26, e));
+  c = mix(c, uZen, smoothstep(0.22, 0.8, e));
+  // côté soleil : une braise posée sur l'horizon ; à l'opposé : l'ombre de la Terre, une bande rose au-dessus
+  float sun = pow(sunSide, 2.2);
+  float band = exp(-max(e, 0.0) * 7.0) * smoothstep(-0.12, 0.0, e);
+  c = mix(c, uEmber, band * sun);
+  float anti = 1.0 - sunSide;
+  c = mix(c, uShadow, anti * anti * exp(-abs(e - 0.015) * 30.0) * 0.85);
+  c = mix(c, uBelt, anti * exp(-abs(e - 0.11) * 14.0) * 0.7);
+  float g = max(dot(d, uSunD), 0.0);
+  c += uGlow * (pow(g, 5.0) * 0.5 + pow(g, 28.0) * 0.9) * smoothstep(-0.1, 0.01, e);
+  // sous l'horizon (rarement visible : le sol est là) on retombe dans le sombre
+  return mix(c, uGnd, smoothstep(-0.03, -0.3, e));
+}
+// une case de ciel : le dégradé en fond, des glyphes (traits de nuages, poussière de lumière, étoiles, lune)
+vec3 skyCell(ivec2 cell, vec2 f, vec3 backPx) {
+  vec2 cpx = (vec2(cell) + 0.5) * uCellPx;
+  vec3 d = rayAt(cpx);
+  float ss; vec3 sc = skyCol(d, ss);
+  float e = d.y;
+  float dn = fract(sin(dot(vec2(cell), vec2(12.9898, 78.233))) * 43758.5453);
+  float lum = dot(sc, vec3(0.3, 0.55, 0.15));
+  // nuages : longues bandes (stratus) accrochées au monde, éclairées par-dessous du côté du soleil
+  float az = atan(d.x, -d.z);
+  float n = fbm2(vec2(az * 3.2 + uTime * 0.004, e * 26.0));
+  float n2 = vnoise2(vec2(az * 14.0, e * 70.0));
+  float bandC = smoothstep(0.012, 0.05, e) * (1.0 - smoothstep(0.24, 0.42, e));
+  float cloud = smoothstep(0.52, 0.78, n * 0.85 + n2 * 0.15) * bandC * uClouds;
+  float L = sqrt(clamp(lum / 0.32, 0.0, 1.0)) * 0.62 + cloud * 0.55;
+  float lvl = clamp(floor(L * ${RAMP_W}.0 + (dn - 0.5) * 1.6), 0.0, ${RAMP_W - 1}.0);
+  float idx = texelFetch(uMat, ivec2(lvl, int(uSkyRow)), 0).r;
+  vec3 cc = mix(uBelt * 1.4, uGlow * 0.9 + uEmber * 0.6, smoothstep(0.35, 0.95, ss)) * (0.5 + 0.8 * (1.0 - smoothstep(0.0, 0.3, e)));
+  vec3 col = mix(sc, cc, cloud) * uSkyGlyph * (1.0 + cloud * 0.8);
+  float gm = glyph(idx, f);
+  // étoiles : rares, plus nombreuses vers le haut (le ciel s'assombrit), elles scintillent à peine
+  float sk = smoothstep(0.16, 0.55, e) * (1.0 - cloud * 2.0);
+  float h = hash2(vec2(cell) * 1.37 + 3.1);
+  if (h > 1.0 - uStars * 0.016 * sk) {
+    float tw = 0.75 + 0.25 * sin(uTime * (1.5 + h * 3.0) + h * 40.0);
+    float si = floor(1.0 + fract(h * 91.7) * 2.6);
+    idx = texelFetch(uMat, ivec2(si, int(uStarRow)), 0).r;
+    gm = glyph(idx, f);
+    col = vec3(0.95, 0.9, 1.0) * (0.55 + fract(h * 53.1) * 0.9) * tw * sk;
+  }
+  // la pleine lune se lève à l'opposé du couchant, dans la bande rose : un disque de glyphes, ses mers en creux
+  float r = 0.046;
+  vec3 tA = d - uMoonD;
+  float da = length(tA) / r;
+  if (da < 1.0 && dot(d, uMoonD) > 0.0) {
+    vec3 mu = normalize(cross(uMoonD, vec3(0.0, 1.0, 0.0)));
+    vec3 mv = cross(mu, uMoonD);
+    vec2 mp = vec2(dot(tA, mu), dot(tA, mv)) / r;
+    float mare = smoothstep(0.55, 0.75, vnoise2(mp * 2.6 + 4.0) * 0.7 + vnoise2(mp * 6.0) * 0.3);
+    float limb = 1.0 - da * da * 0.45;
+    float ml = limb * (1.0 - mare * 0.45);
+    idx = texelFetch(uMat, ivec2(clamp(floor(ml * 8.0 + (dn - 0.5)), 2.0, 7.0), int(uStarRow)), 0).r;
+    gm = glyph(idx, f);
+    // basse sur l'horizon, elle est orangée par-dessous ; seul son bord haut passe le seuil de la lueur
+    col = mix(vec3(1.0, 0.5, 0.3), vec3(1.0, 0.86, 0.68), smoothstep(-0.5, 0.7, mp.y)) * (0.42 + ml * 0.62);
+    backPx = mix(backPx, vec3(0.3, 0.13, 0.11), 0.7 * limb);
+  }
+  // un halo doux autour d'elle, dans le fond
+  float hd = length(tA) / r;
+  backPx += vec3(0.32, 0.17, 0.16) * exp(-max(hd - 1.0, 0.0) * 1.3) * 0.35 * step(0.0, dot(d, uMoonD));
+  return backPx + col * gm;
+}
+
 void main() {
   vec2 px = gl_FragCoord.xy;
   ivec2 cell = ivec2(floor(px / uCellPx));
@@ -93,7 +206,9 @@ void main() {
   vec4 C; vec4 I; float cover;
   cellSample(cell, C, I, cover);
   vec3 bg = uBg;
-  if (C.a <= 0.0) { outC = vec4(bg, 1.0); return; }
+  vec3 skyPx = vec3(0.0), dPx = vec3(0.0, 1.0, 0.0);
+  if (uSkyOn > 0.5) { float ssd; dPx = rayAt(px); skyPx = skyCol(dPx, ssd) * uSkyBack; bg = skyPx; }
+  if (C.a <= 0.0) { outC = vec4(uSkyOn > 0.5 ? skyCell(cell, f, skyPx) : bg, 1.0); return; }
   int row = int(C.a * 255.0);
 
   // contours : saut de profondeur avec les voisines, la case la plus proche porte le trait
@@ -131,8 +246,18 @@ void main() {
   hue = mix(hue, vec3(1.0), L * L * M.a * 0.8); // les reflets des matières brillantes tirent vers le blanc
   // chaque glyphe a son éclat propre (scintillement fixe d'une case à l'autre)
   vec3 col = hue * uBoost * M2.b * (0.06 + 0.94 * L) * (1.0 + dn2 * uJitter) * (k >= 0.0 ? uEdgeK : 1.0);
-  vec3 c = C.rgb;
   vec3 base = mix(bg, C.rgb * uFill + bg, cover);
+  if (uSkyOn > 0.5) {
+    // devant le ciel, un objet proche se découpe en sombre (contre-jour) ; au loin, il se fond dans le ciel
+    float ff = smoothstep(uFogS.x, uFogS.y, I.z * uFarS) * M2.a;
+    vec3 obj = mix(uSil + C.rgb * uFill, skyPx, ff);
+    // l'eau renvoie le ciel : les mares prennent la braise du couchant et le violet du haut
+    if (row == int(uWaterRow + 0.5)) {
+      float sr; vec3 refl = skyCol(vec3(dPx.x, abs(dPx.y) * 0.7 + 0.01, dPx.z), sr) * uSkyBack;
+      obj = mix(obj, refl * 0.62, 0.5 * (1.0 - ff));
+    }
+    base = mix(skyPx, obj, cover);
+  }
   outC = vec4(base + col * gm * cover, 1.0);
 }
 `
@@ -161,6 +286,12 @@ class GlyphPass extends Pass {
         uFill: { value: p.fill }, uEdge: { value: p.edge }, uEdgeK: { value: p.edgeK }, uBg: { value: p.bg },
         uDither: { value: p.dither }, uSat: { value: p.sat }, uJitter: { value: p.jitter },
         uAtlasGrid: { value: new THREE.Vector2(ACOLS, AROWS) },
+        uSkyOn: { value: 0 }, uSkyBack: { value: 0.4 }, uSkyGlyph: { value: 1 }, uClouds: { value: 1 }, uStars: { value: 1 }, uTime: { value: 0 },
+        uSkyRow: { value: MAT['ciel'] }, uStarRow: { value: MAT['astre'] }, uWaterRow: { value: MAT['eau'] }, uFarS: { value: 200 }, uFogS: { value: new THREE.Vector2(16, 62) },
+        uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() },
+        uZen: { value: new THREE.Color() }, uUp: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uEmber: { value: new THREE.Color() },
+        uGlow: { value: new THREE.Color() }, uShadow: { value: new THREE.Color() }, uBelt: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() },
+        uSunD: { value: new THREE.Vector3(0, -0.1, -1) }, uMoonD: { value: new THREE.Vector3(0, 0.3, -1) }, uSil: { value: new THREE.Color() },
       },
     })
     this.quad = new FullScreenQuad(this.mat)
@@ -179,6 +310,18 @@ class GlyphPass extends Pass {
     const u = this.mat.uniforms, p = this.p
     u.uSS.value = p.ss; u.uGain.value = p.gain; u.uGamma.value = p.gamma; u.uBoost.value = p.boost
     u.uFill.value = p.fill; u.uEdge.value = p.edge; u.uEdgeK.value = p.edgeK; u.uDither.value = p.dither; u.uSat.value = p.sat; u.uJitter.value = p.jitter
+    const k = p.sky
+    u.uSkyOn.value = k ? 1 : 0
+    if (k) {
+      const cam = this.camera as THREE.PerspectiveCamera
+      cam.updateMatrixWorld()
+      u.uInvProj.value.copy(cam.projectionMatrixInverse); u.uCamWorld.value.copy(cam.matrixWorld)
+      u.uZen.value.copy(k.zenith); u.uUp.value.copy(k.upper); u.uLow.value.copy(k.low); u.uEmber.value.copy(k.ember)
+      u.uGlow.value.copy(k.glow); u.uShadow.value.copy(k.shadow); u.uBelt.value.copy(k.belt); u.uGnd.value.copy(k.ground)
+      u.uSunD.value.copy(k.sunDir).normalize(); u.uMoonD.value.copy(k.moonDir).normalize(); u.uSil.value.copy(k.silhouette)
+      u.uSkyBack.value = k.backdrop; u.uSkyGlyph.value = k.glyphs; u.uClouds.value = k.clouds; u.uStars.value = k.stars; u.uTime.value = k.time
+      u.uFogS.value.set(k.fogNear, k.fogFar); u.uFarS.value = k.far
+    }
     const bgPrev = this.scene.background
     this.scene.background = null
     // 1. G-buffer
@@ -211,7 +354,7 @@ export class GlyphRenderer {
   overlay = new THREE.Scene()
   p: GlyphParams
   constructor(canvas: HTMLCanvasElement, public scene: THREE.Scene, public camera: THREE.PerspectiveCamera, p: Partial<GlyphParams> = {}) {
-    this.p = { ...DEFAULT_PARAMS, ...p, bg: (p.bg ?? DEFAULT_PARAMS.bg).clone() }
+    this.p = { ...DEFAULT_PARAMS, ...p, bg: (p.bg ?? DEFAULT_PARAMS.bg).clone(), sky: p.sky ?? null }
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true })
