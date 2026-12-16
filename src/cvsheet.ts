@@ -188,7 +188,7 @@ export function initCvSheet(sec: HTMLElement) {
     if (!en.isIntersecting) return
     root.classList.add('in'); obs.disconnect()
     setTimeout(() => emblem.open(), reduced ? 0 : 650)
-  }, { threshold: 0.12 }).observe(root)
+  }, { threshold: 0, rootMargin: '0px 0px -18% 0px' }).observe(root) // un seuil en % ne se déclenche pas sur un bloc plus haut que l'écran (mobile)
   // le titre de section entre en se resserrant (.tt, main.ts) : déclenché sur l'en-tête, voir ia.ts
   const head = sec.querySelector<HTMLElement>('.cv-head')
   if (head) new IntersectionObserver(([en], obs) => { if (en.isIntersecting) { head.querySelector('h2')?.classList.add('in'); obs.disconnect() } }, { threshold: 0.3 }).observe(head)

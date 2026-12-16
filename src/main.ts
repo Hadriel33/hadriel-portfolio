@@ -72,6 +72,8 @@ function frTypo(root: Node) {
     if (skip.has(n.parentElement?.tagName || '')) continue
     const t = n.nodeValue!
     const f = t.replace(/ ([:;?!%»])/g, ' $1').replace(/« /g, '« ').replace(/ (→)/g, ' $1')
+      // les grands nombres ne se coupent pas en fin de ligne (« 2 109 ») : espace fine insécable entre les groupes
+      .replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u202f')
     if (f !== t) n.nodeValue = f
   }
 }

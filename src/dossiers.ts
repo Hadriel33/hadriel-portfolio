@@ -77,20 +77,13 @@ export const DOSSIERS: Record<string, Dossier> = {
     ],
     kpis: [
       { v: '×11', l: 'impressions Google en 5 mois (604 → 6 898 sur 28 jours)', src: GSC },
-      { v: '16 / 18', l: 'requêtes commerciales où le site sort dans Brave Search (0 / 12 en mai)', src: BRAVE },
+      { v: '16 / 18', l: 'recherches commerciales où le site sort dans Brave Search (0 / 12 en mai)', src: BRAVE },
       { v: '100', l: 'score SEO Lighthouse, bureau et mobile', src: LH },
       { v: '2 992', l: 'commits depuis mars 2026, seul', src: GH },
     ],
     tabs: [
       {
-        id: 'produit', label: 'Produit', intro: 'Un seul geste pour le joueur : choisir son créneau une fois. Le bot surveille l’ouverture des réservations sur la plateforme du club et prend le terrain à la seconde où il s’ouvre.',
-        charts: [
-          { type: 'funnel', title: 'Le parcours, côté joueur', steps: [{ k: 'Tu choisis', v: 'ton club, ton jour, ton heure, une seule fois' }, { k: 'On réserve', v: 'à la seconde où le créneau s’ouvre' }, { k: 'Tu joues', v: 'la confirmation arrive sur ton téléphone' }], src: 'padelsnipe.com, section « Comment ça marche », capture du 8 déc. 2026' },
-          { type: 'bars', title: 'Clubs actifs de l’atlas, par plateforme', unit: 'clubs', items: [{ label: 'Playtomic · 26 pays', v: 6814 }, { label: 'Anybuddy · 2 pays', v: 766 }, { label: 'Playbypoint · 39 pays', v: 347 }], src: 'padelsnipe.com, section des plateformes, capture du 8 déc. 2026', note: 'Soit 7 927 clubs cartographiés, le total affiché en tête du site.' },
-        ],
-      },
-      {
-        id: 'seo', label: 'SEO', intro: 'Un blog en 4 langues et des pages ville, pilotés avec la Search Console. Le frein mesuré est l’autorité du domaine, pas l’architecture : la stratégie suit cette mesure.',
+        id: 'seo', label: 'SEO', intro: 'Un blog en 4 langues et des pages ville, pilotés avec la Search Console. Le frein mesuré est l’autorité du domaine : la stratégie suit cette mesure.',
         charts: [
           { type: 'pair', title: 'Impressions Google, 28 jours', unit: '', a: { label: 'juin 2026', v: 604, shown: '604' }, b: { label: 'nov. 2026', v: 6898, shown: '6 898' }, src: GSC },
           { type: 'pair', title: 'Position moyenne', unit: '', a: { label: 'juin', v: 36.9, shown: '36,9' }, b: { label: 'nov.', v: 24.9, shown: '24,9' }, src: GSC, lowerIsBetter: true },
@@ -103,12 +96,19 @@ export const DOSSIERS: Record<string, Dossier> = {
       {
         id: 'geo', label: 'GEO', intro: 'Être cité par les moteurs IA (ChatGPT, Perplexity, Claude) autant que par Google : fichiers lisibles par les IA, données structurées, jeu de données ouvert, et un relevé chaque semaine.',
         charts: [
-          { type: 'line', title: 'Présence dans Brave Search, en % des requêtes suivies', unit: '%', max: 100, points: brave.map(([x, n, of]) => ({ x, y: Math.round((n / of) * 100), label: `${n} / ${of}` })), src: BRAVE, note: 'Brave sert de témoin pour les moteurs IA qui s’appuient sur lui. Le panel passe de 12 à 18 requêtes le 03/08.' },
+          { type: 'line', title: 'Présence dans Brave Search, en % des recherches suivies', unit: '%', max: 100, points: brave.map(([x, n, of]) => ({ x, y: Math.round((n / of) * 100), label: `${n} / ${of}` })), src: BRAVE, note: 'Brave sert de témoin pour les moteurs IA qui s’appuient sur lui. Le panel passe de 12 à 18 recherches le 03/08.' },
           { type: 'list', title: 'Ce que lisent les IA', items: [{ k: 'llms.txt et llms-full.txt', v: 'tout le contenu éditorial en markdown' }, { k: 'robots.txt', v: '21 robots d’IA autorisés nommément (GPTBot, ClaudeBot, PerplexityBot…)' }, { k: 'Données structurées', v: 'SoftwareApplication, FAQPage (19 questions), Offer, Organization' }, { k: 'Jeu de données ouvert', v: '7 400+ clubs, 44 pays, licence CC-BY' }], src: 'padelsnipe.com, consignes aux robots, pages pour les IA et code de l’accueil, lus le 8 déc. 2026' },
         ],
       },
       {
-        id: 'ads', label: 'Ads', intro: 'Les pubs Meta sont prêtes à partir. Ce qui est montré ici est le dispositif (mesure et règle de décision), pas un résultat : aucune campagne n’a encore assez tourné pour en publier un.',
+        id: 'produit', label: 'Produit', intro: 'Un seul geste pour le joueur : choisir son créneau une fois. Le bot surveille l’ouverture des réservations sur la plateforme du club et prend le terrain à la seconde où il s’ouvre.',
+        charts: [
+          { type: 'funnel', title: 'Le parcours, côté joueur', steps: [{ k: 'Tu choisis', v: 'ton club, ton jour, ton heure, une seule fois' }, { k: 'On réserve', v: 'à la seconde où le créneau s’ouvre' }, { k: 'Tu joues', v: 'la confirmation arrive sur ton téléphone' }], src: 'padelsnipe.com, section « Comment ça marche », capture du 8 déc. 2026' },
+          { type: 'bars', title: 'Clubs actifs de l’atlas, par plateforme', unit: 'clubs', items: [{ label: 'Playtomic · 26 pays', v: 6814 }, { label: 'Anybuddy · 2 pays', v: 766 }, { label: 'Playbypoint · 39 pays', v: 347 }], src: 'padelsnipe.com, section des plateformes, capture du 8 déc. 2026', note: 'Soit 7 927 clubs cartographiés, le total affiché en tête du site.' },
+        ],
+      },
+      {
+        id: 'ads', label: 'Ads', intro: 'Les pubs Meta sont prêtes à partir. Ici, le dispositif : la mesure et la règle de décision. Aucune campagne n’a encore assez tourné pour publier un résultat.',
         charts: [
           { type: 'funnel', title: 'Plan de marquage branché', steps: [{ k: 'PageView', v: 'chaque page, après consentement' }, { k: 'Lead', v: 'inscription à la newsletter' }, { k: 'CompleteRegistration', v: 'création de compte' }, { k: 'InitiateCheckout', v: 'clic sur Passer Pro ou Elite' }, { k: 'Purchase', v: 'retour de Stripe, valeur réelle' }], src: 'Guide de lancement des pubs Meta de Padel Snipe, 20 sept. 2026', note: 'Pixel chargé seulement après accord cookies ; UTM lus par GA4' },
           { type: 'rule', title: 'Règle de décision sur le coût d’acquisition', unit: '€', zones: [{ upTo: 25, label: 'sous 25 € : on double et on ouvre une ville', tone: 'go' }, { upTo: 35, label: '25 à 35 € : on change un seul élément', tone: 'mid' }, { upTo: 50, label: 'au-dessus de 35 € : on coupe', tone: 'stop' }], src: 'Guide de lancement des pubs Meta de Padel Snipe, section 6', note: 'Valeur d’un abonné Fondateur : 7 € par mois' },
@@ -154,7 +154,7 @@ export const DOSSIERS: Record<string, Dossier> = {
         ],
       },
       {
-        id: 'ia', label: 'IA', intro: 'Un agent, pas un chatbot : il lit les comptes, choisit, prépare un e-mail ou une tâche HubSpot, et un humain valide avant tout envoi. Sa fiabilité est notée par des contrôles écrits en code.',
+        id: 'ia', label: 'IA', intro: 'Écho est un agent : il lit les comptes, choisit, prépare un e-mail ou une tâche HubSpot, et un humain valide avant tout envoi. Sa fiabilité est notée par des contrôles écrits en code.',
         charts: [
           { type: 'line', title: 'Réussite sur le jeu de test séparé, passage par passage', unit: '%', max: 100, points: [93, 93, 90, 77, 90, 97, 93, 93, 93, 93, 93].map((y, i) => ({ x: ['v3.1', 'v4', 'v11', 'v12', 'v13', 'v14', 'v15', 'v16', 'v17', 'v18', 'v19'][i], y })), src: ECHO, note: 'La chute à 77 % (v12) est une régression attrapée par le banc avant la mise en ligne.' },
           { type: 'list', title: 'L’agent', items: [{ k: 'Outils de l’agent', v: '9' }, { k: 'Outils du connecteur Claude', v: '31 (Gmail, Agenda, HubSpot…)' }, { k: 'Moments de l’année proposés', v: '10 temps forts × 3 formats' }, { k: 'Tests automatiques', v: '471' }, { k: 'Garde-fou', v: 'aucun envoi sans validation humaine' }], src: ECHO },
@@ -371,10 +371,10 @@ export const DOSSIERS: Record<string, Dossier> = {
     ],
     tabs: [
       {
-        id: 'audit', label: 'Audit', intro: 'Avant de conseiller, croiser. Les plateformes publicitaires s’attribuent des ventes que la caisse ne voit pas : la caisse Shopify sert de source de vérité, le reste se recoupe avec elle.',
+        id: 'audit', label: 'Audit', intro: 'Les plateformes publicitaires s’attribuent des ventes que la caisse ne voit pas. La caisse Shopify sert donc de source de vérité, et chaque autre chiffre se recoupe avec elle.',
         charts: [
           { type: 'bars', title: 'Les 27 sources, par origine', unit: 'sources', items: [{ label: 'Shopify : commandes, analytics, CRM', v: 9 }, { label: 'GA4 et Looker Studio', v: 8 }, { label: 'Meta Ads', v: 6 }, { label: 'Brief et pitch de la marque', v: 2 }, { label: 'Google Ads', v: 1 }, { label: 'Enquête client', v: 1 }], src: 'Inventaire des sources de Nexta, regroupé par plateforme' },
-          { type: 'list', title: 'La méthode', items: [{ k: 'Source de vérité', v: 'la caisse Shopify, pas les plateformes' }, { k: 'Recoupement', v: 'chaque chiffre de plateforme face à GA4 et aux commandes' }, { k: 'Sortie', v: '12 recommandations, chacune liée à un indicateur' }, { k: 'Règle santé', v: 'aucune promesse de soin dans les textes' }], src: 'Présentation de Nexta (conformité) et description de la chaîne de traitement' },
+          { type: 'list', title: 'La méthode', items: [{ k: 'Source de vérité', v: 'la caisse Shopify' }, { k: 'Recoupement', v: 'chaque chiffre de plateforme face à GA4 et aux commandes' }, { k: 'Sortie', v: '12 recommandations, chacune liée à un indicateur' }, { k: 'Règle santé', v: 'aucune promesse de soin dans les textes' }], src: 'Présentation de Nexta (conformité) et description de la chaîne de traitement' },
         ],
       },
       {

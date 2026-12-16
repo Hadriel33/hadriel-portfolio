@@ -14,9 +14,9 @@ const LINES: Record<string, string[]> = {
   matrix: ['Je descends de son épaule : je te fais visiter.', 'Celle du milieu, on entre dedans.', 'Chaque carte est un vrai projet.'],
   projet: ['Ici, chaque chiffre a sa source.', 'Le tableau de bord, c’est en dessous.'],
   ia: ['Tu vois les influx ? C’est Écho qui travaille.', 'L’IA propose, un humain valide.'],
-  cv: ['Tout est vrai, promis.'],
+  cv: ['Chaque chiffre a sa source.'],
   contact: ['Un e-mail suffit.', 'Écris-lui !'],
-  thrown: ['Wouhou !', 'Encore !', 'Doucement…', 'Je vole !'],
+  thrown: ['Hop !', 'Encore !', 'Doucement…', 'Je vole !'],
   dodge: ['Raté.', 'Trop lent.', 'Presque !'],
 }
 

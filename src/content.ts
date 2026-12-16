@@ -11,17 +11,6 @@ export const PERSON = {
   github: 'https://github.com/Hadriel33',
 }
 
-// Les couches de l'omamori (hero). La première est la face avant.
-export const LAYERS = [
-  { id: 'face', label: 'Hadriel Dié', stat: 'un profil, six couches', color: '#efe6d2', accent: '#efe6d2' },
-  { id: 'data', label: 'Data', stat: 'score de risque Écho · AUC 0,84', color: '#2a2f8f', accent: '#6edaff' },
-  { id: 'ux', label: 'UX / UI', stat: 'titre Concepteur Designer UI', color: '#f3d6dc', accent: '#d7141a' },
-  { id: 'tech', label: 'Tech', stat: 'Next.js · Supabase · Three.js', color: '#1f6b4a', accent: '#d9ef3a' },
-  { id: 'marketing', label: 'Marketing', stat: 'M2 Data Marketing · ESD Bordeaux', color: '#f0c24a', accent: '#471ec6' },
-  { id: 'sport', label: 'Sport', stat: 'padel · padelsnipe.com', color: '#013bda', accent: '#ffffff' },
-  { id: 'gaming', label: 'Gaming', stat: 'Padel Snipe Smash · WebGL', color: '#e43b44', accent: '#fff200' },
-]
-
 export type Project = {
   id: string
   title: string
@@ -60,7 +49,7 @@ export const PROJECTS: Project[] = [
     stack: ['Next.js', 'TypeScript', 'Supabase', 'Claude Haiku', 'Vercel', 'HubSpot'],
     figures: [
       { v: '0,84', l: 'AUC du score de risque' },
-      { v: '93 %', l: 'réponses justes sur un jeu de test séparé (28 sur 30)' },
+      { v: '93 %', l: 'cas réussis sur un jeu de test séparé (28 sur 30)' },
       { v: '59 vs 18 %', l: 'retour client, suivi ou non' },
     ],
     line: '93 % de cas réussis sur un jeu de test séparé',
@@ -343,7 +332,7 @@ export const TOOLS: { name: string; use: string; short: string }[] = [
   { name: 'HubSpot', use: 'les tâches que prépare Écho', short: 'les tâches d’Écho' },
   { name: 'Stripe', use: 'les offres Pro et Elite de Padel Snipe', short: 'offres Pro et Elite' },
   { name: 'Railway', use: 'le worker temps réel de Padel Snipe', short: 'le worker de Snipe' },
-  { name: 'BullMQ', use: 'les 41 tâches de fond de Padel Snipe', short: '41 workers de Snipe' },
+  { name: 'BullMQ', use: 'les 41 tâches de fond de Padel Snipe', short: '41 tâches de fond de Snipe' },
   { name: 'Search Console', use: 'le suivi SEO de Padel Snipe', short: 'SEO de Padel Snipe' },
   { name: 'GA4', use: 'la mesure chez Rhinov et sur Padel Snipe', short: 'mesure Rhinov et Snipe' },
   { name: 'Meta', use: 'le plan de pub de Padel Snipe, prêt', short: 'plan de pub de Snipe' },
