@@ -785,15 +785,18 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       o.el.style.opacity = vis.toFixed(3)
       o.el.style.visibility = vis < 0.01 ? 'hidden' : ''
       if (vis > 0.01) {
-        // une place fixe à l'écran, du côté opposé au voyageur, dans le haut du cadre : jamais sur la stèle ni sur lui
-        proj.copy(hp).add(tmp.set(0, 1.2, 0)).project(camera)
-        const heroLeft = proj.x < 0
-        const nwL = w < 760
-        // en haut, au centre, comme un sous-titre de jeu : ni sur la stèle ni sur le voyageur, quel que soit le plan
-        void heroLeft
-        const sx = w / 2
-        const sy = nwL ? h * 0.2 : Math.max(150, h * 0.19)
-        const side = 0
+        // bureau : sur le côté opposé à la stèle, à mi-hauteur, quand il y a la place sans toucher le voyageur ;
+        // sinon (mobile, plan serré) en haut au centre, comme un sous-titre de jeu. Jamais sur lui ni sur la stèle.
+        proj.copy(hp).add(tmp.set(0, 1.0, 0)).project(camera)
+        const heroX = (proj.x * 0.5 + 0.5) * w
+        o.stele.getWorldPosition(proj); proj.project(camera)
+        const steleRight = proj.x > 0
+        const nwL = w < 760, PW = 320, M = Math.max(40, w * 0.06)
+        let side = 0, sx = w / 2, sy = nwL ? h * 0.2 : Math.max(150, h * 0.19)
+        if (!nwL) {
+          if (steleRight && M + PW < heroX - 70) { side = 1; sx = M; sy = h * 0.4 }
+          else if (!steleRight && w - M - PW > heroX + 70) { side = -1; sx = w - M; sy = h * 0.4 }
+        }
         o.el.style.transform = `translate(${sx.toFixed(0)}px, ${sy.toFixed(0)}px) translate(${side > 0 ? '0' : side < 0 ? '-100%' : '-50%'}, -50%)`
         o.el.classList.toggle('mid', side === 0)
         o.el.classList.toggle('left', side < 0)
