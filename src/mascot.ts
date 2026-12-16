@@ -143,7 +143,7 @@ export function initMascot(layer: HTMLElement) {
     if (k === S.k && dpr === S.dpr && zbuf.length > 1) return false
     S.k = k; S.dpr = dpr
     // corps fin et long : un serpent se lit à sa longueur (un corps épais se lit comme une tache)
-    S.sp = 7 * k; S.R = 8 * k; S.Zm = 27.6 * k; S.yM = 40.8 * k
+    S.sp = 7 * k; S.R = 10.5 * k; // un corps plus épais : à la taille des cartes, il se lisait comme un trait S.Zm = 27.6 * k; S.yM = 40.8 * k
     // la case : assez grande pour qu'on lise les caractères, même quand le serpent rapetisse
     S.cw = Math.max(3.4, 4.6 * k); S.ch = S.cw * 1.27; S.fs = S.cw / 0.636
     S.font = `${S.fs.toFixed(2)}px "Departure Mono", ui-monospace, monospace`

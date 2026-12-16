@@ -492,9 +492,35 @@ function initWorld3D(host: HTMLElement): WorldAPI {
         torches.push({ flame: fl, p: V(bx, 1.85, bz) })
       }
     }
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(26, 12, 1.2, 26, 12, 1), lit('pierre', { grain: 0.9, grainScale: 2, patch: 0.5 }))
-    wall.position.set(gx, 6, HALL_Z - 20)
-    scene.add(wall)
+    // le fond de la salle : un mur plus proche, percé d'une grande arche, deux braseros contre lui ; les cartes
+    // se lisent devant un lieu, pas devant le vide
+    const wz = HALL_Z - 13
+    for (const sd of [-1, 1]) {
+      const pan = new THREE.Mesh(new THREE.BoxGeometry(9, 12, 1.2, 18, 24, 1), lit('pierre', { grain: 0.9, grainScale: 2, patch: 0.5 }))
+      pan.position.set(gx + sd * 7.5, 6, wz)
+      scene.add(pan)
+    }
+    const archTop = new THREE.Mesh(new THREE.BoxGeometry(6, 4.4, 1.2, 12, 8, 1), lit('pierre', { grain: 0.9, grainScale: 2 }))
+    archTop.position.set(gx, 9.8, wz)
+    scene.add(archTop)
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(3, 0.35, 8, 40, Math.PI), lit('pierre', { grain: 0.8, grainScale: 3 }))
+    arch.position.set(gx, 7.6, wz + 0.7)
+    scene.add(arch)
+    // par l'arche, la lune et la nuit : une profondeur derrière les cartes
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), lit('sol', { grain: 0.4 }))
+    back.position.set(gx, 4, wz - 30); back.rotation.x = -0.2
+    scene.add(back)
+    for (const sd of [-1, 1]) {
+      const bx = gx + sd * 4.2, bz = wz + 1.6
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.4, 10), lit('pierre', { grain: 0.8, grainScale: 4 }))
+      ped.position.set(bx, 0.7, bz)
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.28, 0.32, 14), lit('acier'))
+      bowl.position.set(bx, 1.5, bz)
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 10), lit('flamme', { emitBoost: 1.2 }))
+      fl.position.set(bx, 1.75, bz)
+      scene.add(ped, bowl, fl)
+      torches.push({ flame: fl, p: V(bx, 1.95, bz), wall: true } as any)
+    }
   }
   // --- ciel : la lune ---
   const moon = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 16), lit('lune'))

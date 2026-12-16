@@ -99,10 +99,11 @@ function racketShape(holes: boolean) {
   s.lineTo(-0.045, 0.0)
   s.closePath()
   if (holes) {
-    for (let row = 0, y = 0.45; y < 0.84; y += 0.07, row++) for (let x = -0.21; x <= 0.21; x += 0.07) {
-      const xx = x + (row % 2 ? 0.035 : 0)
-      if ((xx / 0.185) ** 2 + ((y - cy) / 0.23) ** 2 > 1) continue
-      const h = new THREE.Path(); h.absarc(xx, y, 0.019, 0, TAU, true); s.holes.push(h)
+    // des trous assez gros pour tenir dans une case de glyphe à la taille d'une carte : c'est eux qui font la raquette
+    for (let row = 0, y = 0.44; y < 0.84; y += 0.085, row++) for (let x = -0.22; x <= 0.22; x += 0.085) {
+      const xx = x + (row % 2 ? 0.0425 : 0)
+      if ((xx / 0.17) ** 2 + ((y - cy) / 0.215) ** 2 > 1) continue
+      const h = new THREE.Path(); h.absarc(xx, y, 0.03, 0, TAU, true); s.holes.push(h)
     }
   }
   return s
@@ -121,11 +122,11 @@ const snipe: Def = { yaw: -0.42, swing: 0.28, elev: 0.34, margin: 0.93, build(c)
   for (let j = 1; j <= 2; j++) put(r, mesh(box(0.012, 0.012, 0.74), 'socle', '#9aa3b8'), -0.79, j * 0.18, 0.37)
   // la raquette, penchée contre la vitre : face sombre en carbone percée de trous (une face blanche se lisait
   // comme une tête), cadre cyan lumineux, manche gainé et dragonne
-  const rk = put(r, new THREE.Group(), 0.04, 0.0, -0.5, -0.2, 0.32, 0.16)
+  const rk = put(r, new THREE.Group(), 0.12, 0.0, -0.5, -0.25, 0.42, 0.42) // bien penchée : une raquette posée, pas une loupe debout
   rk.scale.setScalar(1.55)
   const face = new THREE.ExtrudeGeometry(racketShape(true), { depth: 0.03, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 2, curveSegments: 10 })
   face.translate(0, 0, -0.015)
-  put(rk, mesh(face, 'socle', '#2a3a70')) // mat : il ne renvoie pas la lumière en blanc
+  put(rk, mesh(face, 'émail', '#e8ecf4', { emitBoost: 0.35 })) // face claire et percée : les trous se lisent en noir
   const rim = new THREE.Shape(), hole = new THREE.Path()
   rim.absellipse(0, 0.62, 0.264, 0.324, 0, TAU, false, 0)
   hole.absellipse(0, 0.62, 0.232, 0.292, 0, TAU, true, 0)
