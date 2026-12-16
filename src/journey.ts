@@ -37,6 +37,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 /** Le sentier : abscisse du milieu du chemin pour une profondeur z. */
 export const pathX = (z: number) => 2.0 * Math.sin(z * 0.07) + 1.1 * Math.sin(z * 0.023 + 1)
 const START_Z = 3
+// à l'accueil, il se tient de trois quarts, tourné vers le feu de camp (pas face à la caméra)
+const HOME_YAW = Math.PI - 1.1
 const GATE_Z = -96
 const HALL_Z = -112
 
@@ -570,7 +572,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     hero = h
     h.addTo(scene, gr.overlay)
     h.root.position.set(pathX(START_Z), H(pathX(START_Z), START_Z), START_Z)
-    h.root.rotation.y = Math.PI // il regarde le sentier (vers -z)
+    h.root.rotation.y = HOME_YAW
     // l'emblème de la cape : le logo HD
     logoGeometry(0.26, 0.02, 56).then((g) => { if (g) h.emblem.geometry = g })
     // il apparaît dans une gerbe de glyphes (le modèle arrive après le décor)
@@ -607,7 +609,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   addEventListener('pointermove', (e) => { pointer.x = (e.clientX / w) * 2 - 1; pointer.y = (e.clientY / h) * 2 - 1 }, { passive: true })
 
   const clock = new THREE.Clock()
-  let t = 0, heroZ = START_Z, heroYaw = Math.PI, acc = 0
+  let t = 0, heroZ = START_Z, heroYaw = HOME_YAW, acc = 0
   const cam = V(), look = V(), camS = V(), lookS = V()
   let first = true
   let flashT = -9
@@ -660,7 +662,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       let yaw = Math.atan2(pathX(ahead) - hx, ahead - heroZ)
       const near = stationObjs.find((o) => Math.abs(heroZ - (o.s.z + 1.4)) < 0.6)
       if (near && hero.walk < 0.25) yaw = Math.atan2(near.stele.position.x - hx, near.stele.position.z - heroZ)
-      if (d < 0.01) yaw = Math.PI // à l'accueil, il regarde le chemin
+      if (d < 0.01) yaw = HOME_YAW
       let dy = yaw - heroYaw
       dy = Math.atan2(Math.sin(dy), Math.cos(dy))
       heroYaw += dy * Math.min(1, dt * 5)
