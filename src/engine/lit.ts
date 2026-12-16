@@ -31,8 +31,9 @@ export const LIGHTS = {
 }
 
 /** Place la lumière ponctuelle i (torche, lanterne). intensité 0 = éteinte. */
+const _pc = new THREE.Color()
 export function setPoint(i: number, pos: THREE.Vector3, radius: number, color: THREE.ColorRepresentation, intensity: number) {
-  const c = new THREE.Color(color)
+  const c = _pc.set(color) // couleur de travail : rien n'est alloué à chaque image
   LIGHTS.uPt.value[i].set(pos.x, pos.y, pos.z, radius)
   LIGHTS.uPtC.value[i].set(c.r, c.g, c.b, intensity)
 }

@@ -65,6 +65,9 @@ export const MATS: Mat[] = [
   { name: 'astre', ramp: ' .+*oO0@', color: '#ffffff' },
   // les crêtes lointaines : une silhouette en contre-jour sur le couchant, à peine dessinée
   { name: 'crête', ramp: ' ..,:;-=', color: '#6a5f8f', grain: 0.4, grainScale: 0.08, dither: 1.5, bright: 0.55, haze: 0.5 },
+  // la roche du sanctuaire (salle des projets) : une pierre chaude et sourde, des glyphes légers ; elle prend la
+  // lumière des braseros sans concurrencer les cartes
+  { name: 'roche', ramp: ' ..,:;=+', color: '#8f8079', grain: 0.6, grainScale: 2.2, patch: 0.5, dither: 1.2, bright: 0.42, haze: 0.12 },
 ]
 export const MAT = Object.fromEntries(MATS.map((m, i) => [m.name, i])) as Record<string, number>
 

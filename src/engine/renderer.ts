@@ -52,6 +52,8 @@ export type SkyParams = {
   stars: number // quantité d'étoiles
   fogNear: number; fogFar: number; far: number // le décor lointain se fond dans le ciel (mêmes valeurs que LIGHTS)
   time: number
+  stretch?: number // étire le ciel en hauteur (1 = naturel) autour de `pivot` : par une baie, on voit en peu de place la braise puis le violet
+  pivot?: number
 }
 
 export const DEFAULT_PARAMS: GlyphParams = {
@@ -73,7 +75,7 @@ uniform vec3 uBg;
 uniform vec2 uAtlasGrid;
 varying vec2 vUv;
 // le ciel
-uniform float uSkyOn, uSkyBack, uSkyGlyph, uClouds, uStars, uTime, uSkyRow, uStarRow, uWaterRow, uFarS;
+uniform float uSkyOn, uSkyBack, uSkyGlyph, uClouds, uStars, uTime, uSkyRow, uStarRow, uWaterRow, uFarS, uSkyStr, uSkyPiv;
 uniform vec2 uFogS;
 uniform mat4 uInvProj, uCamWorld;
 uniform vec3 uZen, uUp, uLow, uEmber, uGlow, uShadow, uBelt, uGnd, uSunD, uMoonD, uSil;
@@ -129,7 +131,7 @@ vec3 rayAt(vec2 px) {
 }
 // la couleur du ciel dans la direction d (linéaire)
 vec3 skyCol(vec3 d, out float sunSide) {
-  float e = d.y;
+  float e = (d.y - uSkyPiv) * uSkyStr + uSkyPiv;
   vec2 hz = normalize(d.xz + 1e-5), sz = normalize(uSunD.xz);
   sunSide = dot(hz, sz) * 0.5 + 0.5;
   vec3 c = mix(uLow, uUp, smoothstep(0.03, 0.26, e));
@@ -151,7 +153,7 @@ vec3 skyCell(ivec2 cell, vec2 f, vec3 backPx) {
   vec2 cpx = (vec2(cell) + 0.5) * uCellPx;
   vec3 d = rayAt(cpx);
   float ss; vec3 sc = skyCol(d, ss);
-  float e = d.y;
+  float e = (d.y - uSkyPiv) * uSkyStr + uSkyPiv;
   float dn = fract(sin(dot(vec2(cell), vec2(12.9898, 78.233))) * 43758.5453);
   float lum = dot(sc, vec3(0.3, 0.55, 0.15));
   // nuages : longues bandes (stratus) accrochées au monde, éclairées par-dessous du côté du soleil
@@ -286,7 +288,7 @@ class GlyphPass extends Pass {
         uFill: { value: p.fill }, uEdge: { value: p.edge }, uEdgeK: { value: p.edgeK }, uBg: { value: p.bg },
         uDither: { value: p.dither }, uSat: { value: p.sat }, uJitter: { value: p.jitter },
         uAtlasGrid: { value: new THREE.Vector2(ACOLS, AROWS) },
-        uSkyOn: { value: 0 }, uSkyBack: { value: 0.4 }, uSkyGlyph: { value: 1 }, uClouds: { value: 1 }, uStars: { value: 1 }, uTime: { value: 0 },
+        uSkyOn: { value: 0 }, uSkyStr: { value: 1 }, uSkyPiv: { value: 0 }, uSkyBack: { value: 0.4 }, uSkyGlyph: { value: 1 }, uClouds: { value: 1 }, uStars: { value: 1 }, uTime: { value: 0 },
         uSkyRow: { value: MAT['ciel'] }, uStarRow: { value: MAT['astre'] }, uWaterRow: { value: MAT['eau'] }, uFarS: { value: 200 }, uFogS: { value: new THREE.Vector2(16, 62) },
         uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() },
         uZen: { value: new THREE.Color() }, uUp: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uEmber: { value: new THREE.Color() },
@@ -319,6 +321,7 @@ class GlyphPass extends Pass {
       u.uZen.value.copy(k.zenith); u.uUp.value.copy(k.upper); u.uLow.value.copy(k.low); u.uEmber.value.copy(k.ember)
       u.uGlow.value.copy(k.glow); u.uShadow.value.copy(k.shadow); u.uBelt.value.copy(k.belt); u.uGnd.value.copy(k.ground)
       u.uSunD.value.copy(k.sunDir).normalize(); u.uMoonD.value.copy(k.moonDir).normalize(); u.uSil.value.copy(k.silhouette)
+      u.uSkyStr.value = k.stretch ?? 1; u.uSkyPiv.value = k.pivot ?? 0
       u.uSkyBack.value = k.backdrop; u.uSkyGlyph.value = k.glyphs; u.uClouds.value = k.clouds; u.uStars.value = k.stars; u.uTime.value = k.time
       u.uFogS.value.set(k.fogNear, k.fogFar); u.uFarS.value = k.far
     }

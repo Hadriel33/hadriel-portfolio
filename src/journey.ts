@@ -10,6 +10,7 @@ import { GlyphRenderer, type SkyParams } from './engine/renderer'
 import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
 import { makeGround, makeRock, makeTorch, Grass, Sparks, rng, fbm, logoGeometry } from './engine/props'
 import { Hero, lantern, blade, snakeCoil, bootMesh, type Piece } from './engine/hero'
+import { buildSanctuary } from './sanctuaire'
 
 export type WorldState = {
   open: number // 0..1 l'accueil se met en place
@@ -275,7 +276,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   const sky: SkyParams = {
     zenith: C('#0e1b4d'), upper: C('#2b2c72'), low: C('#6b3d7e'), ember: C('#e2733c'), glow: C('#d9662e'),
     shadow: C('#2f3762'), belt: C('#9c5a86'), ground: C('#0d0b18'),
-    sunDir: SUN, moonDir: V(-0.267, 0.03, 0.963).normalize(), silhouette: C('#0d0c1c'),
+    sunDir: SUN.clone(), moonDir: V(-0.267, 0.03, 0.963).normalize(), silhouette: C('#0d0c1c'),
     backdrop: 0.5, glyphs: 1.35, clouds: 1, stars: 1, fogNear: 18, fogFar: 74, far: 200, time: 0,
   }
   const gr = new GlyphRenderer(canvas, scene, camera, { cell: lite ? 10 : 12, ss: lite ? 1 : 2, bloom: 0.75, fill: 0.1, sky })
@@ -298,6 +299,38 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     LIGHTS.uFogCol.value.setRGB(0.05, 0.045, 0.13)
     LIGHTS.uFogSun.value.setRGB(0.42, 0.15, 0.1)
     LIGHTS.uFogSunK.value = 1
+  }
+  // Le couchant grandit avec chaque pièce portée : à l'accueil, le ciel violet où la lune se lève (inchangé) ;
+  // à chaque stèle, la braise de l'horizon s'avive un peu ; derrière la porte, tout le couchant est en feu.
+  // `dusk` (0..1) suit les pièces portées (leur niveau, déjà lissé) et le passage de la porte. Rien n'est alloué
+  // par image : on mélange des couleurs préparées ici.
+  const DUSK = {
+    ember: [sky.ember.clone(), C('#ff5a1f')], glow: [sky.glow.clone(), C('#ff7326').multiplyScalar(1.25)],
+    low: [sky.low.clone(), C('#8e3a6c')], belt: [sky.belt.clone(), C('#c4607a')], upper: [sky.upper.clone(), C('#33297a')],
+    key: [new THREE.Color(0.6, 0.34, 0.19), new THREE.Color(0.82, 0.4, 0.16)],
+    fogSun: [new THREE.Color(0.42, 0.15, 0.1), new THREE.Color(0.66, 0.2, 0.08)],
+  } as const
+  const SUN_FIRE = V(SUN.x, -0.012, SUN.z).normalize() // le soleil remonte à fleur d'horizon : la lueur s'étale
+  let dusk = 0
+  const applyDusk = (k: number, inHall: number) => {
+    sky.ember.lerpColors(DUSK.ember[0], DUSK.ember[1], k)
+    sky.glow.lerpColors(DUSK.glow[0], DUSK.glow[1], k)
+    sky.low.lerpColors(DUSK.low[0], DUSK.low[1], k)
+    sky.belt.lerpColors(DUSK.belt[0], DUSK.belt[1], k)
+    sky.upper.lerpColors(DUSK.upper[0], DUSK.upper[1], k)
+    sky.sunDir.lerpVectors(SUN, SUN_FIRE, k)
+    LIGHTS.uMoonCol.value.lerpColors(DUSK.key[0], DUSK.key[1], k)
+    LIGHTS.uFogSun.value.lerpColors(DUSK.fogSun[0], DUSK.fogSun[1], k)
+    // dans le sanctuaire, la roche coupe le couchant et l'appui du ciel : il fait chaud dedans (les braseros),
+    // froid dehors (le ciel par la baie) ; quelques étoiles de plus dans la baie
+    LIGHTS.uMoonCol.value.multiplyScalar(1 - 0.5 * inHall)
+    LIGHTS.uFillCol.value.multiplyScalar(1 - 0.75 * inHall)
+    // par la baie, on ne voit qu'une tranche du ciel : on l'étire en hauteur (la braise en bas, le violet et ses
+    // étoiles en haut) et la lueur du soleil se resserre, sinon toute la baie virerait au rose uni
+    sky.stretch = 1 + inHall * 4.5
+    sky.pivot = 0.095
+    sky.glow.multiplyScalar(1 - 0.65 * inHall)
+    sky.stars = 1 + inHall * 7
   }
 
   // --- sol, sentier, eau ---
@@ -458,6 +491,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   host.parentElement?.appendChild(sr)
 
   // --- la porte de pierre et la salle ---
+  const winLight = V()
   {
     const gx = pathX(GATE_Z)
     for (const s of [-1, 1]) {
@@ -487,59 +521,15 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       emb.position.set(gx, 7.0, GATE_Z + 0.76)
       scene.add(emb)
     })
-    // salle : dalles, colonnes à base et chapiteau, braseros entre les colonnes, mur du fond percé d'une arche
+    // salle : des dalles au sol
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 40, 52, 80).rotateX(-Math.PI / 2), lit('dalle', { grain: 0.6, grainScale: 1.2, patch: 0.6 }))
     floor.position.set(gx, 0.02, HALL_Z)
     scene.add(floor)
-    const colMat = lit('pierre', { grain: 0.8, grainScale: 4, patch: 0.3 })
-    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) {
-      const z = HALL_Z + 9 - i * 6, x = gx + s * 7.2
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.58, 7, 16, 6), colMat)
-      shaft.position.set(x, 3.7, z)
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.4, 1.5), colMat)
-      base.position.set(x, 0.2, z)
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 1.5), colMat)
-      cap.position.set(x, 7.4, z)
-      scene.add(shaft, base, cap)
-      if (i < 4) {
-        // brasero : un pied de pierre, une coupe, une flamme ; il compte parmi les torches (lumière la plus proche)
-        const bz = z - 3, bx = gx + s * 5.6
-        const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 1.1, 10), colMat)
-        ped.position.set(bx, 0.55, bz)
-        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.22, 0.28, 14), lit('acier'))
-        bowl.position.set(bx, 1.2, bz)
-        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 10), lit('flamme', { emitBoost: 1.2 }))
-        fl.position.set(bx, 1.6, bz)
-        scene.add(ped, bowl, fl)
-        torches.push({ flame: fl, p: V(bx, 1.85, bz) })
-      }
-    }
-    // le fond de la salle : un mur plus proche, percé d'une grande arche, deux braseros contre lui ; les cartes
-    // se lisent devant un lieu, pas devant le vide
-    const wz = HALL_Z - 13
-    for (const sd of [-1, 1]) {
-      const pan = new THREE.Mesh(new THREE.BoxGeometry(9, 12, 1.2, 18, 24, 1), lit('pierre', { grain: 0.9, grainScale: 2, patch: 0.5 }))
-      pan.position.set(gx + sd * 7.5, 6, wz)
-      scene.add(pan)
-    }
-    const archTop = new THREE.Mesh(new THREE.BoxGeometry(6, 4.4, 1.2, 12, 8, 1), lit('pierre', { grain: 0.9, grainScale: 2 }))
-    archTop.position.set(gx, 9.8, wz)
-    scene.add(archTop)
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(3, 0.35, 8, 40, Math.PI), lit('pierre', { grain: 0.8, grainScale: 3 }))
-    arch.position.set(gx, 7.6, wz + 0.7)
-    scene.add(arch)
-    // par l'arche, le ciel du couchant : une profondeur derrière les cartes
-    for (const sd of [-1, 1]) {
-      const bx = gx + sd * 4.2, bz = wz + 1.6
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.4, 10), lit('pierre', { grain: 0.8, grainScale: 4 }))
-      ped.position.set(bx, 0.7, bz)
-      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.28, 0.32, 14), lit('acier'))
-      bowl.position.set(bx, 1.5, bz)
-      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 10), lit('flamme', { emitBoost: 1.2 }))
-      fl.position.set(bx, 1.75, bz)
-      scene.add(ped, bowl, fl)
-      torches.push({ flame: fl, p: V(bx, 1.95, bz), wall: true } as any)
-    }
+    // le sanctuaire : la salle est taillée dans la roche (murs courbes, niches et leurs braseros, baie au fond).
+    // Les braseros des niches comptent parmi les torches : ils prennent les lumières les plus proches.
+    const sanct = buildSanctuary(scene, gx, GATE_Z, HALL_Z)
+    for (const b of sanct.braziers) torches.push(b)
+    winLight.copy(sanct.winLight)
   }
   // le ciel (dégradé, nuages, étoiles, pleine lune) est dessiné par le moteur derrière le décor : `sky`.
   // Tout autour, au loin, des crêtes basses : sur le couchant elles se découpent en contre-jour, à l'opposé elles
@@ -626,6 +616,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   let viewShift = 0
   let hallK = 0
   const tmp = V(), proj = V()
+  const lightRef = V()
+  const WIN_COL = new THREE.Color(0.5, 0.42, 1.0)
 
   // hors de l'écran (sections du bas, page projet), le monde ne se dessine plus
   let onScreen = true
@@ -757,8 +749,10 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const hall = sss((d - 0.93) / 0.07)
     hallK = hall
     if (hall > 0) {
-      cam.lerp(V(gx, 2.6, HALL_Z + 9.5), hall)
-      look.lerp(V(gx, 2.2, HALL_Z - 6), hall)
+      // un peu plus haut qu'avant, le regard un peu plus plongeant : au-dessus de la carte du centre, la baie
+      // cadre le bas du ciel (la braise de l'horizon sous le violet), les dalles prennent la lumière des niches
+      cam.lerp(V(gx, 3.4, HALL_Z + 9.5), hall)
+      look.lerp(V(gx, 2.0, HALL_Z - 6), hall)
     }
     cam.z -= sss(S.dash) * 8
     cam.x += pointer.x * 0.25 * (1 - hall)
@@ -768,20 +762,32 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     camS.lerp(cam, ks); lookS.lerp(look, ks)
     camera.position.copy(camS)
     camera.lookAt(lookS)
-    camera.fov = mix(30, 36, k) + sss(S.dash) * 24
+    // en portrait, la salle s'ouvre un peu plus large : la baie ne passe pas derrière le titre
+    camera.fov = mix(30, 36, k) + hallK * (nw ? 8 : 0) + sss(S.dash) * 24
     if (Math.abs(viewShift) > 0.001) camera.setViewOffset(w, h, viewShift * w, 0, w, h)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
 
-    // --- lumières : la lanterne (0), les torches les plus proches (1..6), la pièce qui attend (7) ---
-    const near = torches.map((o, i) => ({ i, d: o.p.distanceToSquared(camS) })).sort((a, b) => a.d - b.d).slice(0, 5)
+    // --- le couchant : il suit les pièces portées, puis la porte ---
+    let lv = 0
+    for (const o of stationObjs) lv += o.level
+    const duskT = clamp((lv / STATIONS.length) * 0.82 + gate * 0.18)
+    dusk = reduced ? duskT : dusk + (duskT - dusk) * Math.min(1, dt * 2.5)
+    applyDusk(dusk, hall)
+
+    // --- lumières : la lanterne (0), les torches les plus proches (1..5), l'appoint du voyageur (6), la pièce qui
+    // attend (7). Dans la salle, le voyageur est resté à la porte : son appoint va à un sixième brasero, la lumière
+    // de la pièce va à la baie ; les torches retenues sont les plus proches de ce que la caméra regarde.
+    lightRef.copy(camS).lerp(lookS, hall)
+    const inHall = hall > 0.5
+    const near = torches.map((o, i) => ({ i, d: o.p.distanceToSquared(lightRef) })).sort((a, b) => a.d - b.d).slice(0, inHall ? 6 : 5)
     near.forEach((n, j) => {
       const o = torches[n.i]
       const fl = reduced ? 0.9 : 0.85 + Math.sin(t * 11 + n.i * 3) * 0.08 + Math.sin(t * 23 + n.i) * 0.06
       const camp = (o as any).camp
       // dans la salle, les braseros portent plus loin : des flaques chaudes sur les dalles et les colonnes
-      const hk = 1 + hallK * 0.45
-      setPoint(1 + j, o.p, (camp ? 7 : 5.5) * hk, '#ff9a3c', (camp ? 2.6 : 2.0) * fl * (1 + hallK * 0.2))
+      // dans la salle, les braseros des niches font des flaques chaudes serrées : la roche autour reste sombre
+      setPoint(1 + j, o.p, (camp ? 7 : 5.5) * (1 - hallK * 0.18), '#ff9a3c', (camp ? 2.6 : 2.0) * fl * (1 + hallK * 0.25))
       o.flame.scale.set(1, fl * 1.1, 1)
     })
     for (const o of stationObjs) {
@@ -793,7 +799,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // à mi-hauteur : le buste et les jambes ; à la prise d'une pièce, un éclair de sa couleur l'enveloppe
     const fk = reduced ? 0 : Math.max(0, 1 - (t - flashT) / 1.4)
     const fill = new THREE.Color('#a9bcff').lerp(flashCol, fk * 0.85)
-    setPoint(6, V(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 6 + fk * 2, fill, 1.5 + fk * 1.3)
+    if (!inHall) setPoint(6, V(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 6 + fk * 2, fill, 1.5 + fk * 1.3)
     // la prochaine pièce flotte au-dessus de sa stèle, dans sa lumière
     const next = stationObjs.find((o) => !o.done)
     if (next && gate < 0.01) {
@@ -803,6 +809,9 @@ function initWorld3D(host: HTMLElement): WorldAPI {
         const g = PIECE_GLYPH[next.s.piece], a = Math.random() * Math.PI * 2
         sparks.emit(next.top.x + Math.cos(a) * 0.35, next.top.y - 0.25 + Math.random() * 0.5, next.top.z + Math.sin(a) * 0.35, 0, 0.25, 0, 1.2, g[Math.floor(Math.random() * g.length)], c, 0.16)
       }
+    } else if (inHall) {
+      // le ciel entre par la baie : une lumière froide, violette, sur l'encadrement et les dalles devant elle
+      setPoint(7, winLight, 8, WIN_COL, 1.9)
     } else {
       // toutes les pièces sont portées : la lumière éclaire le logo du linteau
       const gx2 = pathX(GATE_Z)
