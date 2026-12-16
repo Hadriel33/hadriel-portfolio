@@ -545,6 +545,8 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
         c.dio.root.visible = false; c.dio.ov.visible = false
         scene.add(c.dio.root); gr.overlay.add(c.dio.ov)
       } catch { giveUp(c) }
+      // une scène par tâche : les neuf d'un coup faisaient une longue tâche pendant qu'on marche
+      await new Promise((r) => setTimeout(r, 0))
     }
     // les shaders se compilent en tâche de fond (le voyage ne doit pas hoqueter pendant que la salle se prépare)
     if (gr.renderer.extensions.has('KHR_parallel_shader_compile')) {

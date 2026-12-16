@@ -329,7 +329,12 @@ function animateDash(to: number, ms: number) {
   requestAnimationFrame(step)
 }
 
+// ce que la page ouverte a branché (tableau de bord, apparitions) : défait quand elle se ferme ou qu'une autre la remplace
+let unwire: (() => void) | null = null
+function unwirePage() { unwire?.(); unwire = null }
+
 function render(id: string) {
+  unwirePage()
   pj.innerHTML = projectHTML(id)
   pj.setAttribute('aria-label', proj(id).title)
   pj.scrollTop = 0
@@ -403,6 +408,7 @@ function closeProject(fromPop = false) {
       hall?.unpage()
       world.pause(false)
       pj.hidden = true
+      unwirePage()
       pj.innerHTML = ''
       document.documentElement.classList.remove('pj-open')
       lenis?.start()
@@ -430,9 +436,10 @@ function wirePage(id: string) {
   const nx = $<HTMLAnchorElement>('.pj-next', pj)
   nx.addEventListener('click', (e) => { e.preventDefault(); nextProject(nx.dataset.next!) })
   // tableau de bord : onglets, graphiques qui se dessinent à l'entrée, info-bulles (src/charts.ts)
-  wireDashboard(pj)
+  const undash = wireDashboard(pj)
   // apparitions à l'entrée dans l'écran
   const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { root: pj, threshold: 0.2 })
+  unwire = () => { undash(); io.disconnect() }
   $$('.pj-sec, .pj-sec-h, .pj-next', pj).forEach((s) => io.observe(s))
   $$('.pj-sec-h h2', pj).forEach((h) => h.classList.add('tt'))
   // galerie : plein écran au clic

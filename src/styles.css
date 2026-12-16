@@ -157,6 +157,12 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
   .spec .spec-cv { flex-basis: 100%; gap: var(--s3); justify-content: flex-start; }
   .spec .spec-cv::before { content: none !important; }
   .spec .spec-cv dt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  /* le poste et la ligne des rôles passent devant les bandes de glyphes du ciel : un voile de nuit très doux derrière
+     eux, sans bord ni cadre, qui s'éteint avant les côtés et avant le voyageur */
+  .spec { isolation: isolate; }
+  .role { z-index: 1; }
+  .spec::before { content: ''; position: absolute; z-index: -1; pointer-events: none; left: calc(-1 * var(--gut)); right: calc(-1 * var(--gut)); top: -46px; bottom: -30px;
+    background: radial-gradient(ellipse 72% 62% at 36% 50%, rgba(var(--night-rgb), .8) 0%, rgba(var(--night-rgb), .62) 45%, rgba(var(--night-rgb), .22) 78%, rgba(var(--night-rgb), 0) 100%); }
   /* l'accroche passe devant les jambes du voyageur : un fond de nuit derrière elle */
   .foot::before { content: ''; position: absolute; z-index: -1; pointer-events: none; left: calc(-1 * var(--gut)); right: calc(-1 * var(--gut)); top: calc(-1 * var(--s8)); bottom: calc(-1 * var(--s8));
     background: linear-gradient(0deg, rgba(var(--night-rgb), .94) 0%, rgba(var(--night-rgb), .86) 55%, rgba(var(--night-rgb), 0) 100%); }

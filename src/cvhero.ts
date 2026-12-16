@@ -52,6 +52,7 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
     gr.overlay.add(sparks.points)
     resize()
     hero = await Hero.load(new URL('./models/voyageur.json', document.baseURI).href, 0)
+    if (!gr) { hero = null; return } // libéré pendant le chargement : on recommencera au retour
     hero.addTo(scene, gr.overlay)
     for (const p of PIECES) hero.equip(p, 1)
     logoGeometry(0.26, 0.02, 56).then((g) => { if (g && hero) hero.emblem.geometry = g })
@@ -73,7 +74,8 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
     gr.regrid()
     sparks.px = h * gr.renderer.getPixelRatio() * 0.9
   }
-  new ResizeObserver(resize).observe(canvas)
+  const ro = new ResizeObserver(resize)
+  ro.observe(canvas)
 
   // la lumière de la fiche, celle du voyage à l'heure bleue : le couchant rasant et chaud d'un côté, le ciel froid
   // de l'autre, un contre-jour de la couleur du domaine, la lanterne
@@ -148,16 +150,45 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
   }
 
   // pivoter au pointeur / au doigt
-  canvas.addEventListener('pointerdown', (e) => { drag = true; dragX = e.clientX; canvas.setPointerCapture(e.pointerId) })
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return
-    const dx = e.clientX - dragX
-    dragX = e.clientX
-    dragOff += dx * 0.012
-  })
-  const end = () => { drag = false }
-  canvas.addEventListener('pointerup', end)
-  canvas.addEventListener('pointercancel', end)
+  const bind = (cv: HTMLCanvasElement) => {
+    cv.addEventListener('pointerdown', (e) => { drag = true; dragX = e.clientX; cv.setPointerCapture(e.pointerId) })
+    cv.addEventListener('pointermove', (e) => {
+      if (!drag) return
+      const dx = e.clientX - dragX
+      dragX = e.clientX
+      dragOff += dx * 0.012
+    })
+    const end = () => { drag = false }
+    cv.addEventListener('pointerup', end)
+    cv.addEventListener('pointercancel', end)
+  }
+  bind(canvas)
+
+  // loin de la fiche depuis 20 s, on rend le contexte WebGL (comme le feu de camp) ; au retour, un canvas neuf (un
+  // contexte perdu ne se recrée pas sur le même) et le moteur se reconstruit. Le décor de la scène est gardé.
+  let near = false, dropT = 0
+  function release() {
+    if (!gr) return
+    cancelAnimationFrame(raf); raf = 0
+    const g = gr
+    gr = null
+    if (hero) { scene.remove(hero.root, hero.cloth.mesh); hero.mixer.stopAllAction(); hero = null }
+    g.glyphs.dispose(); g.bloom.dispose(); g.composer.dispose()
+    ;(g.glyphs.mat.uniforms.uAtlas.value as THREE.Texture | undefined)?.dispose()
+    g.renderer.dispose()
+    g.renderer.forceContextLoss()
+    const fresh = canvas.cloneNode(false) as HTMLCanvasElement
+    ro.unobserve(canvas)
+    canvas.replaceWith(fresh)
+    canvas = fresh
+    ro.observe(canvas)
+    bind(canvas)
+  }
+  new IntersectionObserver(([en]) => {
+    near = en.isIntersecting
+    clearTimeout(dropT)
+    if (!near && gr) dropT = window.setTimeout(() => { if (!near) release() }, 20000)
+  }, { rootMargin: '100% 0px' }).observe(host)
 
   new IntersectionObserver(([en]) => {
     visible = en.isIntersecting

@@ -359,8 +359,13 @@ export function kpiHTML(k: Kpi) {
  * graphiques qui se dessinent une fois à l'entrée à l'écran, courbes à la largeur réelle, info-bulles au survol,
  * au toucher et au clavier, schémas animés suspendus hors écran.
  */
-export function wireDashboard(root: HTMLElement) {
+export function wireDashboard(root: HTMLElement): () => void {
   for (const k of [...LINES.keys()]) if (!root.querySelector(`[data-ln="${k}"]`)) LINES.delete(k) // courbes d'une page refermée
+  // tout ce que la page branche ici est défait à sa fermeture (voir le retour) : observateurs, écouteur sur la racine
+  // (elle reste d'une page à l'autre), données des courbes
+  const obs: { disconnect(): void }[] = []
+  const ac = new AbortController()
+  const lnIds = [...root.querySelectorAll<HTMLElement>('[data-ln]')].map((el) => el.dataset.ln!)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('.db-tabs [role=tab]')]
   const list = root.querySelector<HTMLElement>('.db-tabs')
@@ -401,7 +406,9 @@ export function wireDashboard(root: HTMLElement) {
   const active = tabs.find((t) => t.getAttribute('aria-selected') === 'true')
   if (active && list) {
     requestAnimationFrame(() => moveInd(active, true))
-    new ResizeObserver(() => { const a = tabs.find((t) => t.getAttribute('aria-selected') === 'true'); if (a) moveInd(a, true) }).observe(list)
+    const tro = new ResizeObserver(() => { const a = tabs.find((t) => t.getAttribute('aria-selected') === 'true'); if (a) moveInd(a, true) })
+    tro.observe(list)
+    obs.push(tro)
   }
 
   // chaque graphique entre (et se dessine) une seule fois, quand il arrive à l'écran
@@ -410,6 +417,7 @@ export function wireDashboard(root: HTMLElement) {
   else {
     const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { root, threshold: 0.25 })
     figs.forEach((f) => io.observe(f))
+    obs.push(io)
   }
 
   // courbes : dessinées à la largeur réelle, redessinées si le panneau change de largeur
@@ -419,6 +427,7 @@ export function wireDashboard(root: HTMLElement) {
     const el = en.target as HTMLElement
     if (w > 40 && String(w) !== el.dataset.w) { el.dataset.w = String(w); drawLine(el, w) }
   }))
+  obs.push(ro)
   lines.forEach((el) => {
     ro.observe(el)
     const nearest = (cx: number) => {
@@ -490,12 +499,20 @@ export function wireDashboard(root: HTMLElement) {
     if (t.closest('[data-tip], .ln')) return
     root.querySelectorAll<HTMLElement>('.mk-on').forEach(hideMark)
     lines.forEach(hidePoint)
-  })
+  }, { signal: ac.signal })
 
   // schémas : les impulsions ne tournent qu'à l'écran, jamais en mouvement réduit
   root.querySelectorAll<SVGSVGElement>('.flow-svg').forEach((svg) => {
     svg.pauseAnimations()
     if (reduced) return
-    new IntersectionObserver(([en]) => { if (en.isIntersecting) svg.unpauseAnimations(); else svg.pauseAnimations() }, { root }).observe(svg)
+    const sio = new IntersectionObserver(([en]) => { if (en.isIntersecting) svg.unpauseAnimations(); else svg.pauseAnimations() }, { root })
+    sio.observe(svg)
+    obs.push(sio)
   })
+
+  return () => {
+    obs.forEach((o) => o.disconnect())
+    ac.abort()
+    for (const k of lnIds) LINES.delete(k)
+  }
 }
