@@ -266,7 +266,7 @@ export const CV = {
   email: 'hadrieldie@yahoo.fr',
   linkedin: { href: 'https://www.linkedin.com/in/hadrieldie', label: 'linkedin.com/in/hadrieldie' },
   work: [
-    { when: 'sept. 2024 – auj.', what: 'Product owner / manager, alternance', where: 'Rhinov · Bordeaux', text: 'Cahiers des charges et recette de la refonte du site, en ligne en juin 2026 (127 tickets suivis), puis une grille de KPI où chaque seuil déclenche une décision. Plan de marquage GA4 de Mon Salon de Noël pour Maisons du Monde (25 actions, 3 langues). Migration du blog vers Strapi, 2 109 anciennes adresses testées. Analyse des 64 388 conversations du Compagnon IA.', now: true },
+    { when: 'sept. 2024 – auj.', what: 'Product owner / manager, alternance', where: 'Rhinov · Bordeaux', text: 'Cahiers des charges et recette de la refonte du site, en ligne en juin 2026 (127 tickets suivis), puis une grille de KPI où chaque seuil déclenche une décision. Plan de marquage GA4 d’une opération de Noël pour un partenaire (25 actions, 3 langues). Migration du blog vers Strapi, 2 109 anciennes adresses testées. Analyse des 64 388 conversations du Compagnon IA.', now: true },
     { when: 'mai 2024 · 4 mois', what: 'Product owner / manager, stage', where: 'Rhinov', text: 'Parrainage, parcours B2B, fiche produit, formulaires co-brandés partenaires.' },
     { when: '2026 – auj.', what: 'Fondateur', where: 'Padel Snipe', text: 'SaaS en production qui réserve les terrains de padel à la seconde où ils s’ouvrent : produit, code, SEO et marque, seul (2 992 commits, ×11 impressions Google en 5 mois, ~190 comptes). Et le jeu vidéo Padel Snipe Smash.', now: true },
     { when: 'avr. 2023 · 2 mois', what: 'Community manager, stage', where: 'Espace Santé Étudiant', text: 'Supports visuels, cahier des charges, campagne promotionnelle estivale.' },
@@ -281,8 +281,6 @@ export const CV = {
   skills: [
     { d: 'produit', k: 'Produit', v: 'Specs, cahier des charges, recette, roadmap · Agile (Scrum, Kanban) · Redmine, Trello' },
     { d: 'ux', k: 'UX / UI', v: 'Figma, wireframes, design system, prototypes codés, Suite Adobe, Canva, DA et mascottes · motion : animations et monde 3D de ce site en three.js' },
-    // le développement : sur le CV A4 seulement (la fiche du site n'a pas de ligne Tech, choix d'Hadriel du 15 déc.)
-    { d: 'tech', k: 'Développement', v: 'TypeScript, Next.js, React, Supabase, Stripe, BullMQ et Redis, WebSocket, WebGL et three.js, Java · tests automatiques, Playwright · Vercel, Railway', print: true },
     { d: 'data', k: 'Data', v: 'SQL, Python, Power BI, Tableau, GA4, GTM, Excel · scoring, analyse de conversion, plans de marquage · dashboards et cockpit de pilotage' },
     { d: 'marketing', k: 'Marketing', v: 'CRM, HubSpot, e-mails de cycle de vie, paid, SEO, réseaux sociaux, PAO' },
     { d: 'ia', k: 'IA', v: 'Claude Code au quotidien, API Claude (Haiku), Vercel AI SDK, MCP, n8n · bancs d’évaluation, humain dans la boucle' },
