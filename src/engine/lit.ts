@@ -84,7 +84,7 @@ void main() {
   N = normalize(N + bump * uGrain * 1.6);
   float grainA = 1.0 + (n1 * 0.65 + n2 * 0.35 - 0.5) * uGrain;
   grainA *= 1.0 + (vnoise(vW * 0.35) - 0.5) * 2.0 * uPatch; // grandes taches (sol, pierre)
-  vec3 alb = A.rgb * vCol * grainA;
+  vec3 alb = A.rgb * vCol * max(grainA, 0.0); // les grandes taches peuvent passer sous zéro : un glyphe noir sur le ciel
   vec3 V = normalize(cameraPosition - vW);
   // lune : demi-Lambert (les ombres gardent un peu de matière), reflet si la matière brille
   float nl = dot(N, uMoonDir);

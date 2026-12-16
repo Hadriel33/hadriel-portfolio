@@ -29,9 +29,9 @@
 
 /* ---------- le voyage sans 3D (navigateur sans WebGL 2) : un ciel de nuit, les étapes en texte ---------- */
 .jfb { background:
-  radial-gradient(circle at 78% 18%, rgba(242, 239, 232, .16) 0, rgba(242, 239, 232, .05) 6%, transparent 22%),
+  radial-gradient(circle at 78% 18%, rgba(242, 239, 232, .55) 0, rgba(242, 239, 232, .5) 3.2%, rgba(120, 150, 210, .22) 3.6%, rgba(60, 90, 150, .08) 14%, transparent 30%),
   radial-gradient(ellipse 120% 60% at 50% 110%, rgba(62, 97, 70, .35), transparent 70%),
-  linear-gradient(180deg, #05050b 0%, #0a0c16 60%, #0c1410 100%); }
+  linear-gradient(180deg, #0a1530 0%, #1c2c4c 55%, #26395f 66%, #0d1820 100%); }
 .jfb-steps { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 86vw); display: grid; opacity: 0; transition: opacity .4s; }
 .jfb-k { grid-area: 1 / 1; align-self: start; margin: 0 0 var(--s4); font: 400 11px/1 var(--mono); color: #a9a6b5; transform: translateY(-48px); }
 .jfb-step { grid-area: 1 / 1; display: grid; gap: 8px; padding-left: 16px; border-left: 1px solid rgba(242, 239, 232, .32); opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .4s; }
@@ -39,3 +39,15 @@
 .jfb-step .st-skill { font-size: clamp(38px, 6vw, 64px); }
 .jfb-step .st-line { font-size: 17px; }
 @media (prefers-reduced-motion: reduce) { .jfb-step, .jfb-steps { transition: none; } }
+
+/* ---------- nuit de pleine lune : le cadre de la scène suit le ciel bleu (plus de noir d'encre aux bords) ---------- */
+.stage .stick::after { background: radial-gradient(120% 90% at 50% 50%, transparent 58%, rgba(5, 9, 20, .55) 100%); }
+/* l'étiquette de l'étape : un panneau de nuit bleutée, filet clair, comme la lune sur la pierre */
+.st-label.mid { background: rgba(7, 11, 24, .8); box-shadow: 0 0 0 1px rgba(196, 210, 255, .2); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+/* le voile sous le texte de l'accueil prend le bleu de la nuit (même force : le titre et l'accroche restent nets) */
+.stage .a-hero::before {
+  background: linear-gradient(90deg, rgba(5, 8, 19, .8) 0%, rgba(5, 8, 19, .52) 30%, rgba(5, 8, 19, 0) 52%),
+    linear-gradient(0deg, rgba(5, 8, 19, .7) 0%, rgba(5, 8, 19, 0) 34%); }
+@media (max-width: 760px) {
+  .stage .a-hero::before { background: linear-gradient(0deg, rgba(5, 8, 19, .85) 0%, rgba(5, 8, 19, 0) 42%), linear-gradient(180deg, rgba(5, 8, 19, .62) 0%, rgba(5, 8, 19, 0) 38%); }
+}

@@ -159,7 +159,7 @@ void main() {
 `
 const GRASS_F = /* glsl */ `
 varying vec3 vC; varying float vA;
-void main() { gl_FragColor = vec4(vC * vA, 1.0); }
+void main() { gl_FragColor = vec4(vC, vA); } // un brin qui s'efface se fond dans l'air (il ne noircit pas le ciel)
 `
 
 export class Grass {
@@ -186,7 +186,7 @@ export class Grass {
     this.mat = new THREE.ShaderMaterial({
       vertexShader: GRASS_V, fragmentShader: GRASS_F,
       uniforms: { ...LIGHTS, uTime: { value: 0 }, uWind: { value: 0.35 }, uPush: { value: new THREE.Vector3(0, -99, 0) } },
-      side: THREE.DoubleSide, depthWrite: true,
+      side: THREE.DoubleSide, depthWrite: true, transparent: true,
     })
     this.mesh = new THREE.Mesh(g, this.mat)
     this.mesh.frustumCulled = false

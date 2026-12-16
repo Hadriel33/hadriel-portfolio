@@ -20,10 +20,10 @@ export type Mat = {
 
 export const MATS: Mat[] = [
   { name: 'vide', ramp: '        ', color: '#000000' },
-  { name: 'sol', ramp: "   .,,:;", edge: '    ', color: '#3e6146', grain: 0.8, grainScale: 2.5, patch: 1.2, dither: 1.6, bright: 0.4 },
+  { name: 'sol', ramp: "   .,,:;", edge: '    ', color: '#3e6146', grain: 0.8, grainScale: 2.5, patch: 1.2, dither: 1.6, bright: 0.32 },
   { name: 'pierre', ramp: ' .:-=+#%', color: '#7d7f88', shine: 0.1, grain: 0.7, grainScale: 3, patch: 0.3, bright: 0.58 },
   { name: 'bois', ramp: ' .:;!|#8', color: '#7a5a3c', bright: 0.75 },
-  { name: 'eau', ramp: '  .-~~=~', edge: '    ', color: '#2f6d7c', shine: 0.8, bright: 0.45, dither: 1.4 },
+  { name: 'eau', ramp: '  .-~~=~', edge: '    ', color: '#2f6d7c', shine: 0.8, bright: 0.36, dither: 1.4 },
   { name: 'tissu', ramp: ' .:(x%&@', color: '#3d6a9e', shine: 0.12, dither: 1.3 },
   { name: 'cuir', ramp: ' .:-=x&8', color: '#a0612e', shine: 0.3, dither: 1.2 },
   { name: 'acier', ramp: ' .,:%@@@', color: '#d9dde3', shine: 0.9, bright: 1.25 },

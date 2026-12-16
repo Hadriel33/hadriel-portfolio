@@ -30,7 +30,7 @@ import { makeRock } from './engine/props'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const TAU = Math.PI * 2
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
-const BG = '#0d0e17' // le fond de la fenêtre de la carte (--pw dans matrix.css)
+const BG = '#0f1424' // le fond de la fenêtre de la carte (--pw dans matrix.css) : la nuit bleutée de la salle
 
 // ---------- outils de construction ----------
 type Light = { p: THREE.Vector3; col: string; r: number; k: number; local?: boolean }
@@ -541,7 +541,7 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
       canvas = document.createElement('canvas')
       canvas.className = 'dio dio-live'
       canvas.setAttribute('aria-hidden', 'true')
-      gr = new GlyphRenderer(canvas, scene, camera, { cell: 8, ss: lite ? 1 : 2, bloom: 0.42, bloomRadius: 0.3, bloomThreshold: 0.86, bg: new THREE.Color(BG), gain: 2.15, boost: 2.9, sat: 1, jitter: 0.3 })
+      gr = new GlyphRenderer(canvas, scene, camera, { cell: 8, ss: lite ? 1 : 2, bloom: 0.42, bloomRadius: 0.3, bloomThreshold: 0.86, bg: new THREE.Color(BG), gain: 2.15, boost: 2.9, sat: 1, jitter: 0.3, fill: 0.05 })
       gr.renderer.setPixelRatio(PR)
     } catch {
       dead = true
@@ -611,13 +611,13 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
     }
   })()
 
-  // la lumière de la salle : la lune derrière (elle dessine les contours), l'appoint chaud devant, la lumière
-  // propre de l'objet (fenêtre, écran, lampe)
+  // la lumière de la salle : la lune claire derrière (elle dessine les contours et éclaire l'objet), l'appoint chaud
+  // devant, la lumière propre de l'objet (fenêtre, écran, lampe)
   const tmp = V()
   function lights(b: Built) {
     LIGHTS.uMoonDir.value.set(-0.5, 0.75, -0.45).normalize()
-    LIGHTS.uMoonCol.value.setRGB(0.22, 0.27, 0.46)
-    LIGHTS.uAmb.value.setRGB(0.018, 0.02, 0.035)
+    LIGHTS.uMoonCol.value.setRGB(0.33, 0.39, 0.62)
+    LIGHTS.uAmb.value.setRGB(0.035, 0.042, 0.068)
     LIGHTS.uFogCol.value.setRGB(0.02, 0.016, 0.03)
     LIGHTS.uFog.value.set(40, 80)
     LIGHTS.uFar.value = 20

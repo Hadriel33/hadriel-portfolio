@@ -72,8 +72,9 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
   // la lumière de la fiche : la lune en face, un contre-jour de la couleur du domaine, la lanterne
   function lights(t: number) {
     LIGHTS.uMoonDir.value.set(0.45, 0.75, 0.55).normalize()
-    LIGHTS.uMoonCol.value.setRGB(0.42, 0.48, 0.66)
-    LIGHTS.uAmb.value.setRGB(0.03, 0.03, 0.045)
+    LIGHTS.uMoonCol.value.setRGB(0.48, 0.56, 0.82) // la même lune claire que le voyage
+    LIGHTS.uAmb.value.setRGB(0.045, 0.05, 0.075)
+    LIGHTS.uRim.value = 0.6
     LIGHTS.uFog.value.set(30, 60)
     LIGHTS.uFar.value = 60
     for (let i = 1; i < MAX_PTS; i++) LIGHTS.uPtC.value[i].w = 0

@@ -267,16 +267,26 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   host.appendChild(canvas)
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 260)
-  const gr = new GlyphRenderer(canvas, scene, camera, { cell: lite ? 10 : 12, ss: lite ? 1 : 2, bloom: 0.75 })
+  // nuit de pleine lune : un ciel bleu profond (pas noir), une bande de brume claire à l'horizon, la lune et les
+  // étoiles en glyphes dans les cases vides ; un léger fond de matière dans chaque case (les volumes se lisent)
+  const SKY_HOR = new THREE.Color('#26395f')
+  const gr = new GlyphRenderer(canvas, scene, camera, {
+    cell: lite ? 10 : 12, ss: lite ? 1 : 2, bloom: 0.75, fill: 0.06,
+    bg: new THREE.Color('#080e1c'), skyTop: new THREE.Color('#0a1530'), skyHorizon: SKY_HOR,
+    moonDir: V(), moonSize: 0.07, moonHalo: 1, stars: 0.1, twinkle: reduced ? 0 : 1,
+  })
   // la grille de glyphes fixe la finesse : au-delà de 1,5 pixel physique par pixel CSS, le gain ne se voit pas
   gr.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
   // la lumière du voyage ; réappliquée à chaque image (la fiche du CV a sa propre lumière sur les mêmes uniformes)
+  // la lune éclaire franchement (haut et de biais) : les sujets se lisent ; les flammes restent les touches chaudes
   const applyLights = () => {
-    LIGHTS.uFog.value.set(16, 62)
+    LIGHTS.uFog.value.set(22, 80)
     LIGHTS.uFar.value = 200
-    LIGHTS.uMoonDir.value.set(-0.4, 0.8, -0.45).normalize()
-    LIGHTS.uMoonCol.value.setRGB(0.2, 0.25, 0.4) // la lune dessine les formes ; la lumière vient des flammes
-    LIGHTS.uAmb.value.setRGB(0.018, 0.02, 0.03)
+    LIGHTS.uFogCol.value.copy(SKY_HOR) // la brume prend la couleur de l'horizon : le lointain s'y fond
+    LIGHTS.uMoonDir.value.set(-0.5, 0.85, -0.15).normalize()
+    LIGHTS.uMoonCol.value.setRGB(0.42, 0.5, 0.82)
+    LIGHTS.uAmb.value.setRGB(0.05, 0.06, 0.095)
+    LIGHTS.uRim.value = 0.7
   }
 
   // --- sol, sentier, eau ---
@@ -506,10 +516,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const arch = new THREE.Mesh(new THREE.TorusGeometry(3, 0.35, 8, 40, Math.PI), lit('pierre', { grain: 0.8, grainScale: 3 }))
     arch.position.set(gx, 7.6, wz + 0.7)
     scene.add(arch)
-    // par l'arche, la lune et la nuit : une profondeur derrière les cartes
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), lit('sol', { grain: 0.4 }))
-    back.position.set(gx, 4, wz - 30); back.rotation.x = -0.2
-    scene.add(back)
+    // par l'arche, le ciel de nuit et ses étoiles : une profondeur derrière les cartes
     for (const sd of [-1, 1]) {
       const bx = gx + sd * 4.2, bz = wz + 1.6
       const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.4, 10), lit('pierre', { grain: 0.8, grainScale: 4 }))
@@ -522,10 +529,10 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       torches.push({ flame: fl, p: V(bx, 1.95, bz), wall: true } as any)
     }
   }
-  // --- ciel : la lune ---
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 16), lit('lune'))
-  moon.position.set(40, 48, -210)
-  scene.add(moon)
+  // --- ciel : la lune est dessinée par le moteur, dans les cases vides (voir renderer.ts) ; elle est accrochée au ciel,
+  // en face du sentier, un peu à gauche ---
+  // (azimut mesuré depuis +z, hauteur en radians) ; sur mobile, une lune plus petite, en haut à droite à l'accueil
+  const MOON_AZ = Math.atan2(-0.17, -0.98), MOON_EL = 0.1
 
   // --- le voyageur ---
   let hero: Hero | null = null
@@ -715,6 +722,12 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     camS.lerp(cam, ks); lookS.lerp(look, ks)
     camera.position.copy(camS)
     camera.lookAt(lookS)
+    // la lune : à l'accueil, elle tourne avec la caméra (elle reste dans le ciel entre le titre et le voyageur),
+    // puis elle se fixe au-dessus du sentier
+    const mAz = MOON_AZ + az - (nw ? 0.1 : 0.32) + (nw ? -0.16 : 0.31) * (1 - k)
+    const mEl = MOON_EL + (nw ? 0.15 : 0) * (1 - k)
+    gr.p.moonDir!.set(Math.sin(mAz) * Math.cos(mEl), Math.sin(mEl), Math.cos(mAz) * Math.cos(mEl))
+    gr.p.moonSize = nw ? 0.042 : 0.07
     camera.fov = mix(30, 36, k) + sss(S.dash) * 24
     if (Math.abs(viewShift) > 0.001) camera.setViewOffset(w, h, viewShift * w, 0, w, h)
     else camera.clearViewOffset()
