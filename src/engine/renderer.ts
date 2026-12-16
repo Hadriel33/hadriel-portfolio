@@ -110,6 +110,14 @@ float depthAt(ivec2 cell) {
   return C.a > 0.0 ? I.z : 1.0;
 }
 
+// la case voisine est-elle de l'eau ? (1 ou 0 ; hors de l'écran : oui, le reflet ne s'arrête pas au bord)
+float waterAt(ivec2 cell) {
+  ivec2 g = ivec2(uGrid);
+  if (cell.x < 0 || cell.y < 0 || cell.x >= g.x || cell.y >= g.y) return 1.0;
+  vec4 c = texelFetch(tC, cell * int(uSS), 0);
+  return (c.a > 0.0 && abs(floor(c.a * 255.0) - uWaterRow) < 0.5) ? 1.0 : 0.0;
+}
+
 float glyph(float idx, vec2 f) {
   vec2 a = vec2(mod(idx, uAtlasGrid.x), floor(idx / uAtlasGrid.x));
   // marge dans la case de l'atlas : sinon le glyphe voisin déborde en fines lignes
@@ -248,15 +256,27 @@ void main() {
   hue = mix(hue, vec3(1.0), L * L * M.a * 0.8); // les reflets des matières brillantes tirent vers le blanc
   // chaque glyphe a son éclat propre (scintillement fixe d'une case à l'autre)
   vec3 col = hue * uBoost * M2.b * (0.06 + 0.94 * L) * (1.0 + dn2 * uJitter) * (k >= 0.0 ? uEdgeK : 1.0);
+  // l'eau, au bord : la case voit ses voisines, reflet et glyphes s'éteignent en dégradé vers la berge
+  float shore = 1.0;
+  if (row == int(uWaterRow + 0.5)) {
+    float wl = waterAt(cell + ivec2(-1, 0)), wr = waterAt(cell + ivec2(1, 0));
+    float wd = waterAt(cell + ivec2(0, -1)), wu = waterAt(cell + ivec2(0, 1));
+    shore = mix(wl, 1.0, smoothstep(0.0, 0.95, f.x)) * mix(wr, 1.0, smoothstep(0.0, 0.95, 1.0 - f.x))
+          * mix(wd, 1.0, smoothstep(0.0, 0.95, f.y)) * mix(wu, 1.0, smoothstep(0.0, 0.95, 1.0 - f.y));
+    col *= mix(0.3, 1.0, shore);
+  }
   vec3 base = mix(bg, C.rgb * uFill + bg, cover);
   if (uSkyOn > 0.5) {
     // devant le ciel, un objet proche se découpe en sombre (contre-jour) ; au loin, il se fond dans le ciel
     float ff = smoothstep(uFogS.x, uFogS.y, I.z * uFarS) * M2.a;
     vec3 obj = mix(uSil + C.rgb * uFill, skyPx, ff);
-    // l'eau renvoie le ciel : les mares prennent la braise du couchant et le violet du haut
+    // l'eau renvoie le ciel, calmement : un reflet fin et sourd (le couchant pâli), presque rien sous la caméra, un
+    // liseré à fleur d'eau au loin ; près d'une berge il s'éteint en dégradé dans la case (pas de marches en escalier)
     if (row == int(uWaterRow + 0.5)) {
       float sr; vec3 refl = skyCol(vec3(dPx.x, abs(dPx.y) * 0.7 + 0.01, dPx.z), sr) * uSkyBack;
-      obj = mix(obj, refl * 0.62, 0.5 * (1.0 - ff));
+      refl = mix(vec3(dot(refl, vec3(0.3, 0.55, 0.15))), refl, 0.42);
+      float fres = pow(1.0 - clamp(-dPx.y * 2.4, 0.0, 1.0), 2.5);
+      obj = mix(obj, refl * 0.5, (0.1 + 0.26 * fres) * shore * (1.0 - ff));
     }
     base = mix(skyPx, obj, cover);
   }

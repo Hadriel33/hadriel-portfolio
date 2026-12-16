@@ -82,6 +82,7 @@ export function initCampfire(sec: HTMLElement) {
   let sparks: Sparks | null = null
   let grass: Grass | null = null
   let building: Promise<void> | null = null
+  let pending: GlyphRenderer | null = null // le moteur d'une construction en cours (à libérer si elle échoue)
   let ro: ResizeObserver | null = null
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 80)
   let near = false, onScreen = false, raf = 0, dropT = 0
@@ -156,6 +157,7 @@ export function initCampfire(sec: HTMLElement) {
     cv.className = 'cf-cv'
     const sc = new THREE.Scene()
     const g = new GlyphRenderer(cv, sc, camera, { cell: lite ? 8 : 9, ss: lite ? 1 : 2, bloom: 0.55, bloomRadius: 0.55, bloomThreshold: 0.82, fill: 0.08, bg: C('#0b0a1a'), sky })
+    pending = g
     g.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
     const sp = new Sparks(lite ? 360 : 640)
     g.overlay.add(sp.points)
@@ -258,6 +260,7 @@ export function initCampfire(sec: HTMLElement) {
     snake = sn
 
     canvas = cv; scene = sc; gr = g; sparks = sp; grass = gs
+    pending = null
     host.appendChild(cv)
     ro = new ResizeObserver(resize)
     ro.observe(host)
@@ -366,6 +369,8 @@ export function initCampfire(sec: HTMLElement) {
 
   function dispose() {
     cancelAnimationFrame(raf); raf = 0
+    // une construction qui a échoué après la création du moteur : son contexte WebGL est rendu aussi
+    if (pending) { pending.renderer.dispose(); pending.renderer.forceContextLoss(); pending = null }
     ro?.disconnect(); ro = null
     scene?.traverse((o) => {
       const m = o as THREE.Mesh

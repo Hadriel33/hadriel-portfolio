@@ -165,24 +165,27 @@ void main() { gl_FragColor = vec4(vC * vA, 1.0); }
 export class Grass {
   mesh: THREE.InstancedMesh | THREE.Mesh
   mat: THREE.ShaderMaterial
-  constructor(count: number, place: (R: () => number) => { x: number; y: number; z: number; h: number; tint: THREE.Color } | null, seed = 5) {
+  private bl: THREE.InstancedBufferAttribute
+  private tn: THREE.InstancedBufferAttribute
+  private geo: THREE.InstancedBufferGeometry
+  private R: () => number
+  private tried = 0
+  /** `lazy` : la couche est créée vide, `grow(n)` la remplit par paquets (le décor se construit entre les images). */
+  constructor(private count: number, private place: (R: () => number) => { x: number; y: number; z: number; h: number; tint: THREE.Color } | null, seed = 5, lazy = false) {
     // un brin = un triangle fin (deux sommets au pied, un au bout)
     const blade = new THREE.BufferGeometry()
     blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.011, 0, 0, 0.011, 0, 0, 0, 1, 0], 3))
-    const R = rng(seed)
-    const bl: number[] = [], tn: number[] = []
-    for (let i = 0; i < count; i++) {
-      const s = place(R)
-      if (!s) continue
-      bl.push(s.x, s.y, s.z, s.h)
-      tn.push(s.tint.r, s.tint.g, s.tint.b)
-    }
+    this.R = rng(seed)
     const g = new THREE.InstancedBufferGeometry()
     g.index = null
     g.setAttribute('position', blade.attributes.position)
-    g.setAttribute('aBlade', new THREE.InstancedBufferAttribute(new Float32Array(bl), 4))
-    g.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(tn), 3))
-    g.instanceCount = bl.length / 4
+    this.bl = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4)
+    this.tn = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3)
+    g.setAttribute('aBlade', this.bl)
+    g.setAttribute('aTint', this.tn)
+    g.instanceCount = 0
+    this.geo = g
+    if (!lazy) this.grow(count)
     this.mat = new THREE.ShaderMaterial({
       vertexShader: GRASS_V, fragmentShader: GRASS_F,
       uniforms: { ...LIGHTS, uTime: { value: 0 }, uWind: { value: 0.35 }, uPush: { value: new THREE.Vector3(0, -99, 0) } },
@@ -190,6 +193,26 @@ export class Grass {
     })
     this.mesh = new THREE.Mesh(g, this.mat)
     this.mesh.frustumCulled = false
+  }
+  /** Essaie `n` places de plus (une place peut rester vide) ; renvoie vrai quand la couche est pleine. */
+  grow(n: number) {
+    const a = this.bl.array as Float32Array, b = this.tn.array as Float32Array
+    const n0 = this.geo.instanceCount
+    let k = n0
+    for (const end = Math.min(this.count, this.tried + n); this.tried < end; this.tried++) {
+      const s = this.place(this.R)
+      if (!s) continue
+      a[k * 4] = s.x; a[k * 4 + 1] = s.y; a[k * 4 + 2] = s.z; a[k * 4 + 3] = s.h
+      b[k * 3] = s.tint.r; b[k * 3 + 1] = s.tint.g; b[k * 3 + 2] = s.tint.b
+      k++
+    }
+    if (k > n0) {
+      // seule la partie nouvelle part vers la carte graphique (three.js vide la liste après l'envoi)
+      this.bl.addUpdateRange(n0 * 4, (k - n0) * 4); this.bl.needsUpdate = true
+      this.tn.addUpdateRange(n0 * 3, (k - n0) * 3); this.tn.needsUpdate = true
+      this.geo.instanceCount = k
+    }
+    return this.tried >= this.count
   }
   update(t: number) { this.mat.uniforms.uTime.value = t }
 }
@@ -250,9 +273,10 @@ export class Sparks {
   emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, life: number, ch: string, c: THREE.Color, size: number) {
     for (let i = 0; i < this.n; i++) {
       if (this.age[i] < this.life[i]) continue
-      this.pos.set([x, y, z], i * 3); this.vel.set([vx, vy, vz], i * 3)
+      const j = i * 3
+      this.pos[j] = x; this.pos[j + 1] = y; this.pos[j + 2] = z; this.vel[j] = vx; this.vel[j + 1] = vy; this.vel[j + 2] = vz
       this.life[i] = life; this.age[i] = 0; this.glyph[i] = ai(ch); this.size[i] = size
-      this.col.set([c.r, c.g, c.b], i * 3)
+      this.col[j] = c.r; this.col[j + 1] = c.g; this.col[j + 2] = c.b
       return i
     }
     return -1

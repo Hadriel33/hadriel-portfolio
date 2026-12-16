@@ -213,16 +213,21 @@ function labelEl(s: Station) {
   return el
 }
 
-/** Le moteur a-t-il ce qu'il lui faut (WebGL 2) ? Sinon, le voyage passe en version texte (voir `textJourney`). */
+/** Le moteur a-t-il ce qu'il lui faut (WebGL 2) ? Sinon, le voyage passe en version texte (voir `textJourney`).
+ *  La réponse ne change pas pendant la visite : on la garde. Le voyage la donne en créant son propre contexte (pas
+ *  de contexte d'essai jeté aussitôt : sur un téléphone, chacun coûte une longue tâche au chargement). */
+let can3D: boolean | null = null
 export function canRender3D() {
+  if (can3D !== null) return can3D
   try {
     const c = document.createElement('canvas')
     const gl = c.getContext('webgl2')
-    if (!gl) return false
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-    return true
-  } catch { return false }
+    can3D = !!gl
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  } catch { can3D = false }
+  return can3D
 }
+const NO_GL = new Error('webgl2 indisponible')
 
 /** Le voyage sans 3D : la même histoire, en texte. Un ciel de nuit en dégradé, puis les cinq étapes, une à la fois,
  *  au rythme du scroll (le même découpage que la marche du voyageur). Rien ne casse ailleurs : les cartes ont leurs
@@ -251,9 +256,10 @@ function textJourney(host: HTMLElement): WorldAPI {
 }
 
 export function initWorld(host: HTMLElement): WorldAPI {
-  if (!canRender3D()) return textJourney(host)
+  if (can3D === false || typeof WebGL2RenderingContext === 'undefined') return textJourney(host)
   try { return initWorld3D(host) } catch (e) {
-    console.error(e)
+    if (e === NO_GL) can3D = false
+    else console.error(e)
     host.querySelectorAll('canvas').forEach((c) => c.remove())
     return textJourney(host)
   }
@@ -265,6 +271,10 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   const lite = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4
   const canvas = document.createElement('canvas')
   canvas.className = 'journey-canvas'
+  // le contexte, demandé avec les attributs que three.js demandera ensuite (il reprend celui-ci) : s'il n'y en a pas,
+  // le voyage passe en texte, sans erreur
+  if (!canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' })) throw NO_GL
+  can3D = true
   host.appendChild(canvas)
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 260)
@@ -333,12 +343,19 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     sky.stars = 1 + inHall * 7
   }
 
+  // La mise en route se fait en petites tâches, sous l'écran de chargement : le sol, le sentier, le feu de camp, les
+  // crêtes, puis les shaders (compilés en trois fois), puis la première image ; le reste du décor suit (voir `jobs`).
+  const boot: (() => void)[] = []
+
   // --- sol, sentier, eau ---
-  const ground = makeGround(110, 170, lite ? 140 : 220, 0.5)
-  ground.mesh.position.z = -55
+  let ground: ReturnType<typeof makeGround> | null = null
+  boot.push(() => {
+    ground = makeGround(110, 170, lite ? 140 : 220, 0.5)
+    ground.mesh.position.z = -55
+  })
   // le sol est décalé de -55 en z : on aplanit le chemin et on creuse les mares en modifiant ses sommets
-  {
-    const p = ground.mesh.geometry.attributes.position as THREE.BufferAttribute
+  boot.push(() => {
+    const p = ground!.mesh.geometry.attributes.position as THREE.BufferAttribute
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i) - 55
       const dx = Math.abs(x - pathX(z))
@@ -347,10 +364,11 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       if (dx > 5 && pond > 0.12) y -= (pond - 0.12) * 4 // des mares sur les côtés
       p.setY(i, y)
     }
-    ground.mesh.geometry.computeVertexNormals()
-  }
-  scene.add(ground.mesh)
+    ground!.mesh.geometry.computeVertexNormals()
+    scene.add(ground!.mesh)
+  })
   const H = (x: number, z: number) => {
+    if (!ground) return 0 // (le voyageur peut arriver avant le sol : il est recalé à chaque image)
     const dx = Math.abs(x - pathX(z))
     let y = ground.height(x, z + 55) * clamp((dx - 1.2) / 3, 0.15, 1)
     const pond = fbm(x * 0.08 + 7, 0, z * 0.08, 3)
@@ -362,7 +380,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   water.position.set(0, -0.32, -55)
   scene.add(water)
   // le sentier : un ruban de terre battue qui suit la courbe
-  {
+  boot.push(() => {
     const n = 220, w = 1.5
     const pos: number[] = [], idx: number[] = []
     for (let i = 0; i <= n; i++) {
@@ -379,33 +397,66 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     g.setIndex(idx)
     g.computeVertexNormals()
     scene.add(new THREE.Mesh(g, lit('terre', { grain: 0.7, grainScale: 3 })))
+  })
+
+  // --- le décor se construit par morceaux, après la première image ---
+  // Rochers, saules, herbe, torches, stèles, porte et salle : une centaine de petits travaux, passés quelques-uns à la
+  // fois entre les images (10 ms par tâche) au lieu d'un seul bloc au chargement. L'accueil (le sol, le feu de camp,
+  // le voyageur, le ciel) se dessine d'abord ; le reste arrive du plus proche au plus lointain.
+  const jobs: (() => void)[] = []
+  let pumpT = 0
+  const pump = () => {
+    pumpT = 0
+    const t0 = performance.now()
+    while (jobs.length && performance.now() - t0 < 10) jobs.shift()!()
+    if (jobs.length) pumpT = window.setTimeout(pump, 0)
   }
+  const startJobs = () => { if (!pumpT && jobs.length) pumpT = window.setTimeout(pump, 0) }
 
   // --- rochers, saules, roseaux ---
   const R = rng(21)
+  const rocks: { z: number; x: number; s: number; i: number; ry: number }[] = []
   for (let i = 0; i < 46; i++) {
     const z = START_Z - R() * (START_Z - GATE_Z + 4), side = R() < 0.5 ? -1 : 1
-    const x = pathX(z) + side * (2.6 + R() * 12)
-    const rk = makeRock(0.3 + R() * 1.1, i + 3)
-    rk.position.set(x, H(x, z) - 0.15, z)
-    rk.rotation.y = R() * 6
+    rocks.push({ z, x: pathX(z) + side * (2.6 + R() * 12), s: 0.3 + R() * 1.1, i, ry: R() * 6 })
+  }
+  rocks.sort((a, b) => b.z - a.z) // du feu de camp vers la porte
+  const rockList: THREE.Object3D[] = [] // (atelier : pour vérifier les plans des arrêts)
+  for (const r of rocks) jobs.push(() => {
+    const rk = makeRock(r.s, r.i + 3)
+    rk.position.set(r.x, H(r.x, r.z) - 0.15, r.z)
+    rk.rotation.y = r.ry
     scene.add(rk)
-  }
-  const frondPts: { x: number; y: number; z: number; h: number; tint: THREE.Color }[] = []
+    if (import.meta.env.DEV) rockList.push(rk)
+  })
+  const FRONDS = 1900
   const trunks: THREE.Object3D[] = []
-  for (let i = 0; i < 14; i++) {
-    const z = START_Z - 4 - i * 7.2 - R() * 3, side = i % 2 ? -1 : 1
-    const x = pathX(z) + side * (5 + R() * 6)
-    const t = willow(i + 1, 4.5 + R() * 2, trunks, frondPts)
-    t.position.set(x, H(x, z) - 0.2, z)
-    scene.add(t)
-    t.updateMatrixWorld(true)
-    for (const f of t.userData.fronds()) { const w = V(f.x, f.y, f.z).applyMatrix4(t.matrixWorld); frondPts.push({ ...f, x: w.x, y: w.y, z: w.z }) }
-  }
-  let fi = 0
-  const fronds = new Grass(frondPts.length, () => frondPts[fi++] ?? null, 9)
+  // les rameaux des saules et l'herbe : des couches fines remplies au fur et à mesure (vides au départ)
+  let frondPts: { x: number; y: number; z: number; h: number; tint: THREE.Color }[] = [], fi = 0
+  const fronds = new Grass(14 * FRONDS, () => frondPts[fi++] ?? null, 9, true)
   fronds.mat.uniforms.uWind.value = 0.25
   gr.overlay.add(fronds.mesh)
+  const wv = V()
+  for (let i = 0; i < 14; i++) {
+    const z = START_Z - 4 - i * 7.2 - R() * 3, side = i % 2 ? -1 : 1
+    let x = pathX(z) + side * (5 + R() * 6)
+    const hh = 4.5 + R() * 2
+    // chaque stèle se tient dans une clairière : le saule qui serait juste derrière elle, ou là où se tient la caméra
+    // de l'arrêt (de l'autre côté du sentier), recule au loin ; sinon, à l'arrêt, ses rameaux tombent du haut de
+    // l'image et passent sous le menu
+    const clear = STATIONS.some((s) => (s.side === side && z < s.z + 3 && z > s.z - 12) || (s.side !== side && z < s.z + 9 && z > s.z - 2))
+    if (clear) x = pathX(z) + side * (17 + (x - pathX(z)) * side * 0.5)
+    jobs.push(() => {
+      const t = willow(i + 1, hh, trunks, frondPts)
+      t.position.set(x, H(x, z) - 0.2, z)
+      scene.add(t)
+      t.updateMatrixWorld(true)
+      frondPts = t.userData.fronds()
+      for (const f of frondPts) { wv.set(f.x, f.y, f.z).applyMatrix4(t.matrixWorld); f.x = wv.x; f.y = wv.y; f.z = wv.z }
+      fi = 0
+      fronds.grow(FRONDS)
+    })
+  }
   const grass = new Grass(lite ? 22000 : 52000, (r) => {
     const z = START_Z + 8 - r() * (START_Z + 8 - GATE_Z + 2)
     const x = pathX(z) + (r() - 0.5) * 34
@@ -418,23 +469,27 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     return reed
       ? { x, y, z, h: 0.5 + r() * 0.8, tint: new THREE.Color(0.36 * k, 0.4 * k, 0.24 * k) }
       : { x, y, z, h: 0.12 + r() * 0.3, tint: new THREE.Color(0.24 * k, 0.42 * k, 0.28 * k) }
-  })
+  }, 5, true)
   gr.overlay.add(grass.mesh)
+  // l'herbe pousse par paquets, entre les autres travaux (elle se densifie partout à la fois)
+  for (let n = 0; n < (lite ? 22000 : 52000); n += 2000) jobs.splice(Math.min(jobs.length, (n / 2000) * 3), 0, () => grass.grow(2000))
 
   // --- torches le long du sentier ---
-  const torches: { flame: THREE.Mesh; p: THREE.Vector3 }[] = []
-  for (let z = START_Z - 5, k = 0; z > GATE_Z + 2; z -= 8.5, k++) {
-    const side = k % 2 ? -1 : 1
-    const x = pathX(z) + side * 1.9
-    const t = makeTorch()
-    t.group.position.set(x, H(x, z), z)
-    scene.add(t.group)
-    t.group.updateMatrixWorld(true)
-    torches.push({ flame: t.flame, p: t.flame.getWorldPosition(V()).add(V(0, 0.15, 0)) })
-  }
+  const torches: { flame: THREE.Mesh; p: THREE.Vector3; camp?: boolean }[] = []
+  jobs.push(() => {
+    for (let z = START_Z - 5, k = 0; z > GATE_Z + 2; z -= 8.5, k++) {
+      const side = k % 2 ? -1 : 1
+      const x = pathX(z) + side * 1.9
+      const t = makeTorch()
+      t.group.position.set(x, H(x, z), z)
+      scene.add(t.group)
+      t.group.updateMatrixWorld(true)
+      torches.push({ flame: t.flame, p: t.flame.getWorldPosition(V()).add(V(0, 0.15, 0)) })
+    }
+  })
 
   // --- le feu de camp du départ : il éclaire le voyageur à l'accueil ---
-  {
+  boot.push(() => {
     const fx = pathX(START_Z) + 1.0, fz = START_Z - 1.5
     const fy = H(fx, fz)
     const fire = new THREE.Group()
@@ -457,11 +512,13 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     fire.position.set(fx, fy, fz)
     scene.add(fire)
     fire.updateMatrixWorld(true)
-    torches.unshift({ flame, p: V(fx, fy + 0.55, fz), camp: true } as any)
-  }
+    torches.unshift({ flame, p: V(fx, fy + 0.55, fz), camp: true })
+  })
 
   // --- stèles et pièces qui flottent au-dessus ---
-  const stationObjs = STATIONS.map((s, i) => {
+  type StopObj = { s: Station; stele: THREE.Mesh; top: THREE.Vector3; el: HTMLElement; item: THREE.Object3D; done: boolean; dwell: number; level: number; hk: number }
+  const stationObjs: StopObj[] = []
+  STATIONS.forEach((s, i) => jobs.push(() => {
     const x = pathX(s.z) + s.side * 2.4
     const st = stele(i)
     st.position.set(x, H(x, s.z) - 0.05, s.z)
@@ -480,8 +537,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const item = replica(s.piece)
     item.position.copy(top)
     scene.add(item)
-    return { s, stele: st, top, el, item, done: false, dwell: 0, level: 0, hk: 0 }
-  })
+    stationObjs.push({ s, stele: st, top, el, item, done: false, dwell: 0, level: 0, hk: 0 })
+  }))
 
   // les étapes, pour les lecteurs d'écran (le monde lui-même est décoratif)
   const sr = document.createElement('ol')
@@ -492,7 +549,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
 
   // --- la porte de pierre et la salle ---
   const winLight = V()
-  {
+  jobs.push(() => {
     const gx = pathX(GATE_Z)
     for (const s of [-1, 1]) {
       const pil = new THREE.Mesh(new THREE.BoxGeometry(1.1, 6.2, 1.1, 4, 16, 4), lit('pierre', { grain: 0.9, grainScale: 4, patch: 0.4 }))
@@ -525,16 +582,19 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 40, 52, 80).rotateX(-Math.PI / 2), lit('dalle', { grain: 0.6, grainScale: 1.2, patch: 0.6 }))
     floor.position.set(gx, 0.02, HALL_Z)
     scene.add(floor)
+  })
+  jobs.push(() => {
+    const gx = pathX(GATE_Z)
     // le sanctuaire : la salle est taillée dans la roche (murs courbes, niches et leurs braseros, baie au fond).
     // Les braseros des niches comptent parmi les torches : ils prennent les lumières les plus proches.
     const sanct = buildSanctuary(scene, gx, GATE_Z, HALL_Z)
     for (const b of sanct.braziers) torches.push(b)
     winLight.copy(sanct.winLight)
-  }
+  })
   // le ciel (dégradé, nuages, étoiles, pleine lune) est dessiné par le moteur derrière le décor : `sky`.
   // Tout autour, au loin, des crêtes basses : sur le couchant elles se découpent en contre-jour, à l'opposé elles
   // s'ouvrent en vallée là où la lune se lève
-  {
+  boot.push(() => {
     const N = 320, cz = -55, rows = 4, sunTh = Math.atan2(SUN.x, SUN.z)
     const pos: number[] = [], idx: number[] = []
     for (let i = 0; i <= N; i++) {
@@ -562,7 +622,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const ridge = new THREE.Mesh(g, lit('crête', { side: THREE.DoubleSide, fog: 0.55 }))
     ridge.frustumCulled = false
     scene.add(ridge)
-  }
+  })
 
   // --- le voyageur ---
   let hero: Hero | null = null
@@ -618,12 +678,33 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   const tmp = V(), proj = V()
   const lightRef = V()
   const WIN_COL = new THREE.Color(0.5, 0.42, 1.0)
+  // vecteurs et couleurs de travail : rien n'est alloué à chaque image
+  const HOME = V(pathX(START_Z), 0, START_Z), stopCam = V(), stopLook = V(), sv = V(), sv2 = V()
+  const GATE_CAM = [V(pathX(GATE_Z) + 0.6, 2.4, GATE_Z + 12.5), V(pathX(GATE_Z) + 0.6, 2.4, GATE_Z + 18)], GATE_LOOK = V(pathX(GATE_Z), 5.9, GATE_Z)
+  const HALL_CAM = V(pathX(GATE_Z), 3.4, HALL_Z + 9.5), HALL_LOOK = V(pathX(GATE_Z), 2.0, HALL_Z - 6), LINTEL = V(pathX(GATE_Z), 6.4, GATE_Z + 2.0)
+  const FILL = new THREE.Color('#a9bcff'), fillC = new THREE.Color(), pieceC = new THREE.Color(), FIREFLY = new THREE.Color(0.8, 1.35, 0.4)
+  // les torches les plus proches (indices et distances), triées sur place
+  const nearI = new Int32Array(6), nearD = new Float64Array(6)
+
+  // l'arrêt à chaque stèle : un plan par stèle, [écart de côté (vers la stèle si positif), hauteur, recul, hauteur
+  // du regard, part du chemin vers la stèle où se pose le regard]. Le voyageur et la stèle tiennent en entier dans
+  // le cadre, aucun saule, aucune torche ne passe sous le menu (plans vérifiés par projection, voir `__journey`).
+  // Bureau : la caméra se tient en retrait, le plus souvent du côté opposé à la stèle ; le voyageur sur un tiers, la
+  // stèle sur l'autre, l'étiquette dans la place libre à côté de lui. Lanterne en contre-plongée, bottes en plongée.
+  const SHOT_D: number[][] = [[-0.25, 0.85, 4.95, 1.25, 0.21], [-1.8, 2.45, 5.8, 1.6, 0.36], [-1.45, 1.35, 4.8, 1.15, 0.22], [-1.95, 1.65, 5.4, 1.4, 0.31], [0.9, 1.25, 6.45, 1.75, 0.29]]
+  // téléphone : plus loin et plus en biais (le cadre est étroit), le voyageur et la stèle côte à côte sous l'étiquette
+  const SHOT_M: number[][] = [[-3.5, 0.8, 5.3, 1.8, 0.32], [-4.4, 2.55, 5.2, 1.7, 0.7], [-4.25, 1.45, 4.65, 1.7, 0.31], [-3.4, 2.05, 6.2, 1.85, 0.32], [-3.55, 1.3, 4.85, 1.7, 0.36]]
+  function shotFor(o: StopObj, hp: THREE.Vector3, nw: boolean, outCam: THREE.Vector3, outLook: THREE.Vector3) {
+    const S = (nw ? SHOT_M : SHOT_D)[STATIONS.indexOf(o.s)], sp = o.stele.position, sd = o.s.side
+    outLook.set(hp.x + (sp.x - hp.x) * S[4], hp.y + S[3], hp.z + (sp.z - hp.z) * S[4])
+    outCam.set(hp.x + sd * S[0], hp.y + S[1], hp.z + S[2])
+  }
 
   // hors de l'écran (sections du bas, page projet), le monde ne se dessine plus
   let onScreen = true
   new IntersectionObserver(([en]) => { onScreen = en.isIntersecting }).observe(host)
   // qualité adaptative : si les images prennent trop de temps, on allège (échantillons, densité de pixels)
-  let slow = 0, level = 0
+  let slow = 0, level = 0, warm = 0
   const degrade = () => {
     level++
     if (level === 1) { gr.p.ss = 1; gr.regrid() }
@@ -637,7 +718,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const raw = clock.getDelta()
     const dt = Math.min(raw, 1 / 20)
     t += dt
-    if (t > 2 && level < 3) { slow = raw > 1 / 38 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90) { slow = 0; degrade() } }
+    if (t > 2 && level < 3 && !jobs.length) { slow = raw > 1 / 38 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90) { slow = 0; degrade() } }
     applyLights()
     sky.time = reduced ? 0 : t
     const open = sss(S.open), leave = sss(S.leave), d = clamp(S.dive)
@@ -658,7 +739,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       const dir = Math.sign(gap) || -1
       const ahead = heroZ + dir * 0.5
       let yaw = Math.atan2(pathX(ahead) - hx, ahead - heroZ)
-      const near = stationObjs.find((o) => Math.abs(heroZ - (o.s.z + 1.4)) < 0.6)
+      let near: StopObj | null = null
+      for (const o of stationObjs) if (Math.abs(heroZ - (o.s.z + 1.4)) < 0.6) { near = o; break }
       if (near && hero.walk < 0.25) yaw = Math.atan2(near.stele.position.x - hx, near.stele.position.z - heroZ)
       if (d < 0.01) yaw = Math.PI // à l'accueil, il regarde le chemin
       let dy = yaw - heroYaw
@@ -680,8 +762,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
           if (!reduced) for (let i = 0; i < 45; i++) {
             const a = Math.random() * Math.PI * 2, r = Math.random() * 0.5
             const g = PIECE_GLYPH[o.s.piece]
-            const dst = hero.root.position.clone().add(V(0, 1.2, 0))
-            const src = o.top.clone().add(V(Math.cos(a) * r, (Math.random() - 0.5) * 0.4, Math.sin(a) * r))
+            const dst = sv.copy(hero.root.position).add(tmp.set(0, 1.2, 0))
+            const src = sv2.copy(o.top).add(tmp.set(Math.cos(a) * r, (Math.random() - 0.5) * 0.4, Math.sin(a) * r))
             const v = dst.sub(src).multiplyScalar(1 / (0.6 + Math.random() * 0.4))
             sparks.emit(src.x, src.y, src.z, v.x, v.y, v.z, 0.65 + Math.random() * 0.3, g[Math.floor(Math.random() * g.length)], PIECE_COL[o.s.piece], 0.2 + Math.random() * 0.12)
           }
@@ -698,7 +780,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
             snakeLeft = true
             const sn = hero.pieces.serpent[0]
             if (!reduced && sn && o.level > 0.5) {
-              const p0 = sn.getWorldPosition(V())
+              const p0 = sn.getWorldPosition(sv)
               for (let i = 0; i < 40; i++) sparks.emit(p0.x, p0.y, p0.z, (Math.random() - 0.5) * 1.2, 1.2 + Math.random() * 1.6, 1.4 + Math.random(), 0.8 + Math.random() * 0.4, 'vVA<>'[Math.floor(Math.random() * 5)], PIECE_COL.serpent, 0.18)
             }
           } else if (gone < 0.5) snakeLeft = false
@@ -710,7 +792,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     }
 
     // --- caméra : elle tourne autour du voyageur, du portrait de face (accueil) à la vue de jeu (derrière, en hauteur) ---
-    const hp = hero ? hero.root.position : V(pathX(START_Z), 0, START_Z)
+    const hp = hero ? hero.root.position : HOME
     const nw = narrow()
     // la caméra ne quitte vraiment le portrait qu'une fois le titre parti (sinon le voyageur glisse sous le nom)
     const k = sss(clamp(open * 0.1 + leave * 0.9))
@@ -726,33 +808,27 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // à l'accueil, le voyageur passe dans le tiers droit (le titre occupe la gauche)
     viewShift = mix(nw ? 0 : -0.2, 0, sss(leave))
     // l'arrêt : la caméra se rapproche et cadre le voyageur avec la stèle (de l'autre côté du sentier)
-    const stop = stationObjs.reduce((b, o) => (o.hk > b.hk ? o : b), stationObjs[0])
-    if (stop.hk > 0.001 && hero) {
-      const sp = stop.stele.position, sd = stop.s.side
-      // chaque arrêt a son plan : contre-plongée sur la lanterne, plongée sur les bottes, profil pour la lame,
-      // plan large pour la cape (le vent), gros plan sur l'épaule pour le serpent
-      const SHOT = [[-1.2, 1.15, 3.0, 1.3], [-1.0, 2.7, 3.0, 0.7], [0.9, 1.35, 3.6, 1.3], [0.5, 1.9, 4.2, 1.2], [-0.8, 1.75, 2.1, 1.45]][STATIONS.indexOf(stop.s)]
-      const mx = nw ? 0.42 : 0.5
-      const mid = V(hp.x + (sp.x - hp.x) * mx, hp.y + SHOT[3], hp.z + (sp.z - hp.z) * mx)
-      const stopCam = V(hp.x + sd * SHOT[0] * (nw ? 0.5 : 1), hp.y + SHOT[1] + (nw ? 0.6 : 0), hp.z + SHOT[2] * (nw ? 1.9 : 1)) // en portrait, on recule : la stèle reste dans le cadre
+    let stop: StopObj | null = null
+    for (const o of stationObjs) if (!stop || o.hk > stop.hk) stop = o
+    if (stop && stop.hk > 0.001 && hero) {
+      shotFor(stop, hp, nw, stopCam, stopLook)
       const kk = sss(stop.hk) * (1 - sss((d - 0.86) / 0.04))
       cam.lerp(stopCam, kk)
-      look.lerp(mid, kk)
+      look.lerp(stopLook, kk)
     }
     // la porte : la caméra lève les yeux vers le linteau et le logo, puis passe sous l'arche et entre dans la salle
-    const gx = pathX(GATE_Z)
     const gate = sss((d - 0.88) / 0.05)
     if (gate > 0) {
-      cam.lerp(V(gx + 0.6, 2.4, GATE_Z + (nw ? 18 : 12.5)), gate)
-      look.lerp(V(gx, 5.9, GATE_Z), gate)
+      cam.lerp(GATE_CAM[nw ? 1 : 0], gate)
+      look.lerp(GATE_LOOK, gate)
     }
     const hall = sss((d - 0.93) / 0.07)
     hallK = hall
     if (hall > 0) {
       // un peu plus haut qu'avant, le regard un peu plus plongeant : au-dessus de la carte du centre, la baie
       // cadre le bas du ciel (la braise de l'horizon sous le violet), les dalles prennent la lumière des niches
-      cam.lerp(V(gx, 3.4, HALL_Z + 9.5), hall)
-      look.lerp(V(gx, 2.0, HALL_Z - 6), hall)
+      cam.lerp(HALL_CAM, hall)
+      look.lerp(HALL_LOOK, hall)
     }
     cam.z -= sss(S.dash) * 8
     cam.x += pointer.x * 0.25 * (1 - hall)
@@ -780,16 +856,26 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // de la pièce va à la baie ; les torches retenues sont les plus proches de ce que la caméra regarde.
     lightRef.copy(camS).lerp(lookS, hall)
     const inHall = hall > 0.5
-    const near = torches.map((o, i) => ({ i, d: o.p.distanceToSquared(lightRef) })).sort((a, b) => a.d - b.d).slice(0, inHall ? 6 : 5)
-    near.forEach((n, j) => {
-      const o = torches[n.i]
-      const fl = reduced ? 0.9 : 0.85 + Math.sin(t * 11 + n.i * 3) * 0.08 + Math.sin(t * 23 + n.i) * 0.06
-      const camp = (o as any).camp
+    // les plus proches, triées par insertion dans deux petits tableaux (pas de tableau ni d'objet par image)
+    const nMax = inHall ? 6 : 5
+    let nN = 0
+    for (let i = 0; i < torches.length; i++) {
+      const dd = torches[i].p.distanceToSquared(lightRef)
+      if (nN === nMax && dd >= nearD[nN - 1]) continue
+      let j = nN < nMax ? nN++ : nMax - 1
+      while (j > 0 && nearD[j - 1] > dd) { nearD[j] = nearD[j - 1]; nearI[j] = nearI[j - 1]; j-- }
+      nearD[j] = dd; nearI[j] = i
+    }
+    for (let j = nN; j < nMax; j++) LIGHTS.uPtC.value[1 + j].w = 0 // le décor n'est pas encore là : pas de lumière fantôme
+    for (let j = 0; j < nN; j++) {
+      const ni = nearI[j], o = torches[ni]
+      const fl = reduced ? 0.9 : 0.85 + Math.sin(t * 11 + ni * 3) * 0.08 + Math.sin(t * 23 + ni) * 0.06
+      const camp = o.camp
       // dans la salle, les braseros portent plus loin : des flaques chaudes sur les dalles et les colonnes
       // dans la salle, les braseros des niches font des flaques chaudes serrées : la roche autour reste sombre
       setPoint(1 + j, o.p, (camp ? 7 : 5.5) * (1 - hallK * 0.18), '#ff9a3c', (camp ? 2.6 : 2.0) * fl * (1 + hallK * 0.25))
       o.flame.scale.set(1, fl * 1.1, 1)
-    })
+    }
     for (const o of stationObjs) {
       o.item.visible = !o.done
       o.item.rotation.y = t * 0.6
@@ -798,13 +884,14 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // une lumière froide accompagne le voyageur (au-dessus, côté caméra) : il reste lisible dans la nuit
     // à mi-hauteur : le buste et les jambes ; à la prise d'une pièce, un éclair de sa couleur l'enveloppe
     const fk = reduced ? 0 : Math.max(0, 1 - (t - flashT) / 1.4)
-    const fill = new THREE.Color('#a9bcff').lerp(flashCol, fk * 0.85)
-    if (!inHall) setPoint(6, V(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 6 + fk * 2, fill, 1.5 + fk * 1.3)
+    const fill = fillC.copy(FILL).lerp(flashCol, fk * 0.85)
+    if (!inHall) setPoint(6, sv.set(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 6 + fk * 2, fill, 1.5 + fk * 1.3)
     // la prochaine pièce flotte au-dessus de sa stèle, dans sa lumière
-    const next = stationObjs.find((o) => !o.done)
+    let next: StopObj | null = null
+    for (const o of stationObjs) if (!o.done) { next = o; break }
     if (next && gate < 0.01) {
       const c = PIECE_COL[next.s.piece]
-      setPoint(7, next.top.clone().add(V(0, 0.9, 0.6)), 3.4, new THREE.Color(c.r / 2.4, c.g / 2.4, c.b / 2.4), 1.0 + Math.sin(t * 2) * 0.15)
+      setPoint(7, sv.copy(next.top).add(tmp.set(0, 0.9, 0.6)), 3.4, pieceC.setRGB(c.r / 2.4, c.g / 2.4, c.b / 2.4), 1.0 + Math.sin(t * 2) * 0.15)
       if (!reduced && Math.random() < 0.25) {
         const g = PIECE_GLYPH[next.s.piece], a = Math.random() * Math.PI * 2
         sparks.emit(next.top.x + Math.cos(a) * 0.35, next.top.y - 0.25 + Math.random() * 0.5, next.top.z + Math.sin(a) * 0.35, 0, 0.25, 0, 1.2, g[Math.floor(Math.random() * g.length)], c, 0.16)
@@ -814,8 +901,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       setPoint(7, winLight, 8, WIN_COL, 1.9)
     } else {
       // toutes les pièces sont portées : la lumière éclaire le logo du linteau
-      const gx2 = pathX(GATE_Z)
-      setPoint(7, V(gx2, 6.4, GATE_Z + 2.0), 5, '#ffd28a', 0.9)
+      setPoint(7, LINTEL, 5, '#ffd28a', 0.9)
     }
 
     // --- braises, lucioles ---
@@ -823,11 +909,11 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     while (acc > 1 / 60) {
       acc -= 1 / 60
       if (reduced) break
-      for (const n of near.slice(0, 4)) {
-        const p = torches[n.i].p
+      for (let j = 0; j < Math.min(4, nN); j++) {
+        const p = torches[nearI[j]].p
         if (Math.random() < 0.7) sparks.emit(p.x + (Math.random() - 0.5) * 0.15, p.y, p.z + (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.25, 0.7 + Math.random() * 0.9, (Math.random() - 0.5) * 0.25, 0.5 + Math.random() * 0.8, FIRE[Math.floor(Math.random() * FIRE.length)], fireC[Math.floor(Math.random() * 3)], 0.15 + Math.random() * 0.1)
         // les flammes : des langues de glyphes, serrées à la base, qui montent en s'effilant (plus grandes au feu de camp)
-        const camp = (torches[n.i] as any).camp
+        const camp = torches[nearI[j]].camp
         for (let k = 0; k < (camp ? 3 : 2); k++) {
           const a = Math.random() * Math.PI * 2, r = Math.random() * (camp ? 0.22 : 0.09)
           sparks.emit(p.x + Math.cos(a) * r, p.y - (camp ? 0.4 : 0.12), p.z + Math.sin(a) * r, -Math.cos(a) * r * 0.6, (camp ? 0.9 : 0.6) + Math.random() * 0.6, -Math.sin(a) * r * 0.6, (camp ? 0.35 : 0.22) + Math.random() * 0.3, '^*\'/|'[Math.floor(Math.random() * 5)], fireC[Math.floor(Math.random() * 3)], (camp ? 0.2 : 0.14) + Math.random() * 0.1)
@@ -835,7 +921,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       }
       if (Math.random() < 0.35) {
         const z = camS.z - 4 - Math.random() * 26, x = pathX(z) + (Math.random() - 0.5) * 22
-        sparks.emit(x, H(x, z) + 0.3 + Math.random() * 1.4, z, (Math.random() - 0.5) * 0.2, 0.04, (Math.random() - 0.5) * 0.2, 3 + Math.random() * 3, Math.random() < 0.5 ? '.' : '*', new THREE.Color(0.8, 1.35, 0.4), 0.13)
+        sparks.emit(x, H(x, z) + 0.3 + Math.random() * 1.4, z, (Math.random() - 0.5) * 0.2, 0.04, (Math.random() - 0.5) * 0.2, 3 + Math.random() * 3, Math.random() < 0.5 ? '.' : '*', FIREFLY, 0.13)
       }
     }
     sparks.tick(dt)
@@ -867,11 +953,36 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       }
     }
 
+    // les trois premières images préparent la carte graphique passe par passe (la scène dans la grille, la couche fine,
+    // la passe de glyphes), chacune dans sa tâche : la première vraie image n'a plus tout à préparer d'un coup
+    if (warm < 3) {
+      const r = gr.renderer
+      if (warm < 2) {
+        r.setRenderTarget(warm === 0 ? gr.glyphs.gbuf : gr.composer.renderTarget1)
+        r.render(warm === 0 ? scene : gr.overlay, camera)
+        r.setRenderTarget(null)
+      } else gr.glyphs.render(r, gr.composer.renderTarget1) // la passe de glyphes entière, sans la lueur
+      warm++
+      return
+    }
     gr.render()
   }
-  frame()
+  // les shaders, chacun dans sa tâche (la scène dans le tampon de la grille, la couche fine, la passe de glyphes) : la
+  // première image n'a plus à tout compiler d'un coup
+  const rr = gr.renderer
+  const compile = (o: THREE.Object3D) => { rr.setRenderTarget(gr.glyphs.gbuf); rr.compile(o, camera); rr.setRenderTarget(null) }
+  boot.push(() => compile(scene), () => compile(gr.overlay), () => compile((gr.glyphs.quad as unknown as { _mesh: THREE.Mesh })._mesh))
+  const runBoot = () => {
+    boot.shift()?.()
+    if (boot.length) { setTimeout(runBoot, 0); return }
+    // la première image (et les deux qui préparent la carte graphique), puis le décor, morceau par morceau ; le
+    // minuteur sert aussi d'appoint quand l'onglet est en arrière-plan (pas d'image, le décor se construit quand même)
+    requestAnimationFrame(frame)
+    setTimeout(startJobs, 150)
+  }
+  setTimeout(runBoot, 0)
 
-  if (import.meta.env.DEV) (window as any).__journey = { scene, LIGHTS, camera, stationObjs, hz: () => heroZ }
+  if (import.meta.env.DEV) (window as any).__journey = { scene, LIGHTS, camera, stationObjs, hz: () => heroZ, pathX, H, shotFor, SHOT_D, SHOT_M, jobs, trunks, torches, rockList }
   return {
     set: (s) => Object.assign(S, s),
     layout: () => {},
@@ -881,7 +992,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       // un clic dans le décor : une gerbe de glyphes jaillit du sol à cet endroit
       const ray = new THREE.Raycaster()
       ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), camera)
-      const hit = ray.intersectObject(ground.mesh)[0]
+      const hit = ground && ray.intersectObject(ground.mesh)[0]
       if (!hit) return
       for (let i = 0; i < 40; i++) {
         const a = Math.random() * Math.PI * 2, s = 0.6 + Math.random() * 1.6

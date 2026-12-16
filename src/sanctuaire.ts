@@ -9,6 +9,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { lit } from './engine/lit'
 import { fbm } from './engine/props'
 
+/** Les pièces de l'encadrement se fusionnent sans index : une extrusion n'en a déjà pas (toNonIndexed l'aurait
+ *  signalé dans la console), une boîte en a un. */
+const flat = (g: THREE.BufferGeometry) => (g.index ? g.toNonIndexed() : g)
+
 /** Les mesures du sanctuaire, relatives à l'axe de la porte (gx) et au centre de la salle (hallZ). */
 export const SANCT = {
   R: 8.5, // rayon de l'abside (et demi-largeur de la salle)
@@ -137,7 +141,7 @@ export function buildSanctuary(scene: THREE.Scene, gx: number, gateZ: number, ha
     sh.closePath()
     const g = new THREE.ExtrudeGeometry(sh, { depth: w1 - w0 + (key ? 0.12 : 0), bevelEnabled: false, curveSegments: 3 })
     g.translate(0, win.spring, w0 - (key ? 0.12 : 0))
-    parts.push(g.toNonIndexed())
+    parts.push(flat(g))
   }
   for (const s of [-1, 1]) {
     let y = win.sill, k = 0
@@ -145,14 +149,14 @@ export function buildSanctuary(scene: THREE.Scene, gx: number, gateZ: number, ha
       const hgt = Math.min(0.7, win.spring - y), wd = k % 2 ? 0.55 : 0.75
       const g = new THREE.BoxGeometry(wd, hgt - 0.03, w1 - w0)
       g.translate(s * (rin + wd / 2), y + hgt / 2, (w0 + w1) / 2)
-      parts.push(g.toNonIndexed())
+      parts.push(flat(g))
       y += hgt; k++
     }
   }
   {
     const g = new THREE.BoxGeometry(2 * rout + 0.5, 0.32, w1 - w0 + 0.3, 18, 1, 1)
     g.translate(0, win.sill - 0.16, (w0 + w1) / 2 - 0.15)
-    parts.push(g.toNonIndexed())
+    parts.push(flat(g))
   }
   const fg = mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g }))!
   const fp = fg.attributes.position as THREE.BufferAttribute
