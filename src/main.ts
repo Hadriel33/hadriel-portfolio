@@ -14,6 +14,7 @@ import { initWorld, JOURNEY } from './journey'
 import { initMascot, type Dock } from './mascot'
 import { initCursor } from './cursor'
 import { ORDER, proj, projectHTML, accOf, NIGHT, wireGallery } from './project'
+import { wireDashboard } from './charts'
 import { buildCards, diveIn, diveOut, fadeThrough, diveBusy } from './matrix'
 import { mountScenes } from './scenes'
 import { esc } from './charts'
@@ -419,26 +420,11 @@ function wirePage(id: string) {
   $('.pj-close', pj).addEventListener('click', () => closeProject())
   const nx = $<HTMLAnchorElement>('.pj-next', pj)
   nx.addEventListener('click', (e) => { e.preventDefault(); nextProject(nx.dataset.next!) })
-  // onglets du tableau de bord (flèches gauche / droite entre onglets)
-  const tabs = $$<HTMLButtonElement>('[role=tab]', pj)
-  const select = (t: HTMLButtonElement) => {
-    tabs.forEach((x) => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; $(`#panel-${x.dataset.tab}`, pj).hidden = !on })
-    const panel = $(`#panel-${t.dataset.tab}`, pj)
-    panel.classList.remove('in'); requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('in')))
-  }
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => select(t))
-    t.addEventListener('keydown', (e) => {
-      const k = e.key
-      if (k !== 'ArrowRight' && k !== 'ArrowLeft' && k !== 'ArrowDown' && k !== 'ArrowUp') return
-      e.preventDefault(); e.stopPropagation()
-      const n = tabs[(i + (k === 'ArrowRight' || k === 'ArrowDown' ? 1 : tabs.length - 1)) % tabs.length]
-      n.focus(); select(n)
-    })
-  })
-  // apparitions et graphiques qui se dessinent à l'entrée dans l'écran
+  // tableau de bord : onglets, graphiques qui se dessinent à l'entrée, info-bulles (src/charts.ts)
+  wireDashboard(pj)
+  // apparitions à l'entrée dans l'écran
   const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { root: pj, threshold: 0.2 })
-  $$('.pj-sec, .pj-sec-h, .db-panel, .pj-next', pj).forEach((s) => io.observe(s))
+  $$('.pj-sec, .pj-sec-h, .pj-next', pj).forEach((s) => io.observe(s))
   $$('.pj-sec-h h2', pj).forEach((h) => h.classList.add('tt'))
   // galerie : plein écran au clic
   const lb = $('.lb', pj), lbImg = $<HTMLImageElement>('img', lb), lbP = $('p', lb)
