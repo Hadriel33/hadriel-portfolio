@@ -240,7 +240,10 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
   // au contact, le serpent est enroulé près du feu de camp (src/campfire.ts) : même règle
   const fire = document.querySelector<HTMLElement>('#contact .cf[data-snake]')
   const fR = fire?.getBoundingClientRect()
-  if (fR && fR.top < H && fR.bottom > 0) return null
+  const fireOn = !!(fR && fR.top < H && fR.bottom > 0)
+  // la ligne « Attrape le serpent » du pied de page s'efface tant que c'est le serpent du feu qu'on voit
+  document.documentElement.classList.toggle('fire-snake', fireOn)
+  if (fireOn) return null
   for (const s of SECS) {
     const r = s.sec.getBoundingClientRect()
     if (r.bottom < 0 || r.top > H) continue

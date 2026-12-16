@@ -311,3 +311,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 @media (hover: hover) { .mx-nav button:hover { border-color: var(--ink); background: rgba(242, 239, 232, .08); } }
 .mx-nav button:disabled { opacity: .3; cursor: default; }
 @media (max-width: 760px) { .mx-nav { bottom: 18px; } .mx-nav button { width: 46px; height: 46px; } }
+
+/* pied de page : « Attrape le serpent » s’efface tant que le serpent visible est celui du feu de camp */
+html.fire-snake .catch { opacity: 0; transition: opacity .4s; }
+.catch { transition: opacity .4s; }
