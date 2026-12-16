@@ -57,3 +57,14 @@ Génération d'images : la clé API Gemini d'Hadriel est enregistrée sur l'envi
 | simonschubert (Omalauncher 1.19) | Ouvertures de terminal en ASCII : un champ de caractères brouillés qui se fixe en image, des dissolutions par lignes. | L'apparition du décor de l'accueil : de l'avant vers le fond, des caractères brouillés qui se fixent. |
 | Ansenjeo (monture, personnalisation) | Le décor : un paysage peint puis converti en caractères. L'herbe est faite de traits penchés qui suivent le vent, l'eau et les fleurs ont leurs propres glyphes, le feu et les halos passent au-dessus du seuil de lueur. Les glyphes du personnage sont liés au modèle 3D, pas posés sur l'écran. | Le marais de l'accueil (src/world.ts, MARSH_V) : roseaux en colonnes de glyphes dont le caractère suit la pente (\| / \\), vent en vagues, curseur qui couche les roseaux, chenaux d'eau en ~ - _, lucioles lime. La bécassine du logo vit dans ce marais. |
 | lawery_rolin (fil sur Ansenjeo) | Rappel : le code se génère, le décor non. Quatre mois de travail visuel, scènes peintes à la main, herbe et eau réglées à l'œil. | Régler le décor à la capture, à l'œil, pas au paramètre par défaut. Ne pas copier son rendu 1:1 : on reprend la méthode, pas l'image. |
+
+## 16 déc. 2026 : Skirook, « ASCII arts we made this month »
+
+Source : https://x.com/Skirook/status/2132855753224380909 (quatre vidéos, lues image par image).
+
+| Pièce | Ce qu'on y voit | Ce qu'on en garde |
+|---|---|---|
+| Cascade | Toute l'image remplie, de jour, couleurs franches (vert, turquoise, blanc d'écume) ; l'eau bouge en glyphes verticaux | La lumière : une scène de glyphes n'a pas besoin d'être sombre. Le site passe à une nuit plus claire (lune plus forte, sujets éclairés) |
+| Papillon | Sujet unique très contrasté (rose sur noir), points denses, fleurs blanches en éclats | Le sujet d'un plan doit ressortir en clair ; le fond reste calme |
+| Méduse | Fines annotations techniques (« PULSE 0.50 Hz », « BELL Ø 37.8 cm ») reliées au sujet par des traits de 1 px, en mono minuscule | Pour les chiffres : des légendes reliées à l'objet par un trait fin, à la manière d'un relevé. Utile pour les dioramas et les tableaux de bord |
+| Anneaux | Volumes en trame (dither) gris-bleu, ombres franches | La trame donne du volume sans couleur ; à essayer sur la pierre et le métal |

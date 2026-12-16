@@ -310,7 +310,7 @@ export async function loadModel(url: string) {
 }
 
 /** réglage de la ceinture (rayon en x, en z, hauteur et avance par rapport au bassin) */
-export const BELT = { rx: 0.205, rz: 0.175, y: 0.08, z: 0.03 }
+export const BELT = { rx: 0.17, rz: 0.15, y: 0.08, z: 0.02 }
 
 export class Hero {
   root = new THREE.Group()
@@ -380,10 +380,10 @@ export class Hero {
     // ceinture de cuir à boucle dorée, bourse à la hanche, baudrier en travers du buste (il porte la lame)
     {
       const hips = this.bones['hips'], hp = hips.getWorldPosition(V())
-      const belt = mesh(new THREE.TorusGeometry(1, 0.3, 8, 40), 'cuir', { grain: 0.4, grainScale: 20 })
+      const belt = mesh(new THREE.TorusGeometry(1, 0.13, 8, 40), 'cuir', { grain: 0.4, grainScale: 20 })
       belt.scale.set(BELT.rx, BELT.rx, BELT.rz); belt.rotation.x = Math.PI / 2
       belt.position.set(hp.x, hp.y + BELT.y, hp.z + BELT.z)
-      const buckle = mesh(new THREE.BoxGeometry(0.1, 0.08, 0.03), 'or', { emitBoost: 1 })
+      const buckle = mesh(new THREE.BoxGeometry(0.06, 0.05, 0.02), 'or', { emitBoost: 0.6 })
       buckle.position.set(hp.x, hp.y + BELT.y, hp.z + BELT.z + BELT.rz * 1.15)
       const pouch = mesh(new THREE.BoxGeometry(0.08, 0.1, 0.05), 'cuir')
       pouch.position.set(hp.x - 0.15, hp.y + 0.0, hp.z + 0.07); pouch.rotation.y = -0.6
@@ -393,7 +393,7 @@ export class Hero {
         V(s3.x + 0.14, s3.y + 0.1, s3.z + 0.13), V(s3.x - 0.02, s3.y - 0.1, s3.z + 0.17), V(hp.x - 0.15, hp.y + 0.12, hp.z + 0.12),
         V(hp.x - 0.17, hp.y + 0.12, hp.z - 0.1), V(s3.x - 0.02, s3.y - 0.05, s3.z - 0.19), V(s3.x + 0.14, s3.y + 0.12, s3.z - 0.1),
       ], true)
-      const st = mesh(new THREE.TubeGeometry(strap, 60, 0.034, 6, true), 'cuir', { grain: 0.4, grainScale: 20 })
+      const st = mesh(new THREE.TubeGeometry(strap, 60, 0.02, 6, true), 'cuir', { grain: 0.4, grainScale: 20 })
       scene.add(st); sp.attach(st)
       this.strap = st
     }
