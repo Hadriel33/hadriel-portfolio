@@ -66,7 +66,8 @@ function panel(id: string) {
   switch (id) {
     case 'exp': return entries(CV.work, 'exp')
     case 'edu': return entries(CV.education, 'edu')
-    case 'skl': return `<ul class="cvs-skills">${CV.skills.map((s) => {
+    // les lignes marquées `print` ne vont que sur le CV A4 (cv.html)
+    case 'skl': return `<ul class="cvs-skills">${CV.skills.filter((s) => !s.print).map((s) => {
       const d = domain(s.d)
       return `<li data-d="${d.id}" style="--c:${d.col}"><p class="cvs-sk"><i aria-hidden="true">${esc(d.glyph)}</i>${esc(s.k)}</p><p class="cvs-txt">${esc(s.v)}</p></li>`
     }).join('')}</ul>`

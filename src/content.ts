@@ -5,9 +5,9 @@ export const PERSON = {
   name: 'Hadriel Dié',
   first: 'Hadriel',
   last: 'Dié',
-  role: 'Data · UX/UI · Tech · Marketing',
+  role: 'Data · UX/UI · Tech · Marketing · IA',
   city: 'Bordeaux',
-  pitch: 'Du produit au code, de la base de données à l’IA : je fais toute la chaîne, sans sous-traiter.',
+  pitch: 'Du produit au code, de la donnée à l’IA : je fais toute la chaîne, sans sous-traiter.',
   github: 'https://github.com/Hadriel33',
 }
 
@@ -119,7 +119,7 @@ export const PROJECTS: Project[] = [
     title: 'Padel Snipe Smash',
     kind: 'Jeu vidéo · pixel art 3D',
     pitch: 'Un jeu de padel en pixel art, filmé comme à la télé. Aucun jeu de padel en pixel art n’existait.',
-    role: 'Game design, moteur, DA, son et monétisation.',
+    role: 'Game design, moteur, DA, animation, son et monétisation.',
     did: [
       'Physique de balle, rebonds sur les vitres, règles officielles du padel',
       'Serveur temps réel autoritaire : moteur à 60 i/s, classement Glicko-2, 1v1 et 2v2',
@@ -140,9 +140,9 @@ export const PROJECTS: Project[] = [
     id: 'rhinov',
    
     title: 'Rhinov',
-    kind: 'Alternance · produit, marketing & data',
-    pitch: 'Déco d’intérieur en ligne, partenaire de Maisons du Monde. J’y travaille le produit, le CRM et la data, aux côtés du Product Owner.',
-    role: 'Alternant produit / marketing / CRM.',
+    kind: 'Alternance · product owner, data et tracking',
+    pitch: 'Déco d’intérieur en ligne, partenaire de Maisons du Monde. En alternance aux côtés du Product Owner, j’écris les cahiers des charges et je tiens la recette jusqu’à la mise en ligne.',
+    role: 'Product owner en alternance : cahiers des charges, recette, tracking et data.',
     did: [
       'Analyse des 64 388 conversations du Compagnon IA',
       'Benchmark face à 9 IA sur 6 parcours, insights pour les campagnes',
@@ -155,7 +155,7 @@ export const PROJECTS: Project[] = [
       { v: '7,06 %', l: 'conversion du Compagnon IA' },
       { v: '×4,8', l: 'un visiteur récurrent achète plus' },
     ],
-    line: '64 388 conversations du Compagnon IA analysées',
+    line: 'Refonte du site : 127 tickets de recette suivis',
     bg: '#e9e3d6', ink: '#1b1a17', accent: '#c4472d', visual: 'rhinov',
   },
   {
@@ -211,6 +211,7 @@ export const PROJECTS: Project[] = [
       'Audit sur 27 sources croisées : commandes, GA4, Google Ads, Meta, enquête client, CRM',
       'Plan d’acquisition sur 90 jours : 28 actions en 3 phases, chacune liée à un indicateur',
       'CRM et 3 workflows d’e-mails, une piste B2B vers les praticiens',
+      'Un cockpit de 13 pages, dont les dashboards du DG et de la croissance',
       '12 Skills Claude, 3 Projects et 3 routines qui tournent seules, pour 20 € par mois',
     ],
     stack: ['Claude Code', 'GA4', 'Shopify', 'Google Ads', 'Meta Ads', 'Vercel', 'HTML et JS'],
@@ -253,6 +254,8 @@ export const CV = {
   about: 'Étudiant en M2 Data Marketing à l’ESD Bordeaux (diplômé en 2027), en alternance product owner chez Rhinov depuis 2024. Je conçois, je code et je mesure : maquettes Figma, specs, produits en ligne avec l’IA, et la data pour savoir si ça marche.',
   // la phrase d'accroche du CV A4 (la fin de `about`, sans redire le statut)
   pitch: 'Je conçois, je code et je mesure : maquettes Figma, specs, produits en ligne avec l’IA, et la data pour savoir si ça marche.',
+  // la ligne des domaines du CV A4, sous le nom : ce qu'un recruteur cherche d'abord
+  headline: 'Produit · UX/UI, motion · Développement · Data, dashboards · Marketing · IA',
   // le statut en quatre lignes courtes (fiche et CV A4)
   status: [
     { k: 'Poste', v: 'Product owner en alternance chez Rhinov' },
@@ -263,9 +266,9 @@ export const CV = {
   email: 'hadrieldie@yahoo.fr',
   linkedin: { href: 'https://www.linkedin.com/in/hadrieldie', label: 'linkedin.com/in/hadrieldie' },
   work: [
-    { when: 'sept. 2024 – auj.', what: 'Product owner / manager, alternance', where: 'Rhinov · Bordeaux', text: 'Maquettes Figma, cahiers des charges, recette, suivi des projets marketing, analyse des comportements utilisateurs. Data du Compagnon IA (64 388 conversations), benchmark IA, migration du blog vers Strapi.', now: true },
+    { when: 'sept. 2024 – auj.', what: 'Product owner / manager, alternance', where: 'Rhinov · Bordeaux', text: 'Cahiers des charges et recette de la refonte du site, en ligne en juin 2026 (127 tickets suivis), puis une grille de KPI où chaque seuil déclenche une décision. Plan de marquage GA4 de Mon Salon de Noël pour Maisons du Monde (25 actions, 3 langues). Migration du blog vers Strapi, 2 109 anciennes adresses testées. Analyse des 64 388 conversations du Compagnon IA.', now: true },
     { when: 'mai 2024 · 4 mois', what: 'Product owner / manager, stage', where: 'Rhinov', text: 'Parrainage, parcours B2B, fiche produit, formulaires co-brandés partenaires.' },
-    { when: '2026 – auj.', what: 'Fondateur', where: 'Padel Snipe', text: 'SaaS de réservation automatique de terrains de padel (~190 comptes) et jeu vidéo Padel Snipe Smash.', now: true },
+    { when: '2026 – auj.', what: 'Fondateur', where: 'Padel Snipe', text: 'SaaS en production qui réserve les terrains de padel à la seconde où ils s’ouvrent : produit, code, SEO et marque, seul (2 992 commits, ×11 impressions Google en 5 mois, ~190 comptes). Et le jeu vidéo Padel Snipe Smash.', now: true },
     { when: 'avr. 2023 · 2 mois', what: 'Community manager, stage', where: 'Espace Santé Étudiant', text: 'Supports visuels, cahier des charges, campagne promotionnelle estivale.' },
     { when: 'juil. 2022 · 2 mois', what: 'Employé polyvalent, saisonnier', where: 'Proxi Le Marina · Landes', text: '' },
   ],
@@ -277,8 +280,10 @@ export const CV = {
   ],
   skills: [
     { d: 'produit', k: 'Produit', v: 'Specs, cahier des charges, recette, roadmap · Agile (Scrum, Kanban) · Redmine, Trello' },
-    { d: 'ux', k: 'UX / UI', v: 'Figma, wireframes, design system, Suite Adobe, Canva, DA et mascottes' },
-    { d: 'data', k: 'Data', v: 'SQL, Python, Power BI, Tableau, GA4, GTM, Excel · scoring, analyse de conversion' },
+    { d: 'ux', k: 'UX / UI', v: 'Figma, wireframes, design system, prototypes codés, Suite Adobe, Canva, DA et mascottes · motion : animations et monde 3D de ce site en three.js' },
+    // le développement : sur le CV A4 seulement (la fiche du site n'a pas de ligne Tech, choix d'Hadriel du 15 déc.)
+    { d: 'tech', k: 'Développement', v: 'TypeScript, Next.js, React, Supabase, Stripe, BullMQ et Redis, WebSocket, WebGL et three.js, Java · tests automatiques, Playwright · Vercel, Railway', print: true },
+    { d: 'data', k: 'Data', v: 'SQL, Python, Power BI, Tableau, GA4, GTM, Excel · scoring, analyse de conversion, plans de marquage · dashboards et cockpit de pilotage' },
     { d: 'marketing', k: 'Marketing', v: 'CRM, HubSpot, e-mails de cycle de vie, paid, SEO, réseaux sociaux, PAO' },
     { d: 'ia', k: 'IA', v: 'Claude Code au quotidien, API Claude (Haiku), Vercel AI SDK, MCP, n8n · bancs d’évaluation, humain dans la boucle' },
     { d: 'jeu', k: 'Sport et gaming', v: 'Padel (Padel Snipe), jeu vidéo en WebGL (Padel Snipe Smash), mod Minecraft en Java (Village Vivant)' },
@@ -335,7 +340,7 @@ export const TOOLS: { name: string; use: string; short: string }[] = [
   { name: 'Supabase', use: 'les comptes et réservations de Padel Snipe, les clients d’Écho', short: 'comptes de Snipe et d’Écho' },
   { name: 'Next.js', use: 'Padel Snipe, Écho et Post-it campus', short: 'Snipe, Écho, Post-it' },
   { name: 'Vercel', use: 'Écho et Post-it campus, en ligne', short: 'Écho et Post-it en ligne' },
-  { name: 'three.js', use: 'le monde en glyphes de ce site', short: 'ce site, en glyphes' },
+  { name: 'three.js', use: 'le monde en glyphes de ce site, et ses animations', short: 'ce site, en glyphes' },
   { name: 'Figma', use: 'maquettes et specs chez Rhinov', short: 'maquettes chez Rhinov' },
   { name: 'HubSpot', use: 'les tâches que prépare Écho', short: 'les tâches d’Écho' },
   { name: 'Stripe', use: 'les offres Pro et Elite de Padel Snipe', short: 'offres Pro et Elite' },

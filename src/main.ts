@@ -135,6 +135,7 @@ function frame() {
   aHero.style.setProperty('--open', open.toFixed(3))
   aHero.style.setProperty('--leave', leave.toFixed(3))
   aHero.style.visibility = leave >= 1 ? 'hidden' : ''
+  heroSpec.style.visibility = open >= 0.5 ? 'hidden' : '' // le cadre est éteint : son lien vers le CV ne se clique plus
   words.forEach((w, i) => (w.style.transform = `translateY(${(-sss(leave) * H * (0.5 + 0.3 * i)).toFixed(1)}px)`))
   const narrow = W < 760
 
