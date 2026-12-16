@@ -46,7 +46,9 @@ function shell(src: THREE.SkinnedMesh, zoneIdx: Uint8Array, zones: Zone[], off: 
   for (let i = 0; i < n; i++) {
     const y = pos.getY(i)
     // évasement : sous la taille, le tissu s'écarte du corps (horizontalement)
-    const fl = flare > 0 ? Math.max(0, 1.0 - y) * flare : 0
+    // le maillage est centré (y de -0,94 à 0,94, la taille vers -0,05) : seule la jupe de la tunique s'évase,
+    // sous la taille. (Évaser depuis y = 1 gonflait tout le buste comme une doudoune.)
+    const fl = flare > 0 ? Math.max(0, -0.05 - y) * flare : 0
     const nx = nor.getX(i), nz = nor.getZ(i), h = Math.hypot(nx, nz) || 1
     p2[i * 3] = pos.getX(i) + nx * off + (nx / h) * fl
     p2[i * 3 + 1] = y + nor.getY(i) * off
@@ -368,7 +370,7 @@ export class Hero {
     const add = (m: THREE.SkinnedMesh) => { parent.add(m); return m }
     add(shell(body, zone, ['tete'], 0, 'ombre'))
     add(shell(body, zone, ['mains'], 0.002, 'peau', { grain: 0.25 }))
-    add(shell(body, zone, ['tunique'], 0.03, 'tissu', { grain: 0.6, grainScale: 14 }, 6, 0.22))
+    add(shell(body, zone, ['tunique'], 0.012, 'tissu', { grain: 0.6, grainScale: 14 }, 3, 0.28))
     add(shell(body, zone, ['jambes'], 0.018, 'toile', { grain: 0.5, grainScale: 16 }, 4))
     const feet = add(shell(body, zone, ['pieds'], 0.006, 'toile'))
     const boots = add(shell(body, zone, ['pieds'], 0.024, 'cuir', { grain: 0.4, grainScale: 20 }))
@@ -404,11 +406,9 @@ export class Hero {
     head.attach(hood)
 
     // lanterne dans la main gauche, lame dans le dos
+    // la lanterne pend sous la main par son anneau, toujours d'aplomb (repositionnée à chaque image, voir update)
     const lan = lantern()
-    const hand = this.bones['handL']
-    lan.position.copy(hand.getWorldPosition(V())).add(V(0, -0.2, 0.02))
     scene.add(lan)
-    hand.attach(lan)
     this.pieces.lanterne = [lan]
     const bl = blade()
     const spine = this.bones['spine003']
@@ -495,6 +495,18 @@ export class Hero {
     LIGHTS.uBlob.value[0].set(hp.x, hp.z, 0.75, 0.75)
     // lumière de la lanterne (Data) : elle suit la flamme
     const L = this.pieces.lanterne[0]
+    {
+      // l'anneau sous la paume : on place la lanterne dans le repère de son parent, puis on annule sa rotation
+      // pour qu'elle pende droite, avec un léger balancement qui suit la marche
+      const hand = this.bones['handL'], par = L.parent!
+      const hw = hand.getWorldPosition(V())
+      const s = L.scale.y
+      const target = hw.clone().add(V(0, -(0.19 + 0.06) * s, 0))
+      L.position.copy(par.worldToLocal(target))
+      const pq = par.getWorldQuaternion(new THREE.Quaternion()).invert()
+      const sw = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(this.t * 2.3) * 0.08 * (0.3 + this.walk), 0, Math.sin(this.t * 1.7) * 0.06))
+      L.quaternion.copy(pq.multiply(sw))
+    }
     ;(L.userData.glow as THREE.Object3D).getWorldPosition(this.lanternLight)
     const flick = 0.9 + Math.sin(this.t * 13) * 0.05 + Math.sin(this.t * 7.3) * 0.05
     setPoint(this.lightIndex, this.lanternLight, 5, '#ffb35c', 1.8 * this.level.lanterne * flick)
@@ -510,14 +522,14 @@ export class Hero {
         const p = sR.clone().lerp(sL, 0.08 + u * 0.84)
         const arch = Math.sin(u * Math.PI)
         p.y = THREE.MathUtils.lerp(p.y, neck.y - 0.02, arch * 0.5) + 0.03
-        p.addScaledVector(back, 0.1 + arch * 0.06) // au-dessus de la tunique (elle est gonflée et évasée)
+        p.addScaledVector(back, 0.065 + arch * 0.04) // juste au-dessus de la tunique, posée sur les épaules
         return p
       }
       const sp = this.bones['spine002'].getWorldPosition(V()), hips = this.bones['hips'].getWorldPosition(V())
       const body = [
-        { c: sp.clone().addScaledVector(back, 0.02), r: 0.27 },
-        { c: hips.clone(), r: 0.28 },
-        { c: hips.clone().add(V(0, -0.35, 0)), r: 0.28 },
+        { c: sp.clone().addScaledVector(back, 0.02), r: 0.2 },
+        { c: hips.clone(), r: 0.21 },
+        { c: hips.clone().add(V(0, -0.35, 0)), r: 0.27 },
         { c: hips.clone().add(V(0, -0.7, 0)), r: 0.22 },
       ]
       const wd = wind.clone().addScaledVector(back, this.speed * w * 3)
