@@ -68,6 +68,16 @@ export const MATS: Mat[] = [
   // la roche du sanctuaire (salle des projets) : une pierre chaude et sourde, des glyphes légers ; elle prend la
   // lumière des braseros sans concurrencer les cartes
   { name: 'roche', ramp: ' ..,:;=+', color: '#8f8079', grain: 0.6, grainScale: 2.2, patch: 0.5, dither: 1.2, bright: 0.42, haze: 0.12 },
+  // les matières du voyageur (src/engine/hero.ts) : chacune son motif, comme chez Ansenjeo, pour qu'on lise le
+  // personnage d'un coup d'œil (tissu tramé, laine en mailles, cuir piqué, toile en plis, peau lisse, liseré qui luit).
+  // Elles ne montent pas toutes au glyphe le plus dense : c'est la forme du glyphe qui dit la matière.
+  { name: 'laine', ramp: ' .,:;+x#', color: '#4a76b8', shine: 0.1, dither: 1.1, bright: 0.85, haze: 0.35 },
+  { name: 'capuche', ramp: ' .,:;nmm', color: '#73865a', shine: 0.08, dither: 1.0, bright: 0.62, haze: 0.3 },
+  { name: 'visage', ramp: ' .,:;coO', color: '#e6a47c', shine: 0.2, dither: 0.6, bright: 0.95, haze: 0.3 },
+  { name: 'chausses', ramp: ' .,:;!||', color: '#4b4560', dither: 1.0, bright: 0.72, haze: 0.4 },
+  { name: 'sellier', ramp: ' .,-:===', color: '#b06a33', shine: 0.35, dither: 0.9, bright: 1.0, haze: 0.35 },
+  { name: 'liseré', ramp: ' .-==###', edge: '=|/\\', color: '#ffd78a', shine: 0.6, emit: 0.75, bright: 1.25, dither: 0.4, haze: 0.2 },
+  { name: 'fer', ramp: ' .,:/|||', color: '#e4e8ee', shine: 0.9, bright: 1.05, dither: 0.5, haze: 0.3 },
 ]
 export const MAT = Object.fromEntries(MATS.map((m, i) => [m.name, i])) as Record<string, number>
 

@@ -218,10 +218,10 @@ export function blade() {
   const g = new THREE.Group()
   const shape = new THREE.Shape()
   shape.moveTo(-0.028, 0); shape.lineTo(0.028, 0); shape.lineTo(0.024, 0.66); shape.lineTo(0, 0.78); shape.lineTo(-0.024, 0.66); shape.closePath()
-  const steel = mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.006, bevelSegments: 1 }), 'acier')
+  const steel = mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.006, bevelSegments: 1 }), 'fer')
   steel.position.z = -0.004
   const guard = mesh(new THREE.BoxGeometry(0.2, 0.035, 0.045), 'or')
-  const grip = mesh(new THREE.CylinderGeometry(0.019, 0.021, 0.19, 8), 'cuir')
+  const grip = mesh(new THREE.CylinderGeometry(0.019, 0.021, 0.19, 8), 'sellier')
   grip.position.y = -0.11
   const pommel = mesh(new THREE.SphereGeometry(0.03, 8, 6), 'or')
   pommel.position.y = -0.215
@@ -229,17 +229,53 @@ export function blade() {
   return g
 }
 function hoodGeo() {
-  // une coque ouverte devant, étirée en pointe vers l'arrière et évasée sur les épaules
-  const g = new THREE.SphereGeometry(0.155, 28, 18, Math.PI * 0.82, Math.PI * 1.36, 0, Math.PI * 0.86)
-  const p = g.attributes.position as THREE.BufferAttribute
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), y = p.getY(i), z = p.getZ(i)
-    if (z < 0) { z *= 1 + Math.max(0, y / 0.155) * 0.9; y += Math.max(0, -z) * 0.25 * Math.max(0, y / 0.155) }
-    if (y < -0.05) { const k = (-0.05 - y) / 0.1; x *= 1 + k * 0.9; z *= 1 + k * 0.5 }
-    p.setXYZ(i, x, y, z)
+  // une coque de tissu sur la tête, étirée en pointe vers l'arrière et évasée sur les épaules, ouverte devant sur le
+  // visage. L'ouverture est une ogive : le haut du crâne reste couvert, le front est dans l'ombre du bord. C'est
+  // cette ouverture, bordée d'un liseré clair, qui dit « capuche » de loin.
+  const R = 0.142, WS = 40, HS = 24, TL = Math.PI * 0.86
+  const T_TOP = Math.PI * 0.33, A = Math.PI * 0.36 // haut de l'ouverture (depuis le sommet) et demi-largeur en bas
+  const deform = (v: THREE.Vector3) => {
+    let { x, y, z } = v
+    // derrière, le tissu tombe en pointe : il s'allonge vers l'arrière et se resserre en arête vers le haut (de dos,
+    // la capuche est une ogive, pas un casque)
+    if (z < 0) {
+      const up = Math.max(0, y / R), back = -z / R
+      z *= 1 + up * 0.55; y += Math.max(0, -z) * 0.16 * up
+      x *= 1 - 0.42 * back * up
+    }
+    x *= 1 - 0.18 * Math.max(0, y / R) ** 2 // le sommet s'arrondit en pointe
+    if (y < -0.05) { const k = (-0.05 - y) / 0.1; x *= 1 + k * 0.45; z *= 1 + k * 0.3 } // le camail prend le relais sur les épaules
+    return v.set(x, y, z)
   }
+  const sph = (ph: number, th: number, r = R) => V(-r * Math.cos(ph) * Math.sin(th), r * Math.cos(th), r * Math.sin(ph) * Math.sin(th))
+  // dans l'ouverture : une demi-ellipse dans le plan (écart au devant, angle depuis le sommet), ouverte vers le bas
+  const inside = (ph: number, th: number) => {
+    const d = Math.atan2(Math.sin(ph - Math.PI / 2), Math.cos(ph - Math.PI / 2))
+    return (d / A) ** 2 + ((th - TL) / (TL - T_TOP)) ** 2 < 1
+  }
+  const g = new THREE.SphereGeometry(R, WS, HS, 0, Math.PI * 2, 0, TL)
+  const p = g.attributes.position as THREE.BufferAttribute
+  const v = V()
+  for (let i = 0; i < p.count; i++) { deform(v.fromBufferAttribute(p, i)); p.setXYZ(i, v.x, v.y, v.z) }
+  // on retire les triangles dont le centre tombe dans l'ouverture
+  const idx = g.index!, keep: number[] = []
+  const angles = (i: number) => [((i % (WS + 1)) / WS) * Math.PI * 2, (Math.floor(i / (WS + 1)) / HS) * TL]
+  for (let t = 0; t < idx.count; t += 3) {
+    let ph = 0, th = 0, sx = 0, sy = 0
+    for (let k = 0; k < 3; k++) { const [a, b] = angles(idx.getX(t + k)); sx += Math.cos(a); sy += Math.sin(a); th += b / 3 }
+    ph = Math.atan2(sy, sx)
+    if (!inside(ph, th)) keep.push(idx.getX(t), idx.getX(t + 1), idx.getX(t + 2))
+  }
+  g.setIndex(keep)
   g.computeVertexNormals()
-  return g
+  // le bord de l'ouverture, pour le liseré : l'ogive, d'un côté du cou à l'autre en passant sur le front
+  const edge: THREE.Vector3[] = []
+  for (let i = 0; i <= 32; i++) {
+    const a = (i / 32) * Math.PI
+    const d = A * Math.cos(a), th = TL - (TL - T_TOP) * Math.sin(a)
+    edge.push(deform(sph(Math.PI / 2 + d, th, R * 1.04)))
+  }
+  return { geo: g, edge }
 }
 
 export function snakeCoil() {
@@ -309,6 +345,28 @@ export async function loadModel(url: string) {
   return new GLTFLoader().parseAsync(text, url.replace(/[^/]*$/, ''))
 }
 
+/** Le contre-jour propre au voyageur : un liseré de lumière sur son contour, de la couleur et du côté qu'on veut,
+ *  réglé par chaque scène (le crépuscule du voyage, le feu du contact, la fiche du CV). Il se règle sur l'instance :
+ *  le voyage, la fiche et le feu ont chacun leur voyageur, donc chacun son contre-jour. */
+export type HeroRim = { uHRim: { value: number }; uHRimCol: { value: THREE.Color }; uHRimDir: { value: THREE.Vector3 } }
+const RIM_DECL = 'uniform vec2 uFog;'
+const RIM_AT = 'light += uMoonCol * rim;'
+function rimify(m: THREE.Material, rim: HeroRim) {
+  const sm = m as THREE.ShaderMaterial
+  if (!sm.isShaderMaterial || sm.userData.rim || !sm.fragmentShader.includes(RIM_AT)) return
+  sm.userData.rim = true
+  sm.fragmentShader = sm.fragmentShader
+    .replace(RIM_DECL, RIM_DECL + '\nuniform float uHRim; uniform vec3 uHRimCol, uHRimDir;')
+    .replace(RIM_AT, RIM_AT + `
+  {
+    vec3 Ng = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+    float hr = pow(1.0 - max(dot(Ng, V), 0.0), 2.4) * uHRim * clamp(dot(Ng, uHRimDir) * 0.55 + 0.5, 0.0, 1.0);
+    light += uHRimCol * hr * 0.6;
+    spec += uHRimCol * hr * 0.45;
+  }`)
+  Object.assign(sm.uniforms, rim)
+}
+
 /** réglage de la ceinture (rayon en x, en z, hauteur et avance par rapport au bassin) */
 export const BELT = { rx: 0.17, rz: 0.15, y: 0.08, z: 0.02 }
 
@@ -325,6 +383,8 @@ export class Hero {
   emblem!: THREE.Mesh
   strap?: THREE.Mesh
   lanternLight = V()
+  /** contre-jour du voyageur (par défaut : la lune qui se lève derrière lui, froide, au crépuscule du voyage) */
+  rim: HeroRim = { uHRim: { value: 0.9 }, uHRimCol: { value: new THREE.Color(0.62, 0.6, 0.95) }, uHRimDir: { value: V(-0.25, 0.55, 0.8).normalize() } }
   walk = 0
   speed = 1.25
   private t = 0
@@ -368,24 +428,25 @@ export class Hero {
     }
     const parent = body.parent!
     const add = (m: THREE.SkinnedMesh) => { parent.add(m); return m }
-    add(shell(body, zone, ['tete'], 0, 'ombre'))
-    add(shell(body, zone, ['mains'], 0.002, 'peau', { grain: 0.25 }))
-    add(shell(body, zone, ['tunique'], 0.012, 'tissu', { grain: 0.6, grainScale: 14 }, 3, 0.28))
-    add(shell(body, zone, ['jambes'], 0.018, 'toile', { grain: 0.5, grainScale: 16 }, 4))
-    const feet = add(shell(body, zone, ['pieds'], 0.006, 'toile'))
-    const boots = add(shell(body, zone, ['pieds'], 0.024, 'cuir', { grain: 0.4, grainScale: 20 }))
+    // chaque zone a sa matière, donc son motif de glyphes : peau lisse, laine tramée, chausses en plis, cuir piqué
+    add(shell(body, zone, ['tete'], 0, 'visage', { grain: 0.15 }))
+    add(shell(body, zone, ['mains'], 0.002, 'visage', { grain: 0.2 }))
+    add(shell(body, zone, ['tunique'], 0.012, 'laine', { grain: 0.55, grainScale: 18 }, 3, 0.28))
+    add(shell(body, zone, ['jambes'], 0.018, 'chausses', { grain: 0.5, grainScale: 16 }, 4))
+    const feet = add(shell(body, zone, ['pieds'], 0.006, 'chausses'))
+    const boots = add(shell(body, zone, ['pieds'], 0.024, 'sellier', { grain: 0.4, grainScale: 20 }))
     boots.userData.hideWhenOn = feet
     this.pieces.bottes = [boots]
 
     // ceinture de cuir à boucle dorée, bourse à la hanche, baudrier en travers du buste (il porte la lame)
     {
       const hips = this.bones['hips'], hp = hips.getWorldPosition(V())
-      const belt = mesh(new THREE.TorusGeometry(1, 0.13, 8, 40), 'cuir', { grain: 0.4, grainScale: 20 })
+      const belt = mesh(new THREE.TorusGeometry(1, 0.13, 8, 40), 'sellier', { grain: 0.4, grainScale: 20 })
       belt.scale.set(BELT.rx, BELT.rx, BELT.rz); belt.rotation.x = Math.PI / 2
       belt.position.set(hp.x, hp.y + BELT.y, hp.z + BELT.z)
-      const buckle = mesh(new THREE.BoxGeometry(0.06, 0.05, 0.02), 'or', { emitBoost: 0.6 })
+      const buckle = mesh(new THREE.BoxGeometry(0.055, 0.045, 0.02), 'liseré', { emitBoost: 1.4 })
       buckle.position.set(hp.x, hp.y + BELT.y, hp.z + BELT.z + BELT.rz * 1.15)
-      const pouch = mesh(new THREE.BoxGeometry(0.08, 0.1, 0.05), 'cuir')
+      const pouch = mesh(new THREE.BoxGeometry(0.08, 0.1, 0.05), 'sellier')
       pouch.position.set(hp.x - 0.15, hp.y + 0.0, hp.z + 0.07); pouch.rotation.y = -0.6
       for (const o of [belt, buckle, pouch]) { scene.add(o); hips.attach(o) }
       const sp = this.bones['spine003'], s3 = sp.getWorldPosition(V())
@@ -393,17 +454,51 @@ export class Hero {
         V(s3.x + 0.14, s3.y + 0.1, s3.z + 0.13), V(s3.x - 0.02, s3.y - 0.1, s3.z + 0.17), V(hp.x - 0.15, hp.y + 0.12, hp.z + 0.12),
         V(hp.x - 0.17, hp.y + 0.12, hp.z - 0.1), V(s3.x - 0.02, s3.y - 0.05, s3.z - 0.19), V(s3.x + 0.14, s3.y + 0.12, s3.z - 0.1),
       ], true)
-      const st = mesh(new THREE.TubeGeometry(strap, 60, 0.02, 6, true), 'cuir', { grain: 0.4, grainScale: 20 })
+      const st = mesh(new THREE.TubeGeometry(strap, 60, 0.02, 6, true), 'sellier', { grain: 0.4, grainScale: 20 })
       scene.add(st); sp.attach(st)
       this.strap = st
     }
 
     // capuche sur la tête
     const head = this.bones['head']
-    const hood = mesh(hoodGeo(), 'tissu', { side: THREE.DoubleSide, grain: 0.6, grainScale: 16 })
-    hood.position.copy(head.getWorldPosition(V())).add(V(0, 0.1, -0.01))
+    const hg = hoodGeo()
+    const hood = mesh(hg.geo, 'capuche', { side: THREE.DoubleSide, grain: 0.6, grainScale: 22 })
+    // le liseré clair qui borde l'ouverture : le visage se lit dans son arc, même à 25 cases de haut
+    const trim = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hg.edge), 48, 0.009, 5, false), 'liseré', { emitBoost: 0.8 })
+    hood.add(trim)
+    hood.position.copy(head.getWorldPosition(V())).add(V(0, 0.1, -0.04)) // en retrait : de trois quarts, le visage reste visible
     scene.add(hood)
     head.attach(hood)
+    // le camail : la capuche descend en pèlerine sur les épaules (un tissu, pas un rembourrage), bordée d'un liseré
+    // qui plonge en pointe sur la poitrine. Il donne au voyageur ses épaules et sa silhouette de pèlerin.
+    {
+      const sp = this.bones['spine003'], np = this.bones['neck'].getWorldPosition(V())
+      const sw = this.bones['upper_armL'].getWorldPosition(V()).distanceTo(this.bones['upper_armR'].getWorldPosition(V())) / 2
+      const prof = [[0.44, 0.04], [0.6, 0.012], [0.92, -0.03], [1.12, -0.07], [1.19, -0.11], [1.18, -0.13]]
+      const SEG = 36
+      const cg = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r * sw, y)), SEG)
+      const cp = cg.attributes.position as THREE.BufferAttribute
+      const dip = (x: number, z: number) => 0.055 * Math.max(0, z / Math.hypot(x, z)) ** 3 // la pointe sur la poitrine
+      for (let i = 0; i < cp.count; i++) {
+        const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i)
+        const low = THREE.MathUtils.smoothstep(-y, 0.0, 0.15)
+        cp.setXYZ(i, x, y - dip(x, z) * low, z * 0.78)
+      }
+      cg.computeVertexNormals()
+      const cowl = mesh(cg, 'capuche', { side: THREE.DoubleSide, grain: 0.6, grainScale: 22 })
+      const hem: THREE.Vector3[] = []
+      const [rb, yb] = prof[prof.length - 1]
+      // le liseré ne borde que le devant, d'une épaule à l'autre (de dos, deux points brillants feraient des yeux)
+      for (let i = 0; i <= SEG; i++) {
+        const a = (i / SEG - 0.5) * Math.PI * 1.1, x = Math.sin(a) * rb * sw * 1.02, z = Math.cos(a) * rb * sw * 1.02
+        hem.push(V(x, yb - dip(x, z) - 0.002, z * 0.78))
+      }
+      const hemTrim = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hem), 48, 0.008, 5, false), 'liseré', { emitBoost: 0.7 })
+      cowl.add(hemTrim)
+      cowl.position.set(np.x, np.y, np.z + 0.005)
+      scene.add(cowl)
+      sp.attach(cowl)
+    }
 
     // lanterne dans la main gauche, lame dans le dos
     // la lanterne pend sous la main par son anneau, toujours d'aplomb (repositionnée à chaque image, voir update)
@@ -451,6 +546,13 @@ export class Hero {
       if (c) { const a = this.mixer.clipAction(c); a.setEffectiveWeight(0); this.actions[n] = a }
     }
     for (const p of PIECES) this.equip(p, 0)
+    this.rimify(this.root)
+    this.rimify(this.cloth.mesh)
+  }
+
+  /** Donne le contre-jour du voyageur à tous les matériaux sous `o` (à appeler avant la première image). */
+  rimify(o: THREE.Object3D) {
+    o.traverse((c) => { const m = (c as THREE.Mesh).material; if (m) for (const x of Array.isArray(m) ? m : [m]) rimify(x, this.rim) })
   }
 
   /** Règle une pièce : k = 0 absente, k = 1 portée. */

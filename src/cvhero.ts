@@ -1,6 +1,7 @@
 // Le portrait de la fiche de personnage (CV) : le voyageur, entièrement équipé, rendu par le même moteur de glyphes
-// que le voyage de l'accueil. Il tourne lentement sur une dalle ; on le fait pivoter au pointeur ou au doigt.
-// Survoler un domaine de la fiche allume la pièce qui lui correspond (la lanterne pour Data, la lame pour Tech...).
+// que le voyage de l'accueil. Il se tient de trois quarts face à nous, tourné vers la fiche, et bouge à peine ; on le
+// fait pivoter au pointeur ou au doigt, il revient à sa pose. Survoler un domaine de la fiche allume la pièce qui lui
+// correspond (la lanterne pour Data, la lame pour Tech...) et il se tourne pour nous la montrer.
 // Même interface que l'ancien emblème : open(), tint(couleur), plus focus(domaine).
 import * as THREE from 'three'
 import { GlyphRenderer } from './engine/renderer'
@@ -11,6 +12,10 @@ import { canRender3D } from './journey'
 
 const PIECE_OF: Record<string, Piece | undefined> = { data: 'lanterne', ux: 'bottes', tech: 'lame', marketing: 'cape', ia: 'serpent' }
 const GLYPHS: Record<Piece, string> = { lanterne: '*~^', bottes: '=-:', lame: '@%/', cape: '(%&', serpent: 'vVA' }
+// son orientation (0 = face à nous, positif = tourné vers la fiche, à droite) : trois quarts au repos ; pour une
+// pièce, l'angle qui la montre (la lanterne à sa main gauche, la lame et la cape dans le dos, le serpent sur l'épaule)
+const REST_YAW = 0.5
+const YAW_OF: Record<Piece, number> = { lanterne: -0.55, bottes: 0.5, lame: 2.45, cape: 2.75, serpent: 1.05 }
 
 export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
   // sans WebGL 2, pas de portrait : la fiche garde le nom, le titre et les domaines, sans cadre vide
@@ -26,8 +31,9 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
   let visible = false, opened = reduced ? 1 : 0, openT = -1, raf = 0
   let tintCol = new THREE.Color('#9fb4ff'), tintK = 0, tintTarget = 0
   let focusPiece: Piece | null = null
-  let yaw = 0.5, yawV = reduced ? 0 : 0.18, drag = false, dragX = 0
+  let yaw = REST_YAW, yawV = 0, drag = false, dragX = 0, dragOff = 0
   const sparks = new Sparks(400)
+  const rimCol = new THREE.Color()
 
   // dalle de pierre sous ses pieds
   const slab = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.02, 0.18, 40, 2), lit('sol', { grain: 0.8, grainScale: 3, patch: 0.4 }))
@@ -84,8 +90,14 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
     LIGHTS.uFar.value = 60
     for (let i = 1; i < MAX_PTS; i++) LIGHTS.uPtC.value[i].w = 0
     // contre-jour coloré (derrière, en haut)
-    const c = new THREE.Color('#b3a6ff').lerp(tintCol, tintK)
+    const c = rimCol.set('#b3a6ff').lerp(tintCol, tintK)
     setPoint(1, new THREE.Vector3(-1.4, 2.6, -1.6), 5, c, 1.1 + tintK * 0.8)
+    // et le liseré de lumière sur tout son contour, de la même couleur : il se découpe sur le panneau sombre
+    if (hero) {
+      hero.rim.uHRim.value = 1.25 + tintK * 0.4
+      hero.rim.uHRimCol.value.copy(c).multiplyScalar(0.95)
+      hero.rim.uHRimDir.value.set(-0.45, 0.6, -0.65).normalize()
+    }
     // la pièce mise en avant reçoit sa propre lumière
     if (focusPiece && hero) {
       const o = hero.pieces[focusPiece][0]
@@ -105,7 +117,13 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
     if (openT >= 0) opened = Math.min(1, (performance.now() - openT) / 1400)
     const o = opened * opened * (3 - 2 * opened)
     tintK += (tintTarget - tintK) * Math.min(1, dt * 5)
-    if (!drag) { yaw += yawV * dt; yawV += ((reduced ? 0 : 0.18) - yawV) * Math.min(1, dt * 1.5) }
+    // la pose : trois quarts, un balancement très lent ; tiré au doigt, il revient en douceur (un ressort amorti)
+    const goal = (focusPiece ? YAW_OF[focusPiece] : REST_YAW) + (reduced ? 0 : Math.sin(t * 0.4) * 0.08) + dragOff
+    if (!drag) dragOff *= Math.max(0, 1 - dt * 0.8)
+    if (reduced) { yaw = goal; yawV = 0 } else {
+      yawV += ((goal - yaw) * 9 - yawV * 5.2) * dt
+      yaw += yawV * dt
+    }
     if (hero) {
       hero.root.rotation.y = yaw
       hero.root.position.y = -0.6 * (1 - o)
@@ -135,8 +153,7 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
     if (!drag) return
     const dx = e.clientX - dragX
     dragX = e.clientX
-    yaw += dx * 0.012
-    yawV = dx * 0.6
+    dragOff += dx * 0.012
   })
   const end = () => { drag = false }
   canvas.addEventListener('pointerup', end)
