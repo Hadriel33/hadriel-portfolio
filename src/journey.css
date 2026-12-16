@@ -5,12 +5,12 @@
   display: grid; gap: 6px; width: min(300px, 70vw); padding: 0 0 12px 14px;
   border-left: 1px solid rgba(242, 239, 232, .32);
   /* un voile sombre derrière le texte : il reste lisible devant une torche */
-  background: linear-gradient(90deg, rgba(5, 4, 9, .88), rgba(5, 4, 9, .7) 70%, rgba(5, 4, 9, 0));
+  background: linear-gradient(90deg, rgba(11, 10, 28, .88), rgba(11, 10, 28, .7) 70%, rgba(11, 10, 28, 0));
   padding-right: 18px; padding-top: 10px;
   transition: opacity .25s linear;
 }
 .st-label.left { padding: 10px 14px 12px 18px; border-left: 0; border-right: 1px solid rgba(242, 239, 232, .32); text-align: right; background: linear-gradient(270deg, rgba(5, 4, 9, .88), rgba(5, 4, 9, .7) 70%, rgba(5, 4, 9, 0)); }
-.st-label.mid { text-align: center; border-left: 0; padding: 14px 22px; background: rgba(5, 4, 9, .86); box-shadow: 0 0 0 1px rgba(242, 239, 232, .14); justify-items: center; width: min(420px, 82vw); }
+.st-label.mid { text-align: center; border-left: 0; padding: 14px 22px; background: rgba(11, 10, 28, .84); box-shadow: 0 0 0 1px rgba(242, 239, 232, .14); justify-items: center; width: min(420px, 82vw); }
 .st-skill { font: 900 italic 38px/.9 var(--title); font-stretch: var(--tw); color: var(--ink); }
 .st-piece { font: 400 11px/1.2 var(--mono); color: #a9a6b5; text-transform: lowercase; }
 .st-line { font: 400 15px/1.45 var(--text); color: rgba(242, 239, 232, .86); text-wrap: pretty; }
@@ -27,11 +27,11 @@
 @media (min-width: 761px) { .st-skill { font-size: 46px; } }
 @media (prefers-reduced-motion: reduce) { .st-label > span { transition: none; transform: none; } }
 
-/* ---------- le voyage sans 3D (navigateur sans WebGL 2) : un ciel de nuit, les étapes en texte ---------- */
+/* ---------- le voyage sans 3D (navigateur sans WebGL 2) : le ciel de l'heure bleue, les étapes en texte ---------- */
 .jfb { background:
-  radial-gradient(circle at 78% 18%, rgba(242, 239, 232, .16) 0, rgba(242, 239, 232, .05) 6%, transparent 22%),
-  radial-gradient(ellipse 120% 60% at 50% 110%, rgba(62, 97, 70, .35), transparent 70%),
-  linear-gradient(180deg, #05050b 0%, #0a0c16 60%, #0c1410 100%); }
+  radial-gradient(circle at 30% 62%, rgba(255, 196, 150, .32) 0, rgba(255, 170, 130, .12) 4%, transparent 12%),
+  radial-gradient(ellipse 70% 22% at 72% 72%, rgba(226, 115, 60, .55), transparent 70%),
+  linear-gradient(180deg, #0e1b4d 0%, #2b2c72 38%, #6b3d7e 60%, #9c5a86 70%, #1a1530 74%, #0d0b18 100%); }
 .jfb-steps { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 86vw); display: grid; opacity: 0; transition: opacity .4s; }
 .jfb-k { grid-area: 1 / 1; align-self: start; margin: 0 0 var(--s4); font: 400 11px/1 var(--mono); color: #a9a6b5; transform: translateY(-48px); }
 .jfb-step { grid-area: 1 / 1; display: grid; gap: 8px; padding-left: 16px; border-left: 1px solid rgba(242, 239, 232, .32); opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .4s; }
@@ -39,3 +39,13 @@
 .jfb-step .st-skill { font-size: clamp(38px, 6vw, 64px); }
 .jfb-step .st-line { font-size: 17px; }
 @media (prefers-reduced-motion: reduce) { .jfb-step, .jfb-steps { transition: none; } }
+
+/* ---------- l'heure bleue : la nuit des voiles et de la vignette prend la couleur du ciel ---------- */
+.stage .stick::after { background: radial-gradient(120% 90% at 50% 50%, transparent 58%, rgba(11, 10, 30, .62) 100%); }
+.stage .a-hero::before {
+  background: linear-gradient(90deg, rgba(10, 9, 26, .78) 0%, rgba(10, 9, 26, .5) 30%, rgba(10, 9, 26, 0) 52%),
+    linear-gradient(0deg, rgba(10, 9, 26, .72) 0%, rgba(10, 9, 26, 0) 34%);
+}
+@media (max-width: 760px) {
+  .stage .a-hero::before { background: linear-gradient(0deg, rgba(10, 9, 26, .86) 0%, rgba(10, 9, 26, 0) 42%), linear-gradient(180deg, rgba(10, 9, 26, .62) 0%, rgba(10, 9, 26, 0) 36%); }
+}

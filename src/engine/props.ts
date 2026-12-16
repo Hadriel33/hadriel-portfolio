@@ -125,7 +125,7 @@ attribute vec3 aTint;
 uniform float uTime, uWind;
 uniform vec3 uPush; // position du voyageur (les brins s'écartent)
 uniform vec4 uPt[${MAX_PTS}]; uniform vec4 uPtC[${MAX_PTS}];
-uniform vec3 uMoonCol, uAmb, uFogCol; uniform vec2 uFog;
+uniform vec3 uMoonCol, uAmb, uFogCol, uFillCol; uniform vec2 uFog;
 varying vec3 vC; varying float vA;
 void main() {
   float t = position.y; // 0 au pied, 1 au bout
@@ -139,7 +139,7 @@ void main() {
   vec3 p = base + vec3(lean.x * t * t * h, t * h, lean.y * t * t * h);
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
   p += right * position.x * (1.0 - t); // largeur du brin face à la caméra, nulle au bout
-  vec3 light = uAmb * 1.0 + uMoonCol * (0.12 + 0.4 * t);
+  vec3 light = uAmb * 1.0 + uMoonCol * (0.12 + 0.4 * t) + uFillCol * (0.25 + 0.35 * t);
   for (int i = 0; i < ${MAX_PTS}; i++) {
     vec4 P = uPt[i]; vec4 C = uPtC[i];
     if (C.a <= 0.0) continue;

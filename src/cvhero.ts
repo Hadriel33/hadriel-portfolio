@@ -69,16 +69,22 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
   }
   new ResizeObserver(resize).observe(canvas)
 
-  // la lumière de la fiche : la lune en face, un contre-jour de la couleur du domaine, la lanterne
+  // la lumière de la fiche, celle du voyage à l'heure bleue : le couchant rasant et chaud d'un côté, le ciel froid
+  // de l'autre, un contre-jour de la couleur du domaine, la lanterne
   function lights(t: number) {
-    LIGHTS.uMoonDir.value.set(0.45, 0.75, 0.55).normalize()
-    LIGHTS.uMoonCol.value.setRGB(0.42, 0.48, 0.66)
-    LIGHTS.uAmb.value.setRGB(0.03, 0.03, 0.045)
+    LIGHTS.uMoonDir.value.set(0.7, 0.42, 0.55).normalize()
+    LIGHTS.uMoonCol.value.setRGB(0.62, 0.4, 0.26)
+    LIGHTS.uAmb.value.setRGB(0.03, 0.03, 0.05)
+    LIGHTS.uFillDir.value.set(-0.7, 0.5, 0.5).normalize()
+    LIGHTS.uFillCol.value.setRGB(0.16, 0.2, 0.42)
+    LIGHTS.uRim.value = 0.55
+    LIGHTS.uRimSun.value = 0
+    LIGHTS.uFogSunK.value = 0
     LIGHTS.uFog.value.set(30, 60)
     LIGHTS.uFar.value = 60
     for (let i = 1; i < MAX_PTS; i++) LIGHTS.uPtC.value[i].w = 0
     // contre-jour coloré (derrière, en haut)
-    const c = new THREE.Color('#9fb4ff').lerp(tintCol, tintK)
+    const c = new THREE.Color('#b3a6ff').lerp(tintCol, tintK)
     setPoint(1, new THREE.Vector3(-1.4, 2.6, -1.6), 5, c, 1.1 + tintK * 0.8)
     // la pièce mise en avant reçoit sa propre lumière
     if (focusPiece && hero) {
