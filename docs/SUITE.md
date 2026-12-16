@@ -21,3 +21,4 @@
 2. Mesure sur une vraie carte graphique (les captures tournent en rendu logiciel).
 3. Déploiement Vercel (preview puis prod), domaine plus tard.
 4. Version anglaise.
+5. Audit MaCoque : c'est le projet de fin d'études du M2 (décision d'Hadriel, 16 déc.). La page reste telle quelle pour l'instant ; elle sera enrichie (onglets, visuels, notes des 8 axes) quand les livrables seront prêts. Ne rien inventer d'ici là.
