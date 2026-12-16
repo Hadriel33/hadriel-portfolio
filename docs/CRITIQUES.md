@@ -115,3 +115,15 @@ Deux agents ont relu le site comme un visiteur, sans connaître les choix faits,
 Corrigé entre et après les deux : poids (modèle 2,6 Mo à 342 Ko), version sans 3D, un seul serpent, matières du voyageur, symboles gravés, un plan par arrêt, porte entière, lignes des stèles variées, titres qui se touchaient, galeries sombres, sources en clair et à la première personne, graphique sans valeur, axe coupé, vides, ordre du CV mobile, curseur, entrée dans une carte sans image vide, accueil mobile, contact, reflet, salle en boucle, menhirs, roseaux proches, frise du CV, puces.
 
 Encore sous 8, à reprendre : la lisibilité du voyageur de près (silhouette, visage sous la capuche), la salle des projets qui manque de lieu, la fin de l'histoire au contact, le serpent guide encore fin, l'accroche de l'accueil jugée générique, « Maisons du Monde » cité trois fois sur la page Rhinov (accord d'Hadriel à confirmer), et le rendu en conditions réelles (vraie carte graphique, vrai téléphone), que les relectures ne peuvent pas mesurer.
+
+## Revue 3, 16 déc. 2026 : 6,5 / 10
+Avis indépendant, œil de recruteur. Excellents : les tableaux de bord, la salle des projets, la porte, la section IA, la rigueur des sources, cv.html, la typographie.
+Défauts relevés et suite donnée :
+- Voyageur illisible (mannequin de face) : capuche, matières distinctes, trois quarts à l'accueil et au CV, pose du feu de camp (branche voyageur-lisible).
+- Stèles confuses (eau saumon, cadrage, branches sous le menu) : cadrages bureau et mobile séparés, eau plus fine (branche steles-perf).
+- Torche derrière l'étiquette : fond opaque. Trou noir du CV mobile : seuil d'observation corrigé.
+- Pas d'aperçu de partage : favicon et balises og ajoutés ; image og à ajouter avec l'adresse définitive.
+- Snipe s'ouvrait sur Produit : SEO en premier. Nombres coupés en fin de ligne : espace fine insécable.
+- Textes « X, pas Y », « requêtes », répliques du serpent : réécrits.
+- Robustesse : allocations par image, fuite des graphiques, contexte du feu de camp et du CV, chargement découpé (plus longue tâche mobile 3,4–4,8 s → 1,1–1,4 s en rendu logiciel).
+- Restent : Audit MaCoque mince (projet de fin d'études, à enrichir plus tard), le visage du voyageur reste une tache à l'accueil, diagrammes IA à 16,5 px (choix de grille, gardé).
