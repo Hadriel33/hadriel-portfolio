@@ -167,7 +167,7 @@ export const DOSSIERS: Record<string, Dossier> = {
     id: 'smash',
     skills: ['Game design', 'Tech', 'DA'],
     year: 'depuis septembre 2026',
-    role: 'Game design, moteur, DA, son et monétisation',
+    role: 'Game design, moteur, DA, animation, son et monétisation',
     hero: './shots/smash.webp',
     gallery: [{ src: './shots/smash-title.webp', alt: 'Écran titre de Padel Snipe Smash' }, { src: './shots/smash.webp', alt: 'Un échange en pixel art, filmé comme à la télé' }],
     kpis: [

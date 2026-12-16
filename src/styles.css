@@ -126,6 +126,10 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .spec dt { color: var(--dim); }
 .spec dd { margin: 0; color: var(--paper); }
 .spec .live::before { content: '■ '; color: var(--lime); }
+/* le CV imprimable, à portée dès l'accueil : un lien souligné, rose au survol comme tout ce qui se clique */
+.spec a { color: var(--paper); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--hot); }
+.spec a:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+@media (hover: hover) { .spec a:hover { color: var(--hot); } }
 .foot { position: absolute; left: var(--gut); bottom: clamp(var(--s5), 6vh, var(--s8)); max-width: min(520px, 60vw); opacity: calc(1 - var(--open) * 2.2); display: grid; gap: var(--s4); }
 .pitch { font-size: var(--t5); line-height: 1.45; }
 /* repère de défilement : un trait de 1 px où descend un segment citron, et un mot */
@@ -145,6 +149,10 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
   .spec dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .spec dd { color: inherit; }
   .spec .live { color: var(--paper); }
+  /* le CV sur sa propre ligne, avec son étiquette (les autres se lisent seules) */
+  .spec .spec-cv { flex-basis: 100%; gap: var(--s3); justify-content: flex-start; }
+  .spec .spec-cv::before { content: none !important; }
+  .spec .spec-cv dt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   /* l'accroche passe devant les jambes du voyageur : un fond de nuit derrière elle */
   .foot::before { content: ''; position: absolute; z-index: -1; pointer-events: none; left: calc(-1 * var(--gut)); right: calc(-1 * var(--gut)); top: calc(-1 * var(--s8)); bottom: calc(-1 * var(--s8));
     background: linear-gradient(0deg, rgba(5, 4, 9, .94) 0%, rgba(5, 4, 9, .86) 55%, rgba(5, 4, 9, 0) 100%); }
@@ -215,7 +223,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .contact .lead { font-size: var(--t5); margin: var(--s5) 0 var(--s8); }
 .contact-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); border-top: 1px solid rgba(242, 239, 232, .28); }
 .big-link { font: italic 850 var(--t4)/1.1 var(--title); word-spacing: .12em; font-stretch: var(--tw); text-decoration: none; color: var(--ink); padding: var(--s5) 0; border-bottom: 1px solid rgba(242, 239, 232, .28); display: grid; gap: var(--s2); transition: padding .3s var(--ease), color .3s var(--ease); }
-.big-link small { font: 500 var(--t7)/1 var(--text); font-stretch: 100%; color: #b9b6c4; }
+.big-link small { font: 500 var(--t7)/1 var(--text); font-stretch: 100%; word-spacing: normal; color: #b9b6c4; }
 .big-link:focus-visible { padding-left: var(--s3); color: var(--hot); }
 /* survol à la souris seulement : au doigt, l'état resterait collé après le tap */
 @media (hover: hover) { .big-link:hover { padding-left: var(--s3); color: var(--hot); } }
