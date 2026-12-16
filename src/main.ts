@@ -237,6 +237,10 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
   const emb = cvSec.querySelector('.cvs-emb')
   const cvR = (emb ?? cvSec).getBoundingClientRect()
   if (cvR.top < H && cvR.bottom > 0 && emb) return null
+  // au contact, le serpent est enroulé près du feu de camp (src/campfire.ts) : même règle
+  const fire = document.querySelector<HTMLElement>('#contact .cf[data-snake]')
+  const fR = fire?.getBoundingClientRect()
+  if (fR && fR.top < H && fR.bottom > 0) return null
   for (const s of SECS) {
     const r = s.sec.getBoundingClientRect()
     if (r.bottom < 0 || r.top > H) continue
@@ -476,6 +480,8 @@ const lazy = (el: HTMLElement, load: () => Promise<unknown>) =>
 lazy($('#outils'), () => import('./toolbox').then((m) => m.initToolbox($('#outils'))))
 lazy($('#ia'), () => import('./ia').then((m) => m.initIA($('#ia'), { reduced, typo: frTypo })))
 lazy($('#cv'), () => import('./cvsheet').then((m) => m.initCvSheet($('#cv'))))
+// la fin du voyage : le voyageur revenu au feu de camp, à côté des liens du contact (src/campfire.ts)
+lazy($('#contact'), () => import('./campfire').then((m) => m.initCampfire($('#contact'))))
 
 const upIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); upIO.unobserve(en.target) } }), { threshold: 0.15 })
 $$('.up').forEach((el) => upIO.observe(el))

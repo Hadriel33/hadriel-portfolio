@@ -13,13 +13,13 @@
 
 .ia-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s5); }
 .ia-card { grid-column: span 2; grid-row: span 5; display: grid; grid-template-rows: subgrid; row-gap: 0; position: relative;
-  background: #0d0b14; border: 1px solid var(--line); outline-offset: 4px;
+  background: var(--panel); border: 1px solid var(--line); outline-offset: 4px;
   opacity: 0; transform: translateY(24px);
   transition: opacity .9s var(--ease), transform .9s var(--ease), border-color .4s var(--ease);
   transition-delay: calc(var(--k, 0) * 110ms), calc(var(--k, 0) * 110ms), 0s; }
 .ia-card:nth-child(-n + 2) { grid-column: span 3; }
 .ia-card.in { opacity: 1; transform: none; }
-.ia-card:hover, .ia-card:focus-within { border-color: #625c78; }
+.ia-card:hover, .ia-card:focus-within { border-color: rgba(178, 170, 220, .5); }
 
 /* le schéma : une fenêtre de nuit en haut de la fiche, sa hauteur posée par ia.ts */
 .ia-fig { position: relative; height: 252px; background: var(--night); border-bottom: 1px solid var(--line); }

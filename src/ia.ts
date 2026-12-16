@@ -345,7 +345,7 @@ function makeView(canvas: HTMLCanvasElement, S: Sheet) {
     // le sol : une trame de points très légère, calée sur la grille
     bg.width = canvas.width; bg.height = canvas.height
     bgg.setTransform(dpr, 0, 0, dpr, 0, 0)
-    bgg.fillStyle = '#07060b'; bgg.fillRect(0, 0, W, H)
+    bgg.fillStyle = '#0b0a1a'; bgg.fillRect(0, 0, W, H) // la nuit de la page (--night)
     bgg.font = font
     let s = 5
     const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }

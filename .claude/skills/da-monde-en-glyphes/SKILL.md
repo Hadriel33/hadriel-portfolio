@@ -39,10 +39,10 @@ Interdits : Inter, Space Grotesk, Instrument Serif, Geist, serif italique d'acce
 ## Couleurs
 | Jeton | Valeur | Usage |
 |---|---|---|
-| `--night` | `#07060b` | fond du monde |
+| `--night` | `#0b0a1a` | fond du monde (la nuit qui suit le crépuscule ; panneaux `#12112a`, filets `rgba(178, 170, 220, .18)`, des Outils au Contact la page descend de `#120f2a` à la nuit) |
 | `--paper` | `#efe6d2` | papier, lumière de l'objet HD, logo |
 | `--ink` | `#f2efe8` | texte sur la nuit |
-| `--dim` | `#8d8a99` | texte secondaire (AA) |
+| `--dim` | `#9592ab` | texte secondaire (AA : 6,5 sur la nuit, 6,1 sur un panneau) |
 | `--hot` | `#ff2bd6` | le signal : interaction, focus |
 | `--lime` | `#d9ef3a` | l'état ; les lucioles |
 
@@ -56,6 +56,7 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 - Un seul moteur de rendu pour tout le site (`src/engine/`) : la scène est rendue en vrais volumes, puis chaque case de la grille reçoit le glyphe de sa **matière** selon la lumière (rampe par matière dans `materials.ts` : sol, pierre, bois, eau, tissu, cuir, acier, braise, cape, écailles...). Contours orientés, tramage, éclat propre à chaque matière : le décor reste en retrait, le personnage ressort. Herbe, rameaux, braises et lucioles en couche fine par-dessus. Réglages à l'œil dans `studio.html` (hors publication), jamais à la valeur par défaut.
 - L'histoire : un voyageur part d'un feu de camp au bord du marais (accueil, portrait de trois quarts à droite du titre), puis la caméra passe derrière son épaule et il suit le sentier au rythme du scroll. Cinq stèles, dans l'ordre du titre : Data = la lanterne (vraie lumière), UX/UI = les bottes, Tech = la lame, Marketing = la cape à l'emblème, IA = le serpent (son compagnon). Une ligne sourcée par stèle, rien d'autre. Pas de dialogue, pas de points de vie, pas de quête.
 - Les couleurs des domaines (CV, `player.ts`) suivent les pièces : ambre, cuir, lime, magenta, vert.
+- La fin, au Contact (`src/campfire.ts`) : il est revenu au feu de camp, assis sur une pierre, les mains sur le pommeau de la lame plantée devant lui, la lanterne posée à côté, la cape sur le dos, le serpent enroulé au bord du feu, les étincelles qui montent. Il est parti du feu, il y revient. La scène est à côté des liens (au-dessus sur téléphone), jamais sous un texte.
 - L'arrêt à chaque stèle : le voyageur s'arrête, se tourne, ramasse la pièce ; la caméra cadre la scène, l'étiquette arrive ligne par ligne ; un aimant doux cale la page sur l'arrêt quand le scroll se pose.
 - Boîte à outils : tuiles colorées selon le thème de chaque outil (choix d'Hadriel), sur la nuit.
 - Le corps du voyageur : mannequin animé CC0 de Quaternius (voir `docs/SOURCES.md`), habillé d'enveloppes moulées sur le corps.
@@ -75,7 +76,7 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 `#projet/<id>`. Page de nuit comme le reste du site (`src/projet.css`) : en-tête avec le diorama 3D du projet en grand, ce qu'il a fait, chiffres clés sourcés, dashboard (un onglet par thème, graphiques SVG faits main, source sous chaque panneau), galerie, projet suivant. L'accent du projet reste discret (chiffre clé, onglet actif, traits des graphiques), pris dans la palette des matières. Pas de requête SQL, pas de touche affichée.
 
 ## Le serpent
-Un seul serpent, un seul personnage. Pendant le voyage, c'est la pièce IA : il s'enroule sur l'épaule du voyageur (3D). À la porte, il quitte l'épaule dans une gerbe de glyphes verts et devient le guide du reste du site (`src/mascot.ts`, en glyphes, en volume, qui ondule, suit le pointeur, sort la langue). Il ne se montre jamais deux fois : caché pendant le voyage, caché quand le CV (où il est sur l'épaule du portrait) est à l'écran. Il a ses perchoirs : **il ne passe jamais sur un texte ni sur un chiffre**, sa bulle non plus.
+Un seul serpent, un seul personnage. Pendant le voyage, c'est la pièce IA : il s'enroule sur l'épaule du voyageur (3D). À la porte, il quitte l'épaule dans une gerbe de glyphes verts et devient le guide du reste du site (`src/mascot.ts`, en glyphes, en volume, qui ondule, suit le pointeur, sort la langue). Il ne se montre jamais deux fois : caché pendant le voyage, caché quand le CV (où il est sur l'épaule du portrait) est à l'écran, caché au Contact quand le feu de camp (où il est enroulé près du feu) est à l'écran. Il a ses perchoirs : **il ne passe jamais sur un texte ni sur un chiffre**, sa bulle non plus.
 
 ## Textes
 - Anti-IA strict : zéro tiret cadratin, zéro emoji, pas de triade de rythme, pas de « pas X, mais Y », pas de mot creux (véritable, au cœur de, levier, booster, sublimer). Relire `docs/VEILLE.md` et `docs/QUALITE.md` avant d'écrire.

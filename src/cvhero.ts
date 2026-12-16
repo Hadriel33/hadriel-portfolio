@@ -42,7 +42,7 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
 
   async function ensure() {
     if (gr) return
-    try { gr = new GlyphRenderer(canvas, scene, camera, { cell: 9, ss: 2, bloom: 0.32, bloomThreshold: 0.95 })
+    try { gr = new GlyphRenderer(canvas, scene, camera, { cell: 9, ss: 2, bloom: 0.32, bloomThreshold: 0.95, bg: new THREE.Color('#12112a') }) // le fond du panneau de la fiche
     gr.overlay.add(sparks.points)
     resize()
     hero = await Hero.load(new URL('./models/voyageur.json', document.baseURI).href, 0)
