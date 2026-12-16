@@ -19,6 +19,8 @@ export const LIGHTS = {
   uFogCol: { value: new THREE.Color(0.02, 0.025, 0.04) },
   uFog: { value: new THREE.Vector2(14, 60) }, // début, fin
   uFar: { value: 120 },
+  // la brume pâle du matin (0 = la nuit d'origine) : l'herbe lointaine se fond dans la brume au lieu de s'éteindre
+  uMist: { value: 0 },
   uMat: { value: null as THREE.Texture | null },
 }
 
@@ -58,7 +60,7 @@ precision highp float;
 layout(location = 0) out vec4 gColor;
 layout(location = 1) out vec4 gInfo;
 uniform sampler2D uMat;
-uniform float uMatId, uEmitBoost, uFar, uRim;
+uniform float uMatId, uEmitBoost, uFar, uRim, uMist;
 uniform vec3 uMoonDir, uMoonCol, uAmb, uFogCol;
 uniform vec2 uFog;
 uniform vec4 uPt[${MAX_PTS}]; uniform vec4 uPtC[${MAX_PTS}];
@@ -115,6 +117,8 @@ void main() {
   float f = smoothstep(uFog.x, uFog.y, vVD);
   c = mix(c, uFogCol, f);
   lvl *= 1.0 - f;
+  // la brume du matin : une nappe pâle posée sur le marais, plus épaisse au ras de l'eau et au loin
+  if (uMist > 0.0) c = mix(c, uFogCol, uMist * 0.6 * smoothstep(5.0, 32.0, vVD) * exp(-max(vW.y + 0.2, 0.0) * 1.1));
   gColor = vec4(c, (uMatId + 0.5) / 255.0);
   gInfo = vec4(normalize(vNV).xy * 0.5 + 0.5, clamp(vVD / uFar, 0.0, 1.0), lvl);
 }

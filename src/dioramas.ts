@@ -596,32 +596,33 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
     const L = LIGHTS
     const moonDir = V(), moonCol = new THREE.Color(), amb = new THREE.Color(), fogCol = new THREE.Color(), fog = new THREE.Vector2()
     const pt = L.uPt.value.map((v) => v.clone()), ptc = L.uPtC.value.map((v) => v.clone()), blob = L.uBlob.value.map((v) => v.clone())
-    let rim = 0, far = 0
+    let rim = 0, far = 0, mist = 0
     return {
       save() {
         moonDir.copy(L.uMoonDir.value); moonCol.copy(L.uMoonCol.value); amb.copy(L.uAmb.value); fogCol.copy(L.uFogCol.value); fog.copy(L.uFog.value)
-        rim = L.uRim.value; far = L.uFar.value
+        rim = L.uRim.value; far = L.uFar.value; mist = L.uMist.value
         pt.forEach((v, i) => v.copy(L.uPt.value[i])); ptc.forEach((v, i) => v.copy(L.uPtC.value[i])); blob.forEach((v, i) => v.copy(L.uBlob.value[i]))
       },
       restore() {
         L.uMoonDir.value.copy(moonDir); L.uMoonCol.value.copy(moonCol); L.uAmb.value.copy(amb); L.uFogCol.value.copy(fogCol); L.uFog.value.copy(fog)
-        L.uRim.value = rim; L.uFar.value = far
+        L.uRim.value = rim; L.uFar.value = far; L.uMist.value = mist
         pt.forEach((v, i) => L.uPt.value[i].copy(v)); ptc.forEach((v, i) => L.uPtC.value[i].copy(v)); blob.forEach((v, i) => L.uBlob.value[i].copy(v))
       },
     }
   })()
 
-  // la lumière de la salle : la lune derrière (elle dessine les contours), l'appoint chaud devant, la lumière
-  // propre de l'objet (fenêtre, écran, lampe)
+  // la lumière de la salle : le jour levant derrière (il dessine les contours d'un trait doré, comme l'arche du
+  // fond de la salle), l'appoint chaud devant, la lumière propre de l'objet (fenêtre, écran, lampe)
   const tmp = V()
   function lights(b: Built) {
     LIGHTS.uMoonDir.value.set(-0.5, 0.75, -0.45).normalize()
-    LIGHTS.uMoonCol.value.setRGB(0.22, 0.27, 0.46)
-    LIGHTS.uAmb.value.setRGB(0.018, 0.02, 0.035)
+    LIGHTS.uMoonCol.value.setRGB(0.46, 0.38, 0.3)
+    LIGHTS.uAmb.value.setRGB(0.04, 0.036, 0.04)
     LIGHTS.uFogCol.value.setRGB(0.02, 0.016, 0.03)
     LIGHTS.uFog.value.set(40, 80)
     LIGHTS.uFar.value = 20
     LIGHTS.uRim.value = 0.75
+    LIGHTS.uMist.value = 0 // la brume du voyage ne déborde pas dans les cartes
     for (let i = 0; i < MAX_PTS; i++) LIGHTS.uPtC.value[i].w = 0
     b.lights.slice(0, MAX_PTS).forEach((l, i) => {
       tmp.copy(l.p)

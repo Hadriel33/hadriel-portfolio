@@ -69,13 +69,15 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
   }
   new ResizeObserver(resize).observe(canvas)
 
-  // la lumière de la fiche : la lune en face, un contre-jour de la couleur du domaine, la lanterne
+  // la lumière de la fiche : le soleil du matin en face (le voyage s'est fini au lever du jour), un contre-jour de
+  // la couleur du domaine, la lanterne
   function lights(t: number) {
     LIGHTS.uMoonDir.value.set(0.45, 0.75, 0.55).normalize()
-    LIGHTS.uMoonCol.value.setRGB(0.42, 0.48, 0.66)
-    LIGHTS.uAmb.value.setRGB(0.03, 0.03, 0.045)
+    LIGHTS.uMoonCol.value.setRGB(0.66, 0.58, 0.5)
+    LIGHTS.uAmb.value.setRGB(0.05, 0.045, 0.05)
     LIGHTS.uFog.value.set(30, 60)
     LIGHTS.uFar.value = 60
+    LIGHTS.uMist.value = 0 // la brume du voyage reste dans le voyage
     for (let i = 1; i < MAX_PTS; i++) LIGHTS.uPtC.value[i].w = 0
     // contre-jour coloré (derrière, en haut)
     const c = new THREE.Color('#9fb4ff').lerp(tintCol, tintK)

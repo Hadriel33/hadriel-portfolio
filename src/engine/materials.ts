@@ -58,6 +58,8 @@ export const MATS: Mat[] = [
   { name: 'mur', ramp: ' ..,::;=', color: '#ffffff', grain: 0.35, grainScale: 6, dither: 1.4, bright: 0.32 },
   // le sol de la salle des projets : discret, il ne doit pas concurrencer les cartes
   { name: 'dalle', ramp: '   ..::;', edge: '    ', color: '#6b6d7a', grain: 0.5, patch: 0.5, dither: 1.2, bright: 0.26 },
+  // le ciel du voyage (renderer.ts, cases vides) : traînées de nuages, du voile au trait plein
+  { name: 'ciel', ramp: ' ..--~~=', edge: '    ', color: '#ffffff' },
 ]
 export const MAT = Object.fromEntries(MATS.map((m, i) => [m.name, i])) as Record<string, number>
 

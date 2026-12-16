@@ -125,7 +125,7 @@ attribute vec3 aTint;
 uniform float uTime, uWind;
 uniform vec3 uPush; // position du voyageur (les brins s'écartent)
 uniform vec4 uPt[${MAX_PTS}]; uniform vec4 uPtC[${MAX_PTS}];
-uniform vec3 uMoonCol, uAmb, uFogCol; uniform vec2 uFog;
+uniform vec3 uMoonCol, uAmb, uFogCol; uniform vec2 uFog; uniform float uMist;
 varying vec3 vC; varying float vA;
 void main() {
   float t = position.y; // 0 au pied, 1 au bout
@@ -153,7 +153,9 @@ void main() {
   if (nearK <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec3(0.0); vA = 0.0; return; }
   float f = smoothstep(uFog.x, uFog.y, -mv.z);
   vC = mix(aTint * light * (0.55 + 0.6 * t), uFogCol, f);
-  vA = (1.0 - f * 0.9) * nearK;
+  // la brume du matin (voir lit.ts) : les brins lointains s'y fondent comme le sol
+  vC = mix(vC, uFogCol, uMist * 0.6 * smoothstep(5.0, 32.0, -mv.z) * exp(-max(p.y + 0.2, 0.0) * 1.1));
+  vA = mix(1.0 - f * 0.9, 1.0, uMist) * nearK;
   gl_Position = projectionMatrix * mv;
 }
 `
