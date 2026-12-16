@@ -668,6 +668,9 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
     c.g.clearRect(0, 0, c.snap.width, c.snap.height)
     c.g.drawImage(canvas, 0, 0, c.snap.width, c.snap.height)
     c.dirty = false
+    // mouvement réduit : la carte du centre n'est pas redessinée en continu, donc après l'image fixe d'une autre carte
+    // on lui rend la sienne (sinon le canvas du centre garderait le décor de la dernière carte photographiée)
+    if (reduced && live >= 0 && c.i !== live) draw(cards[live], true)
   }
 
   // la carte du centre prend le canvas du moteur ; celle qui part garde une image fixe, refaite à son départ
