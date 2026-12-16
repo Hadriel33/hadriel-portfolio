@@ -2,7 +2,7 @@
 // glyphes que le voyage (src/engine/). Un socle, l'objet du projet posé dessus, la lune derrière qui dessine les
 // contours, une lumière chaude devant qui fait sortir l'objet ; le décor autour reste sourd.
 //
-//   snipe    une raquette de padel contre la vitre, dans un coin de terrain, une balle qui rebondit
+//   snipe    le logo de Padel Snipe en relief, blanc sur un terrain bleu, une balle qui rebondit
 //   smash    une borne d'arcade, l'écran allumé sur le jeu
 //   echo     une balise qui émet des ondes, une enveloppe qui flotte à côté
 //   campus   un tableau de liège couvert de post-its
@@ -26,6 +26,8 @@ import { GlyphRenderer } from './engine/renderer'
 import { LIGHTS, setPoint, lit, MAX_PTS, type LitOpts } from './engine/lit'
 import { canRender3D } from './journey'
 import { makeRock } from './engine/props'
+import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
+import { PS_BODY, PS_HANDLE, PS_HOLES } from './padelLogo'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const TAU = Math.PI * 2
@@ -85,53 +87,41 @@ function block(c: Ctx, w: number, d: number, top = 'socle', topTint = '#7a7684',
   put(c.root, mesh(new THREE.BoxGeometry(w, 0.04, d, 10, 1, 10), top, top === 'socle' || top === 'mur' || top === 'peint' ? topTint : undefined), 0, -0.02, 0)
 }
 
-// ---------- Padel Snipe : le logo de la marque en relief (la tête de raquette et la mire du « sniper ») ----------
-// Tracé repris de padelsnipe.com (public/logo-dark.svg, viewBox 32 × 38) : tête arrondie, mire (cercle, quatre
-// branches, point), manche à deux bagues. Bleu de la marque #013BDA, en émail qui éclaire ses glyphes.
-const snipe: Def = { yaw: -0.3, swing: 0.32, elev: 0.18, margin: 0.9, build(c) {
+// ---------- Padel Snipe : le logo officiel en relief, sur un terrain au bleu de la marque ----------
+// Les tracés sont ceux du site (src/padelLogo.ts) : le corps de la raquette percé des 30 trous de sa grille (la mire
+// au centre comprise) et le manche à bandes. Blanc sur le bleu #013BDA, comme l'icône de l'appli.
+function padelLogoShapes(px: number): THREE.Shape[] {
+  const svg = (d: string) => new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`).paths[0]
+  // SVG : y vers le bas, centre (512, 512) ; ici y vers le haut, en mètres
+  const pts = (sp: THREE.Path) => sp.getPoints(10).map((q) => new THREE.Vector2((q.x - 512) * px, (512 - q.y) * px))
+  const shape = (d: string) => svg(d).subPaths.map((sp) => new THREE.Shape(pts(sp)))
+  const [body] = shape(PS_BODY)
+  for (const h of PS_HOLES) for (const sp of svg(h).subPaths) body.holes.push(new THREE.Path(pts(sp)))
+  return [body, ...shape(PS_HANDLE)]
+}
+const snipe: Def = { yaw: 0, swing: 0.2, elev: 0.1, margin: 0.86, build(c) {
   const r = c.root
-  block(c, 1.3, 1.0, 'gazon', '', '#3d4a78')
-  put(r, mesh(box(1.3, 0.012, 0.035), 'craie'), 0, 0.006, 0.1)
-  const U = 0.045 // une unité du SVG, en mètres de diorama
-  const BLUE = '#2a63ff'
-  const logo = put(r, new THREE.Group(), 0, 0.05, 0)
-  const ext = (sh: THREE.Shape, d = 0.09) => { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2, curveSegments: 18 }); g.translate(0, 0, -d / 2); return g }
-  const sx = (x: number) => (x - 16) * U, sy = (y: number) => (38 - y) * U
-  const rrect = (x: number, y: number, w: number, h: number, rad: number) => {
-    const sh = new THREE.Shape(), X0 = sx(x), X1 = sx(x + w), Y0 = sy(y + h), Y1 = sy(y), R = rad * U
-    sh.moveTo(X0 + R, Y0); sh.lineTo(X1 - R, Y0); sh.quadraticCurveTo(X1, Y0, X1, Y0 + R); sh.lineTo(X1, Y1 - R); sh.quadraticCurveTo(X1, Y1, X1 - R, Y1)
-    sh.lineTo(X0 + R, Y1); sh.quadraticCurveTo(X0, Y1, X0, Y1 - R); sh.lineTo(X0, Y0 + R); sh.quadraticCurveTo(X0, Y0, X0 + R, Y0)
-    return sh
+  // un petit bout de terrain bleu, sa ligne blanche ; la raquette, grande et de face, flotte au-dessus
+  put(r, mesh(new THREE.CylinderGeometry(0.5, 0.54, 0.08, 48), 'peint', '#1739c9'), 0, -0.04, 0)
+  put(r, mesh(box(0.98, 0.012, 0.03), 'craie'), 0, 0.006, 0.1)
+  const logo = put(r, new THREE.Group(), 0, 0, 0)
+  const D = 0.06
+  for (const sh of padelLogoShapes(1.45 / 1024)) {
+    const g = new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false, curveSegments: 6 })
+    g.translate(0, 0, -D / 2)
+    put(logo, mesh(g, 'craie', '#ffffff'))
   }
-  // un contour (épaisseur du trait du logo) = une forme pleine moins la même forme rentrée
-  const ring = (x: number, y: number, w: number, h: number, rad: number, t: number) => {
-    const o = rrect(x - t / 2, y - t / 2, w + t, h + t, rad + t / 2), i = rrect(x + t / 2, y + t / 2, w - t, h - t, Math.max(0.1, rad - t / 2))
-    o.holes.push(new THREE.Path(i.getPoints(48).reverse())); return o
-  }
-  const head = ring(2, 1, 28, 23, 8, 2.2), handle = ring(13, 24, 6, 10, 3, 2.2)
-  const circ = new THREE.Shape(); circ.absarc(sx(16), sy(12.5), 6.3 * U, 0, TAU, false)
-  const hole = new THREE.Path(); hole.absarc(sx(16), sy(12.5), 4.7 * U, 0, TAU, true); circ.holes.push(hole)
-  const dot = new THREE.Shape(); dot.absarc(sx(16), sy(12.5), 1.8 * U, 0, TAU, false)
-  const arm = (x0: number, y0: number, x1: number, y1: number) => rrect(Math.min(x0, x1) - 0.8, Math.min(y0, y1) - 0.8, Math.abs(x1 - x0) + 1.6, Math.abs(y1 - y0) + 1.6, 0.8)
-  for (const sh of [head, handle, circ, dot, arm(16, 3.5, 16, 7.5), arm(16, 17.5, 16, 21.5), arm(5, 12.5, 9, 12.5), arm(23, 12.5, 27, 12.5)])
-    put(logo, mesh(ext(sh), 'émail', BLUE, { emitBoost: 0.55 }))
-  // la face de la raquette, sombre et percée de petits trous derrière la mire : on lit une raquette, pas un cadre vide
-  const face = rrect(3.1, 2.1, 25.8, 20.8, 7)
-  for (let yy = 4; yy < 22; yy += 2.6) for (let xx = 5; xx < 28; xx += 2.6) {
-    const dx = xx - 16, dy = yy - 12.5
-    if (Math.hypot(dx, dy) < 7.2 || Math.abs(dx) < 1.2 || Math.abs(dy) < 1.2) continue
-    const h = new THREE.Path(); h.absarc(sx(xx), sy(yy), 0.55 * U, 0, TAU, true); face.holes.push(h)
-  }
-  put(logo, mesh(ext(face, 0.03), 'socle', '#10204f'), 0, 0, -0.02)
-  // les deux bagues du manche
-  for (const yy of [28, 30.5]) put(logo, mesh(box(5 * U, 0.5 * U, 0.1), 'émail', '#7ea0ff', { emitBoost: 0.3 }), sx(16), sy(yy), 0)
-  logo.scale.setScalar(0.92)
-  c.anim.push((t) => { logo.rotation.y = Math.sin(t * 0.6) * 0.35; logo.position.y = 0.05 + Math.sin(t * 1.1) * 0.02 })
-  // une balle qui rebondit devant
-  const ball = put(r, mesh(sph(0.07, 18), 'balle'), 0.42, 0.07, 0.32)
-  c.blobs.push([0.42, 0.32, 0.16, 0.7])
-  c.anim.push((t) => { const ph = (t * 0.7) % 1; ball.position.y = 0.07 + Math.sin(ph * Math.PI) * 0.35 })
-  c.lights.push({ p: V(0.9, 1.6, 1.8), col: '#cfe0ff', r: 6, k: 1.6 })
+  const bb = new THREE.Box3().setFromObject(logo)
+  const base = 0.12 - bb.min.y
+  logo.position.y = base
+  c.anim.push((t) => { logo.position.y = base + Math.sin(t * 1.1) * 0.02 })
+  c.blobs.push([0, 0, 0.3, 0.6])
+  // une balle qui rebondit à côté
+  const ball = put(r, mesh(sph(0.06, 18), 'balle'), 0.36, 0.06, 0.24)
+  c.blobs.push([0.36, 0.24, 0.14, 0.7])
+  c.anim.push((t) => { const ph = (t * 0.7) % 1; ball.position.y = 0.06 + Math.sin(ph * Math.PI) * 0.3 })
+  c.lights.push({ p: V(0.6, 1.4, 2.2), col: '#f2f5ff', r: 6, k: 1.3 })
+  c.lights.push({ p: V(0, 0.5, -0.8), col: '#3d6bff', r: 3, k: 1.4 })
 } }
 
 // ---------- Padel Snipe Smash : la borne d'arcade ----------
