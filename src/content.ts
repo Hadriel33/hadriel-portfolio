@@ -7,7 +7,7 @@ export const PERSON = {
   last: 'Dié',
   role: 'Data · UX/UI · Tech · Marketing · IA',
   city: 'Bordeaux',
-  pitch: 'Du produit au code, de la donnée à l’IA : je fais toute la chaîne, sans sous-traiter.',
+  pitch: 'Padel Snipe, je l’ai conçu, codé et lancé seul : 2 992 commits depuis mars 2026, et ses impressions Google multipliées par 11 en cinq mois.',
   github: 'https://github.com/Hadriel33',
 }
 
