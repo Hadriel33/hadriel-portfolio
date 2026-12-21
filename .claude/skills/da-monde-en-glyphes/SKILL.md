@@ -54,7 +54,9 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 
 ## Le monde et le voyageur (src/journey.ts, src/engine/)
 - Un seul moteur de rendu pour tout le site (`src/engine/`) : la scène est rendue en vrais volumes, puis chaque case de la grille reçoit le glyphe de sa **matière** selon la lumière (rampe par matière dans `materials.ts` : sol, pierre, bois, eau, tissu, cuir, acier, braise, cape, écailles...). Contours orientés, tramage, éclat propre à chaque matière : le décor reste en retrait, le personnage ressort. Herbe, rameaux, braises et lucioles en couche fine par-dessus. Réglages à l'œil dans `studio.html` (hors publication), jamais à la valeur par défaut.
-- L'histoire : un voyageur part d'un feu de camp au bord du marais (accueil, portrait de trois quarts à droite du titre), puis la caméra passe derrière son épaule et il suit le sentier au rythme du scroll. Cinq stèles, dans l'ordre du titre : Data = la lanterne (vraie lumière), UX/UI = les bottes, Tech = la lame, Marketing = la cape à l'emblème, IA = le serpent (son compagnon). Une ligne sourcée par stèle, rien d'autre. Pas de dialogue, pas de points de vie, pas de quête.
+- L'histoire : un voyageur part d'un feu de camp au bord du marais. À l'accueil, il nous tourne le dos, face au couchant ; la première stèle et la porte HD se voient au bout du sentier (le but est là dès la première seconde). Puis il suit le sentier au rythme du scroll.
+- **Le grain** : cases de 7 px (6 sur téléphone, 5 à 6 dans les cartes, le CV et le feu de camp), un échantillon par case. Jamais au-dessus : à 12 px, le personnage et les arbres redeviennent des blocs, et l'image fait bon marché.
+- **Le manteau** : il le porte depuis le départ (matière « manteau »), les bras passent dessous ; à la stèle Marketing, il prend la couleur « cape » et l'emblème HD. Le tissu est attaché au corps (`Cloth.carry`) : il ne traîne jamais, même sur un appareil lent. Cinq stèles, dans l'ordre du titre : Data = la lanterne (vraie lumière), UX/UI = les bottes, Tech = la lame, Marketing = la cape à l'emblème, IA = le serpent (son compagnon). Une ligne sourcée par stèle, rien d'autre. Pas de dialogue, pas de points de vie, pas de quête.
 - Les couleurs des domaines (CV, `player.ts`) suivent les pièces : ambre, cuir, lime, magenta, vert.
 - La fin, au Contact (`src/campfire.ts`) : il est revenu au feu de camp, assis sur une pierre, les mains sur le pommeau de la lame plantée devant lui, la lanterne posée à côté, la cape sur le dos, le serpent enroulé au bord du feu, les étincelles qui montent. Il est parti du feu, il y revient. La scène est à côté des liens (au-dessus sur téléphone), jamais sous un texte.
 - L'arrêt à chaque stèle : le voyageur s'arrête, se tourne, ramasse la pièce ; la caméra cadre la scène, l'étiquette arrive ligne par ligne ; un aimant doux cale la page sur l'arrêt quand le scroll se pose.
@@ -84,7 +86,7 @@ Un seul serpent, un seul personnage. Pendant le voyage, c'est la pièce IA : il 
 - Jamais de numéro de téléphone, jamais de nom de client réel.
 
 ## Qualité
-- Process : `docs/QUALITE.md`. Contrôles : `node scripts/verifier.mjs http://localhost:4180/` après `npx vite build` et `npx vite preview --port 4180`.
+- Process : `docs/QUALITE.md`. Contrôles : `node scripts/verifier.mjs http://localhost:4180/` après `npx vite build` et `npx vite preview --port 4180` ; tout d'un coup, en parallèle : `bash scripts/tout-verifier.sh`.
 - Captures bureau 1440 × 900 et mobile 390 × 844 à chaque étape du voyage (accueil, sentier, porte, salle, chaque section, chaque rideau à mi-course).
 - Plusieurs pistes : agents séparés en compétition, on garde la meilleure.
 

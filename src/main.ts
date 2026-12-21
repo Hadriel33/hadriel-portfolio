@@ -48,22 +48,6 @@ function matrixU() {
 }
 const pOfCard = (_i?: number) => T.matrix[0] + 0.04 // la salle : un seul point du scroll, quelle que soit la carte
 
-// ---------- boot : on compte en binaire jusqu'à 100 ----------
-{
-  const boot = $('#boot'), bits = $('#boot-bits'), n = $('#boot-n')
-  const rows = Math.ceil(innerHeight / 14), cols = Math.ceil(innerWidth / 6.6)
-  const line = () => Array.from({ length: cols }, () => (Math.random() < 0.5 ? '0' : '1')).join('')
-  const start = performance.now(), dur = reduced ? 0 : 1000
-  const tick = (t: number) => {
-    const k = Math.min(1, (t - start) / Math.max(1, dur))
-    n.textContent = String(Math.round(k * 100)).padStart(3, '0')
-    bits.textContent = Array.from({ length: rows }, line).join('\n')
-    if (k < 1) requestAnimationFrame(tick)
-    else setTimeout(() => boot.classList.add('off'), 100)
-  }
-  requestAnimationFrame(tick)
-}
-
 // ---------- typographie française : espace insécable avant « : ; ? ! % » ----------
 function frTypo(root: Node) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
@@ -78,10 +62,8 @@ function frTypo(root: Node) {
   }
 }
 
-// ---------- hero : titre lettre par lettre (les couches s'étiquettent dans le monde, voir world.ts) ----------
+// ---------- hero : le titre est dans la page et se dévoile en CSS, sans attendre le script ----------
 const words = $$('.title .w')
-let ci = 0
-words.forEach((w) => { w.innerHTML = [...(w.textContent || '')].map((c) => `<span class="c" style="--i:${ci++}">${esc(c)}</span>`).join('') })
 
 // ---------- monde ----------
 const world = initWorld($('#gl'))
@@ -487,13 +469,21 @@ addEventListener('keydown', (e) => {
 
 // ---------- sections du bas : leur code se charge quand on s'en approche (un écran et demi avant) ----------
 // L'accueil ne télécharge que le voyage ; la boîte à outils, l'IA et le CV arrivent pendant qu'on marche.
+const once = (f: () => Promise<unknown>) => { let p: Promise<unknown> | null = null; return () => (p ??= f().catch((e) => console.error(e))) }
 const lazy = (el: HTMLElement, load: () => Promise<unknown>) =>
-  new IntersectionObserver(([en], o) => { if (en.isIntersecting) { o.disconnect(); load().catch((e) => console.error(e)) } }, { rootMargin: '150% 0px' }).observe(el)
-lazy($('#outils'), () => import('./toolbox').then((m) => m.initToolbox($('#outils'))))
-lazy($('#ia'), () => import('./ia').then((m) => m.initIA($('#ia'), { reduced, typo: frTypo })))
-lazy($('#cv'), () => import('./cvsheet').then((m) => m.initCvSheet($('#cv'))))
+  new IntersectionObserver(([en], o) => { if (en.isIntersecting) { o.disconnect(); load() } }, { rootMargin: '150% 0px' }).observe(el)
+// les sections du bas changent de hauteur en se construisant : un lien du menu doit donc les attendre avant de viser
+// (sinon « Contact » s'arrêtait trois mille pixels trop haut). Elles se construisent aussi d'elles-mêmes au repos.
+const SECTIONS: [HTMLElement, () => Promise<unknown>][] = [
+  [$('#outils'), once(() => import('./toolbox').then((m) => m.initToolbox($('#outils'))))],
+  [$('#ia'), once(() => import('./ia').then((m) => m.initIA($('#ia'), { reduced, typo: frTypo })))],
+  [$('#cv'), once(() => import('./cvsheet').then((m) => m.initCvSheet($('#cv'))))],
+]
+for (const [el, load] of SECTIONS) lazy(el, load)
+const buildAll = () => Promise.all(SECTIONS.map(([, load]) => load()))
+addEventListener('load', () => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => buildAll(), { timeout: 4000 }) : buildAll()), 2500), { once: true })
 // la fin du voyage : le voyageur revenu au feu de camp, à côté des liens du contact (src/campfire.ts)
-lazy($('#contact'), () => import('./campfire').then((m) => m.initCampfire($('#contact'))))
+lazy($('#contact'), once(() => import('./campfire').then((m) => m.initCampfire($('#contact')))))
 
 const upIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); upIO.unobserve(en.target) } }), { threshold: 0.15 })
 $$('.up').forEach((el) => upIO.observe(el))
@@ -508,6 +498,17 @@ $$('#outils h2, #ia h2, #cv h2, #contact h2').forEach((h) => { h.classList.add('
 
 // ---------- scroll fluide, liens vers une position de la scène ----------
 const lenis = reduced ? null : new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 })
+/** Va à une section ou à un point de la page, et y arrive vraiment : les sections se construisent d'abord, puis on
+ *  revérifie à l'arrivée (une image ou une police peut encore avoir déplacé la page). */
+async function goTo(target: number | HTMLElement) {
+  if (typeof target === 'number') { if (lenis) lenis.scrollTo(target, { duration: 1.6 }); else scrollTo(0, target); return }
+  await Promise.race([buildAll(), new Promise((ok) => setTimeout(ok, 1500))])
+  await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+  if (!lenis) { target.scrollIntoView(); return }
+  let tries = 0
+  const fix = () => { if (tries++ < 3 && Math.abs(target.getBoundingClientRect().top) > 3) lenis.scrollTo(target, { duration: 0.35, onComplete: fix }) }
+  lenis.scrollTo(target, { duration: 1.6, onComplete: fix })
+}
 $$<HTMLAnchorElement>('a[href^="#"]:not(.pj-next)').forEach((a) => a.addEventListener('click', (e) => {
   const pAttr = a.dataset.p
   const el = document.querySelector<HTMLElement>(a.getAttribute('href')!)
@@ -515,9 +516,7 @@ $$<HTMLAnchorElement>('a[href^="#"]:not(.pj-next)').forEach((a) => a.addEventLis
   const target: number | HTMLElement | null = pv != null ? stage.offsetTop + pv * (stage.offsetHeight - innerHeight) : el
   if (target == null) return
   e.preventDefault()
-  if (lenis) lenis.scrollTo(target, { duration: 1.6 })
-  else if (typeof target === 'number') scrollTo(0, target)
-  else target.scrollIntoView()
+  goTo(target)
 }))
 // un aimant doux : quand le scroll s'arrête près d'une stèle, la page se cale sur son arrêt (le voyageur s'y arrête,
 // ramasse la pièce, l'étiquette apparaît). Il ne retient jamais un scroll en cours.
@@ -549,4 +548,4 @@ const mascot = initMascot($('#mascot-layer'))
 initCursor()
 requestAnimationFrame(raf)
 // arrivée directe sur une page projet (lien partagé)
-if (/^#projet\//.test(location.hash)) setTimeout(() => route(false), reduced ? 0 : 1300)
+if (/^#projet\//.test(location.hash)) setTimeout(() => route(false), reduced ? 0 : 500)

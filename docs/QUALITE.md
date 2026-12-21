@@ -69,6 +69,9 @@ Il reprend ce qui a marché ailleurs :
 | 15/12 | Le défilé IA au scroll | Section IA en cases, sans scroll piloté | relu à la revue |
 | 15/12 | Les cartes ne ressortent pas du fond | Sol de la salle discret, voile derrière les cartes, fenêtre plus claire, halo sur la carte du centre | relu à la revue |
 | 15/12 | « Faut vraiment être carré » | Poids : modèle sous 400 Ko, sections du bas chargées en approche ; site complet sans WebGL 2 ; un seul serpent | relu à la revue (test sans WebGL) |
+| 17/12 | « Petit bug » : écran noir à droite | Un pixel invalide (NaN) étalé par la lueur : puissances bornées, filtre avant la lueur | `scripts/test-pixel-invalide.mjs` |
+| 21/12 | « Pas quétiche mais pro, archi quali, moderne » | Grain fin (7 px), silhouette en manteau sans trou, accueil face au couchant, titre visible tout de suite (plus de faux compteur de chargement) | relu à la revue |
+| 21/12 | (trouvé en relisant) « Contact » arrivait 3 300 px à côté | Les sections se construisent avant qu'un lien du menu ne vise | `verifier.mjs` (lien du menu) |
 | toujours | Textes | Zéro tiret cadratin, zéro emoji, pas de numéro de téléphone, pas de nom de client réel | `verifier.mjs` |
 | toujours | Typo | Departure Mono à 11 ou 22 px seulement | `verifier.mjs` (taille calculée dans le navigateur) |
 | toujours | Mise en page | 0 débordement horizontal, aucun texte coupé, 0 erreur console ni ressource en 404 | `verifier.mjs` |

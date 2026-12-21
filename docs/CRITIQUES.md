@@ -127,3 +127,9 @@ Défauts relevés et suite donnée :
 - Textes « X, pas Y », « requêtes », répliques du serpent : réécrits.
 - Robustesse : allocations par image, fuite des graphiques, contexte du feu de camp et du CV, chargement découpé (plus longue tâche mobile 3,4–4,8 s → 1,1–1,4 s en rendu logiciel).
 - Restent : Audit MaCoque mince (projet de fin d'études, à enrichir plus tard), le visage du voyageur reste une tache à l'accueil, diagrammes IA à 16,5 px (choix de grille, gardé).
+
+## Passe du 21 déc. 2026 : reprise d'ensemble
+Constat, références d'Hadriel à côté de nos écrans : ce qui faisait kitsch n'était pas le crépuscule, mais le grain (12 px, deux à trois fois plus gros que chez Ansenjeo ou Skirook), le corps du voyageur (troué à la taille, aux coudes et aux genoux : le maillage des articulations avait été retiré pour alléger) et le premier écran (un mannequin de profil).
+Fait : grain de 7 px au même coût de rendu (cases plus fines, un échantillon au lieu de quatre) ; articulations remises ; manteau de voyage ; accueil face au couchant ; titre affiché sans attendre le script ; voyage de 900 à 760 vh ; écran noir corrigé à la source ; liens du menu ; serpent du feu en S ; panneau des étiquettes jamais vide ; image d'aperçu 1200 × 630 ; robots.txt. Lighthouse : accessibilité 100, bonnes pratiques 100.
+Pas mesuré : la fluidité sur une vraie carte graphique et un vrai téléphone.
+Poids : le modèle passe de 120 à 205 Ko compressés (les articulations).

@@ -500,7 +500,7 @@ export class Hero {
     const hg = hoodGeo()
     const hood = mesh(hg.geo, 'capuche', { side: THREE.DoubleSide, grain: 0.6, grainScale: 22 })
     // le liseré clair qui borde l'ouverture : le visage se lit dans son arc, même à 25 cases de haut
-    const trim = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hg.edge), 48, 0.009, 5, false), 'liseré', { emitBoost: 0.8 })
+    const trim = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hg.edge), 48, 0.006, 5, false), 'liseré', { emitBoost: 0.12 })
     hood.add(trim)
     hood.position.copy(head.getWorldPosition(V())).add(V(0, 0.1, -0.04)) // en retrait : de trois quarts, le visage reste visible
     scene.add(hood)
@@ -529,7 +529,7 @@ export class Hero {
         const a = (i / SEG - 0.5) * Math.PI * 1.1, x = Math.sin(a) * rb * sw * 1.02, z = Math.cos(a) * rb * sw * 1.02
         hem.push(V(x, yb - dip(x, z) - 0.002, z * 0.78))
       }
-      const hemTrim = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hem), 48, 0.008, 5, false), 'liseré', { emitBoost: 0.7 })
+      const hemTrim = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hem), 48, 0.008, 5, false), 'liseré', { emitBoost: 0.12 })
       cowl.add(hemTrim)
       cowl.position.set(np.x, np.y, np.z + 0.005)
       scene.add(cowl)

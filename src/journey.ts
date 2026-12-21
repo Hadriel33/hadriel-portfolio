@@ -708,7 +708,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   let onScreen = true
   new IntersectionObserver(([en]) => { onScreen = en.isIntersecting }).observe(host)
   // qualité adaptative : si les images prennent trop de temps, on allège (échantillons, densité de pixels)
-  let slow = 0, warm = 0
+  let slow = 0, warm = 0, shownOnce = false
   const degrade = () => {
     level++
     if (level === 1) resize()
@@ -935,9 +935,10 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // --- étiquettes : visibles quand le voyageur est à la stèle ---
     for (const o of stationObjs) {
       const vis = sss(o.hk) * (1 - gate)
-      o.el.classList.toggle('on', vis > 0.6)
-      o.el.style.opacity = vis.toFixed(3)
-      o.el.style.visibility = vis < 0.01 ? 'hidden' : ''
+      o.el.classList.toggle('on', vis > 0.52)
+      // le panneau et son texte arrivent ensemble (jamais un cadre vide à moitié transparent)
+      o.el.style.opacity = sss((vis - 0.5) / 0.3).toFixed(3)
+      o.el.style.visibility = vis < 0.5 ? 'hidden' : ''
       if (vis > 0.01) {
         // bureau : sur le côté opposé à la stèle, à mi-hauteur, quand il y a la place sans toucher le voyageur ;
         // sinon (mobile, plan serré) en haut au centre, comme un sous-titre de jeu. Jamais sur lui ni sur la stèle.
@@ -970,6 +971,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       return
     }
     gr.render()
+    if (!shownOnce) { shownOnce = true; host.classList.add('on') }
   }
   // les shaders, chacun dans sa tâche (la scène dans le tampon de la grille, la couche fine, la passe de glyphes) : la
   // première image n'a plus à tout compiler d'un coup

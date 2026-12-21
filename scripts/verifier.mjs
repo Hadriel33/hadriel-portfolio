@@ -1,12 +1,13 @@
 // Contrôles automatiques du portfolio (docs/QUALITE.md).
-// Usage : npx vite build && npx vite preview --port 4180 &   puis   node scripts/verifier.mjs [url]
+// Usage : npx vite build && npx vite preview --port 4180 &   puis   node scripts/verifier.mjs [url] [bureau|mobile] [parcours|section|projet]
+// Les deux filtres servent à lancer plusieurs parties en même temps (voir scripts/tout-verifier.sh).
 // Sans url : contrôles statiques seulement. Code de sortie 1 si une règle casse.
 import { readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 const require = createRequire(import.meta.url)
-const url = process.argv[2]
+const [, , url, QUOI, ETAPE] = process.argv
 const fautes = []
 const faute = (regle, detail) => fautes.push(`[${regle}] ${detail}`)
 
@@ -44,6 +45,7 @@ if (url) {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   const ecrans = [['bureau', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844, isMobile: true, hasTouch: true }]]
   for (const [nom, vp] of ecrans) {
+    if (QUOI && QUOI !== nom) continue
     const ctx = await b.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.isMobile, hasTouch: !!vp.hasTouch })
     const p = await ctx.newPage()
     const erreurs = []
@@ -71,6 +73,17 @@ if (url) {
     if (mx.ids.length !== 9 || mx.ids[0] !== 'snipe') faute('matrice', `${nom} : ${mx.ids.join(', ')}`)
     for (const h of new Set(mx.halo)) faute('halo coloré sur une carte', `${nom} : ${h}`)
 
+    // les liens du menu arrivent au bon endroit, même quand les sections du bas ne sont pas encore construites
+    if (!ETAPE || ETAPE === 'section') for (const id of ['contact', 'cv', 'ia', 'outils']) {
+      const q = await ctx.newPage()
+      await q.goto(url, { waitUntil: 'load' }); await q.waitForTimeout(800)
+      await q.evaluate(id => document.querySelector(`#nav a[href="#${id}"]`).click(), id); 
+      let ecart = 1e9
+      for (let k = 0; k < 20 && Math.abs(ecart) > 8; k++) { await q.waitForTimeout(1000); ecart = await q.evaluate(id => Math.round(document.getElementById(id).getBoundingClientRect().top), id) }
+      if (Math.abs(ecart) > 8) faute('lien du menu', `${nom} : « ${id} » s'arrête à ${ecart} px de la section`)
+      await q.close()
+    }
+
     const etapes = []
     for (const k of [0, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95]) etapes.push(['parcours ' + k, async () => {
       await p.evaluate(k => { const s = document.getElementById('stage'); if (s) window.scrollTo(0, s.offsetTop + k * (s.offsetHeight - innerHeight)) }, k)
@@ -85,6 +98,7 @@ if (url) {
     }, true])
 
     for (const [etape, aller, projet] of etapes) {
+      if (ETAPE && !etape.startsWith(ETAPE)) continue
       await aller()
       await p.waitForTimeout(projet ? 2600 : 1500)
       const scrolls = projet ? [0, 0.33, 0.66, 1] : [null]

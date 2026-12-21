@@ -23,18 +23,18 @@ const SEAT = V(0.74, 0, -0.16)
 const FACE = new THREE.Vector3().subVectors(FIRE, SEAT).setY(0).add(V(0, 0, 0.24)).normalize() // de trois quarts vers nous : la pose assise se lit, le feu éclaire sa face
 const SNAKE = V(0.34, 0, 0.54)
 
-/** Le serpent couché au sol, enroulé sur lui-même, la tête levée. */
+/** Le serpent couché au sol, en S, la tête levée. */
 function groundSnake() {
   const pts: THREE.Vector3[] = []
-  // la queue dehors, le corps s'enroule en montant vers le centre (trois tours empilés), puis le cou se lève
-  const N = 72
+  // il ondule à plat sur le sol (un S se lit « serpent » du premier coup, un tas enroulé se lisait comme un fruit),
+  // puis le cou se dresse et la tête regarde le feu
+  const N = 44
   for (let i = 0; i <= N; i++) {
-    const t = i / N, a = t * Math.PI * 5.6
-    const r = 0.16 - t * 0.09
-    pts.push(V(Math.cos(a) * r, 0.03 + t * 0.09, Math.sin(a) * r))
+    const t = i / N
+    pts.push(V(-0.42 + t * 0.56, 0.028, Math.sin(t * Math.PI * 3.2 + 0.4) * (0.12 - t * 0.045)))
   }
   const e = pts[pts.length - 1]
-  pts.push(V(e.x * 0.5, e.y + 0.05, e.z * 0.5), V(0, e.y + 0.12, 0), V(0.045, e.y + 0.165, 0), V(0.1, e.y + 0.175, 0))
+  pts.push(V(e.x + 0.035, 0.05, 0), V(e.x + 0.03, 0.12, 0), V(e.x + 0.02, 0.185, 0), V(e.x + 0.06, 0.225, 0), V(e.x + 0.115, 0.225, 0))
   const curve = new THREE.CatmullRomCurve3(pts)
   const SEG = 260, RAD = 8
   const g = new THREE.TubeGeometry(curve, SEG, 0.03, RAD, false)
