@@ -126,6 +126,8 @@ float glyph(float idx, vec2 f) {
   return textureLod(uAtlas, uv, max(0.0, log2(48.0 / uCellPx.y) - 0.6)).r;
 }
 
+// dernière barrière : jamais un pixel invalide ni démesuré vers la passe de lueur (voir lit.ts)
+vec4 sain(vec3 c) { return vec4(any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : min(max(c, vec3(0.0)), vec3(60.0)), 1.0); }
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise2(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -218,7 +220,7 @@ void main() {
   vec3 bg = uBg;
   vec3 skyPx = vec3(0.0), dPx = vec3(0.0, 1.0, 0.0);
   if (uSkyOn > 0.5) { float ssd; dPx = rayAt(px); skyPx = skyCol(dPx, ssd) * uSkyBack; bg = skyPx; }
-  if (C.a <= 0.0) { outC = vec4(uSkyOn > 0.5 ? skyCell(cell, f, skyPx) : bg, 1.0); return; }
+  if (C.a <= 0.0) { outC = sain(uSkyOn > 0.5 ? skyCell(cell, f, skyPx) : bg); return; }
   int row = int(C.a * 255.0);
 
   // contours : saut de profondeur avec les voisines, la case la plus proche porte le trait
@@ -280,7 +282,7 @@ void main() {
     }
     base = mix(skyPx, obj, cover);
   }
-  outC = vec4(base + col * gm * cover, 1.0);
+  outC = sain(base + col * gm * cover);
 }
 `
 
@@ -385,6 +387,11 @@ export class GlyphRenderer {
     this.glyphs = new GlyphPass(scene, this.overlay, camera, this.p)
     ;(this.glyphs as any).dpr = this.renderer.getPixelRatio()
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), this.p.bloom, this.p.bloomRadius, this.p.bloomThreshold)
+    // la couche fine (herbe, étincelles) s'écrit après les glyphes : on filtre aussi à l'entrée de la lueur
+    const hp = this.bloom.materialHighPassFilter
+    hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', (m) => m + `
+      if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0.0);
+      texel = min(max(texel, vec4(0.0)), vec4(60.0));`)
     this.composer.addPass(this.glyphs)
     this.composer.addPass(this.bloom)
     this.composer.addPass(new OutputPass())

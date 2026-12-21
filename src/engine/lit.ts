@@ -44,6 +44,7 @@ const VERT = /* glsl */ `
 attribute vec3 color;
 uniform float uUseVCol;
 varying vec3 vW; varying vec3 vN; varying vec3 vNV; varying vec3 vCol; varying float vVD; varying vec3 vO;
+vec3 nz(vec3 v) { return v / max(length(v), 1e-5); }
 void main() {
   #include <skinbase_vertex>
   #include <beginnormal_vertex>
@@ -53,8 +54,8 @@ void main() {
   vO = transformed;
   vec4 w = modelMatrix * vec4(transformed, 1.0);
   vW = w.xyz;
-  vN = normalize(mat3(modelMatrix) * objectNormal);
-  vNV = normalize(normalMatrix * objectNormal);
+  vN = nz(mat3(modelMatrix) * objectNormal);
+  vNV = nz(normalMatrix * objectNormal);
   vCol = uUseVCol > 0.5 ? color : vec3(1.0);
   vec4 mv = viewMatrix * w;
   vVD = -mv.z;
@@ -75,6 +76,12 @@ uniform vec4 uPt[${MAX_PTS}]; uniform vec4 uPtC[${MAX_PTS}];
 uniform float uGrain, uGrainScale, uPatch;
 uniform vec4 uBlob[4]; // ombres au sol : xz, rayon, force
 varying vec3 vW; varying vec3 vN; varying vec3 vNV; varying vec3 vCol; varying float vVD; varying vec3 vO;
+// Un pixel au calcul invalide (racine ou puissance d'un nombre négatif, vecteur nul normalisé) contamine toute la
+// passe de lueur : un grand rectangle noir à l'écran (bug vu par Hadriel le 17 déc.). dot() de deux vecteurs unitaires
+// dépasse parfois 1 d'un cheveu sur une vraie carte graphique : on borne avant toute puissance.
+vec3 nz(vec3 v) { return v / max(length(v), 1e-5); }
+vec2 nz(vec2 v) { return v / max(length(v), 1e-5); }
+float p01(float x, float e) { return pow(clamp(x, 0.0, 1.0), e); }
 float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float vnoise(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -86,33 +93,33 @@ void main() {
   vec4 A = texelFetch(uMat, ivec2(12, row), 0);
   float emit = texelFetch(uMat, ivec2(13, row), 0).r * uEmitBoost;
   float shine = A.a;
-  vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+  vec3 N = nz(vN) * (gl_FrontFacing ? 1.0 : -1.0);
   // grain : la surface n'est jamais lisse (plis, coups de burin) ; c'est ce qui varie les glyphes
   vec3 q = vO * uGrainScale;
   float n1 = vnoise(q), n2 = vnoise(q * 2.7 + 11.0);
   vec3 bump = vec3(vnoise(q + 3.1), vnoise(q + 7.7), vnoise(q + 1.3)) - 0.5;
-  N = normalize(N + bump * uGrain * 1.6);
+  N = nz(N + bump * uGrain * 1.6);
   float grainA = 1.0 + (n1 * 0.65 + n2 * 0.35 - 0.5) * uGrain;
   grainA *= 1.0 + (vnoise(vW * 0.35) - 0.5) * 2.0 * uPatch; // grandes taches (sol, pierre)
   vec3 alb = A.rgb * vCol * grainA;
-  vec3 V = normalize(cameraPosition - vW);
+  vec3 V = nz(cameraPosition - vW);
   // lune : demi-Lambert (les ombres gardent un peu de matière), reflet si la matière brille
   float nl = dot(N, uMoonDir);
-  vec3 light = uAmb + uMoonCol * pow(clamp(nl * 0.5 + 0.5, 0.0, 1.0), 2.0);
-  vec3 spec = uMoonCol * shine * pow(max(dot(N, normalize(uMoonDir + V)), 0.0), 8.0 + 56.0 * shine);
-  light += uFillCol * pow(clamp(dot(N, uFillDir) * 0.5 + 0.5, 0.0, 1.0), 2.0);
+  vec3 light = uAmb + uMoonCol * p01(clamp(nl * 0.5 + 0.5, 0.0, 1.0), 2.0);
+  vec3 spec = uMoonCol * shine * p01(max(dot(N, nz(uMoonDir + V)), 0.0), 8.0 + 56.0 * shine);
+  light += uFillCol * p01(clamp(dot(N, uFillDir) * 0.5 + 0.5, 0.0, 1.0), 2.0);
   for (int i = 0; i < ${MAX_PTS}; i++) {
     vec4 P = uPt[i]; vec4 C = uPtC[i];
     if (C.a <= 0.0) continue;
     vec3 d = P.xyz - vW; float dist = length(d); vec3 L = d / max(dist, 1e-4);
-    float att = pow(clamp(1.0 - dist / P.w, 0.0, 1.0), 2.0);
+    float att = p01(clamp(1.0 - dist / P.w, 0.0, 1.0), 2.0);
     float nd = max(dot(N, L), 0.0) * 0.8 + 0.2;
     light += C.rgb * C.a * att * nd;
-    spec += C.rgb * C.a * att * shine * pow(max(dot(N, normalize(L + V)), 0.0), 8.0 + 56.0 * shine);
+    spec += C.rgb * C.a * att * shine * p01(max(dot(N, nz(L + V)), 0.0), 8.0 + 56.0 * shine);
   }
   // contre-jour : détache la silhouette du fond
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * uRim;
-  rim *= mix(1.0, 0.25 + 1.6 * pow(clamp(dot(-V, uMoonDir) * 0.5 + 0.5, 0.0, 1.0), 3.0), uRimSun);
+  float rim = p01(1.0 - max(dot(N, V), 0.0), 3.0) * uRim;
+  rim *= mix(1.0, 0.25 + 1.6 * p01(clamp(dot(-V, uMoonDir) * 0.5 + 0.5, 0.0, 1.0), 3.0), uRimSun);
   light += uMoonCol * rim;
   float occ = 1.0;
   for (int i = 0; i < 4; i++) {
@@ -125,12 +132,13 @@ void main() {
   vec3 c = alb * light + spec + alb * emit;
   float lvl = dot(light, vec3(0.3, 0.5, 0.2)) + dot(spec, vec3(0.33)) + emit;
   float f = smoothstep(uFog.x, uFog.y, vVD) * uFogK;
-  vec2 vd = normalize((vW - cameraPosition).xz + 1e-5), sd = normalize(uMoonDir.xz + 1e-5);
-  vec3 fogC = mix(uFogCol, uFogSun, uFogSunK * pow(clamp(dot(vd, sd) * 0.5 + 0.5, 0.0, 1.0), 2.0));
+  vec2 vd = nz((vW - cameraPosition).xz + 1e-5), sd = nz(uMoonDir.xz + 1e-5);
+  vec3 fogC = mix(uFogCol, uFogSun, uFogSunK * p01(clamp(dot(vd, sd) * 0.5 + 0.5, 0.0, 1.0), 2.0));
   c = mix(c, fogC, f);
   lvl *= 1.0 - f;
+  c = min(max(c, vec3(0.0)), vec3(60.0)); lvl = min(max(lvl, 0.0), 60.0);
   gColor = vec4(c, (uMatId + 0.5) / 255.0);
-  gInfo = vec4(normalize(vNV).xy * 0.5 + 0.5, clamp(vVD / uFar, 0.0, 1.0), lvl);
+  gInfo = vec4(nz(vNV).xy * 0.5 + 0.5, clamp(vVD / uFar, 0.0, 1.0), lvl);
 }
 `
 

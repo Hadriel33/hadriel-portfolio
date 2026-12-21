@@ -359,8 +359,8 @@ function rimify(m: THREE.Material, rim: HeroRim) {
     .replace(RIM_DECL, RIM_DECL + '\nuniform float uHRim; uniform vec3 uHRimCol, uHRimDir;')
     .replace(RIM_AT, RIM_AT + `
   {
-    vec3 Ng = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
-    float hr = pow(1.0 - max(dot(Ng, V), 0.0), 2.4) * uHRim * clamp(dot(Ng, uHRimDir) * 0.55 + 0.5, 0.0, 1.0);
+    vec3 Ng = nz(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+    float hr = p01(1.0 - dot(Ng, V), 2.4) * uHRim * clamp(dot(Ng, uHRimDir) * 0.55 + 0.5, 0.0, 1.0);
     light += uHRimCol * hr * 0.6;
     spec += uHRimCol * hr * 0.45;
   }`)
