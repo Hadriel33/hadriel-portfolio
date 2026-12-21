@@ -116,12 +116,13 @@ function frame() {
   // lumière neutre sur la matrice : la flaque au sol est un projecteur blanc, pas un halo à la couleur du projet
   world.set({ open, leave, dive, u, tint: '#6f6c66', tintK: 0.3 * mk })
 
-  // hero : tout monte et sort par le haut (chaque mot un peu plus vite : parallaxe verticale)
+  // hero : tout monte et sort par le haut (les deux mots ensemble)
   aHero.style.setProperty('--open', open.toFixed(3))
   aHero.style.setProperty('--leave', leave.toFixed(3))
   aHero.style.visibility = leave >= 1 ? 'hidden' : ''
   heroSpec.style.visibility = open >= 0.5 ? 'hidden' : '' // le cadre est éteint : son lien vers le CV ne se clique plus
-  words.forEach((w, i) => (w.style.transform = `translateY(${(-sss(leave) * H * (0.5 + 0.3 * i)).toFixed(1)}px)`))
+  // les deux mots montent ensemble (à deux vitesses, « Dié » passait sur « Hadriel ») et s'éteignent avant le menu
+  words.forEach((w) => { w.style.transform = `translateY(${(-sss(leave) * H * 0.5).toFixed(1)}px)`; w.style.opacity = (1 - ss((leave - 0.15) / 0.4)).toFixed(3) })
   const narrow = W < 760
 
   // matrice : position de chaque carte (arrive de la droite, part à gauche), profondeur, inclinaison
