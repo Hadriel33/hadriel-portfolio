@@ -160,7 +160,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
   /* le poste et la ligne des rôles passent devant les bandes de glyphes du ciel : un voile de nuit très doux derrière
      eux, sans bord ni cadre, qui s'éteint avant les côtés et avant le voyageur */
   .spec { isolation: isolate; }
-  .role { z-index: 1; }
+  .role, .title { z-index: 1; } /* le voile passe derrière le nom, jamais dessus */
   .spec::before { content: ''; position: absolute; z-index: -1; pointer-events: none; left: calc(-1 * var(--gut)); right: calc(-1 * var(--gut)); top: -46px; bottom: -30px;
     background: radial-gradient(ellipse 72% 62% at 36% 50%, rgba(var(--night-rgb), .8) 0%, rgba(var(--night-rgb), .62) 45%, rgba(var(--night-rgb), .22) 78%, rgba(var(--night-rgb), 0) 100%); }
   /* l'accroche passe devant les jambes du voyageur : un fond de nuit derrière elle */

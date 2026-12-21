@@ -48,7 +48,7 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
 
   async function ensure() {
     if (gr) return
-    try { gr = new GlyphRenderer(canvas, scene, camera, { cell: 9, ss: 2, bloom: 0.32, bloomThreshold: 0.95, bg: new THREE.Color('#12112a') }) // le fond du panneau de la fiche
+    try { gr = new GlyphRenderer(canvas, scene, camera, { cell: 6, ss: 1, bloom: 0.32, bloomThreshold: 0.95, bg: new THREE.Color('#12112a') }) // le fond du panneau de la fiche
     gr.overlay.add(sparks.points)
     resize()
     hero = await Hero.load(new URL('./models/voyageur.json', document.baseURI).href, 0)
@@ -69,7 +69,7 @@ export function initHeroPortrait(canvas: HTMLCanvasElement, host: HTMLElement) {
     if (!gr) return
     const r = canvas.getBoundingClientRect()
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height))
-    gr.p.cell = w < 320 ? 8 : 9
+    gr.p.cell = w < 320 ? 5 : 6
     gr.setSize(w, h)
     gr.regrid()
     sparks.px = h * gr.renderer.getPixelRatio() * 0.9

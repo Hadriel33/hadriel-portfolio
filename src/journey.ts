@@ -37,8 +37,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 /** Le sentier : abscisse du milieu du chemin pour une profondeur z. */
 export const pathX = (z: number) => 2.0 * Math.sin(z * 0.07) + 1.1 * Math.sin(z * 0.023 + 1)
 const START_Z = 3
-// à l'accueil, il se tient de trois quarts, tourné vers le feu de camp (pas face à la caméra)
-const HOME_YAW = Math.PI - 1.1
+// à l'accueil, il nous tourne le dos, à peine tourné vers son feu : il regarde le couchant et, au bout du sentier, la porte
+const HOME_YAW = Math.PI + 0.42
 const GATE_Z = -96
 const HALL_Z = -112
 
@@ -291,7 +291,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     sunDir: SUN.clone(), moonDir: V(-0.267, 0.03, 0.963).normalize(), silhouette: C('#0d0c1c'),
     backdrop: 0.5, glyphs: 1.35, clouds: 1, stars: 1, fogNear: 18, fogFar: 74, far: 200, time: 0,
   }
-  const gr = new GlyphRenderer(canvas, scene, camera, { cell: lite ? 10 : 12, ss: lite ? 1 : 2, bloom: 0.75, fill: 0.1, sky })
+  const gr = new GlyphRenderer(canvas, scene, camera, { cell: 7, ss: 1, bloom: 0.75, fill: 0.1, sky })
   // la grille de glyphes fixe la finesse : au-delà de 1,5 pixel physique par pixel CSS, le gain ne se voit pas
   gr.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
   // la lumière du voyage ; réappliquée à chaque image (la fiche du CV et les dioramas ont leur propre lumière sur
@@ -492,7 +492,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
 
   // --- le feu de camp du départ : il éclaire le voyageur à l'accueil ---
   boot.push(() => {
-    const fx = pathX(START_Z) + 1.0, fz = START_Z - 1.5
+    const fx = pathX(START_Z) - 1.55, fz = START_Z - 0.7
     const fy = H(fx, fz)
     const fire = new THREE.Group()
     for (let i = 0; i < 9; i++) {
@@ -652,10 +652,12 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   // --- état ---
   const S: WorldState = { open: 0, leave: 0, dive: 0, u: 0, dash: 0, tint: '#6f6c66', tintK: 0 }
   let paused = false
-  let w = innerWidth, h = innerHeight
+  let w = innerWidth, h = innerHeight, level = 0
   const resize = () => {
     w = innerWidth; h = innerHeight
-    gr.p.cell = innerWidth < 760 ? 10 : 12
+    // le grain : des cases fines (l'image se lit comme une peinture, les caractères comme sa matière) et un seul
+    // échantillon par case. Avant : 12 px et 4 échantillons, le même coût pour des blocs trois fois plus gros.
+    gr.p.cell = (innerWidth < 760 ? 6 : lite ? 8 : 7) + (level > 0 ? 2 : 0)
     // la lune se lève entre le titre et le voyageur (bureau), au-dessus de son épaule (téléphone, cadre étroit)
     const mAz = narrow() ? -0.47 : -0.27, mEl = narrow() ? 0.075 : 0.045
     sky.moonDir.set(Math.sin(mAz) * Math.cos(mEl), Math.sin(mEl), Math.cos(mAz) * Math.cos(mEl))
@@ -706,10 +708,10 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   let onScreen = true
   new IntersectionObserver(([en]) => { onScreen = en.isIntersecting }).observe(host)
   // qualité adaptative : si les images prennent trop de temps, on allège (échantillons, densité de pixels)
-  let slow = 0, level = 0, warm = 0
+  let slow = 0, warm = 0
   const degrade = () => {
     level++
-    if (level === 1) { gr.p.ss = 1; gr.regrid() }
+    if (level === 1) resize()
     else if (level === 2) { gr.renderer.setPixelRatio(1); resize() }
     else if (level === 3) { gr.p.bloom = 0.4; grass.mesh.visible = !lite }
   }
@@ -799,14 +801,14 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // la caméra ne quitte vraiment le portrait qu'une fois le titre parti (sinon le voyageur glisse sous le nom)
     const k = sss(clamp(open * 0.1 + leave * 0.9))
     // angle autour du voyageur, mesuré depuis +z (derrière lui quand il regarde le sentier)
-    const az = mix(Math.PI - 0.42, nw ? 0.1 : 0.32, k)
-    const dist = mix(nw ? 6.4 : 5.2, nw ? 5.6 : 4.4, k)
-    const camH = mix(1.25, nw ? 3.0 : 2.3, k)
+    const az = mix(nw ? 0.02 : 0.16, nw ? 0.1 : 0.32, k)
+    const dist = mix(nw ? 9.6 : 6.6, nw ? 5.6 : 4.4, k)
+    const camH = mix(1.2, nw ? 3.0 : 2.3, k)
     cam.set(hp.x + Math.sin(az) * dist, hp.y + camH, hp.z + Math.cos(az) * dist)
     // derrière l'épaule : on regarde loin devant, le sentier s'enfonce vers la lune
     // sur mobile, le voyageur se tient plus bas, entre le titre et l'accroche
     // sur mobile, on regarde moins loin : le voyageur reste au centre de l'écran, pas au bord
-    look.set(hp.x - (nw ? 0 : 0.3) * k, hp.y + mix(nw ? 1.75 : 1.0, nw ? 1.0 : 1.25, k), hp.z - (nw ? 2.2 : 5) * k)
+    look.set(hp.x - (nw ? 0 : 0.3) * k, hp.y + mix(nw ? 1.62 : 1.42, nw ? 1.0 : 1.25, k), hp.z - (nw ? 2.2 : 5) * k)
     // à l'accueil, le voyageur passe dans le tiers droit (le titre occupe la gauche)
     viewShift = mix(nw ? 0 : -0.2, 0, sss(leave))
     // l'arrêt : la caméra se rapproche et cadre le voyageur avec la stèle (de l'autre côté du sentier)

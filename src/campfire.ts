@@ -167,7 +167,7 @@ export function initCampfire(sec: HTMLElement) {
     const cv = document.createElement('canvas')
     cv.className = 'cf-cv'
     const sc = new THREE.Scene()
-    const g = new GlyphRenderer(cv, sc, camera, { cell: lite ? 8 : 9, ss: lite ? 1 : 2, bloom: 0.55, bloomRadius: 0.55, bloomThreshold: 0.82, fill: 0.08, bg: C('#0b0a1a'), sky })
+    const g = new GlyphRenderer(cv, sc, camera, { cell: 6, ss: 1, bloom: 0.55, bloomRadius: 0.55, bloomThreshold: 0.82, fill: 0.08, bg: C('#0b0a1a'), sky })
     pending = g
     g.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
     const sp = new Sparks(lite ? 360 : 640)
@@ -214,7 +214,7 @@ export function initCampfire(sec: HTMLElement) {
     // le voyageur, toutes ses pièces : le serpent quitte son bras (il est enroulé près du feu, un seul serpent)
     const h = await Hero.load(new URL('./models/voyageur.json', document.baseURI).href, 0)
     // une cape plus courte : assis, la longue cape du voyage traînerait sous le sol
-    const cloth = new Cloth(0.56, 0.74)
+    const cloth = new Cloth(0.56, 0.74, 'manteau', 0.3)
     cloth.mesh.add(h.emblem)
     h.cloth = cloth
     h.pieces.cape = [cloth.mesh]
@@ -286,7 +286,7 @@ export function initCampfire(sec: HTMLElement) {
     if (!gr || !canvas) return
     const r = host.getBoundingClientRect()
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height))
-    gr.p.cell = w < 420 ? 8 : 9
+    gr.p.cell = w < 420 ? 5 : 6
     gr.setSize(w, h)
     gr.regrid()
     sparks!.px = h * gr.renderer.getPixelRatio() * 0.9

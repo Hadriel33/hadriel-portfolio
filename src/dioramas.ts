@@ -531,7 +531,7 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
       canvas = document.createElement('canvas')
       canvas.className = 'dio dio-live'
       canvas.setAttribute('aria-hidden', 'true')
-      gr = new GlyphRenderer(canvas, scene, camera, { cell: 8, ss: lite ? 1 : 2, bloom: 0.42, bloomRadius: 0.3, bloomThreshold: 0.86, bg: new THREE.Color(BG), gain: 2.15, boost: 2.9, sat: 1, jitter: 0.3 })
+      gr = new GlyphRenderer(canvas, scene, camera, { cell: 5, ss: 1, bloom: 0.42, bloomRadius: 0.3, bloomThreshold: 0.86, bg: new THREE.Color(BG), gain: 2.15, boost: 2.9, sat: 1, jitter: 0.3 })
       gr.renderer.setPixelRatio(PR)
     } catch {
       dead = true
@@ -571,7 +571,7 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
     if (!w || !h || (!force && w === W && h === H)) return
     W = w; H = h
     gr.renderer.setPixelRatio(PR)
-    gr.p.cell = w < 320 ? 7 : 8
+    gr.p.cell = 5
     gr.setSize(w, h)
     gr.regrid()
     const s = gr.renderer.getDrawingBufferSize(new THREE.Vector2())
@@ -712,7 +712,7 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
     const w = pg.host.clientWidth, h = pg.host.clientHeight
     if (!w || !h) return
     gr.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, lite ? 1.5 : 2))
-    gr.p.cell = w < 420 ? 8 : w < 640 ? 9 : 10
+    gr.p.cell = w < 420 ? 5 : 6
     gr.setSize(w, h)
     gr.regrid()
     if (pg.c.dio) pg.c.dio.fit = null

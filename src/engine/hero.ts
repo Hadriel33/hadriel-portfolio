@@ -6,6 +6,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { lit, setPoint, LIGHTS } from './lit'
+import { MATS } from './materials'
 
 export type Piece = 'lanterne' | 'bottes' | 'lame' | 'cape' | 'serpent'
 export const PIECES: Piece[] = ['lanterne', 'bottes', 'lame', 'cape', 'serpent']
@@ -112,7 +113,8 @@ export class Cloth {
   ready = false
   /** la frange : deux fils par point du bord bas, en traits fins (pas en glyphes), comme le crin chez Ansenjeo */
   fringe: THREE.LineSegments
-  constructor(public width = 0.56, public length = 1.2, mat = 'cape') {
+  /** `flare` : le tissu s'élargit vers le bas (un manteau ample, pas une bannière) */
+  constructor(public width = 0.74, public length = 1.14, mat = 'manteau', public flare = 0.8) {
     const fg = new THREE.BufferGeometry()
     fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.W * 2 * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage))
     this.fringe = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: '#b0258f', transparent: true, opacity: 0.85 }))
@@ -122,6 +124,20 @@ export class Cloth {
     this.mesh = new THREE.Mesh(this.geo, lit(mat, { side: THREE.DoubleSide, grain: 0.5, grainScale: 14 }))
     this.mesh.frustumCulled = false
     for (let k = 0; k < this.W * this.H; k++) { this.pos.push(V()); this.prev.push(V()) }
+  }
+  /** Le tissu voyage avec le corps : on déplace (et tourne) tous ses points avec lui, en gardant un léger retard. Sans
+   *  ça, sur un appareil lent, le corps avance de vingt centimètres entre deux images et le manteau traîne derrière. */
+  carry(from: THREE.Vector3, to: THREE.Vector3, yaw: number) {
+    if (!this.ready) return
+    const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z
+    const lag = Math.min(0.22, 0.012 / Math.max(1e-4, Math.hypot(dx, dz))) // au plus 1,2 cm de retard par image
+    const k = 1 - lag, c = Math.cos(yaw * 0.9), s = Math.sin(yaw * 0.9)
+    for (const L of [this.pos, this.prev]) for (const p of L) {
+      const x = p.x - from.x, z = p.z - from.z
+      p.x = from.x + x * c + z * s + dx * k
+      p.z = from.z - x * s + z * c + dz * k
+      p.y += dy
+    }
   }
   step(dt: number, pin: (i: number) => THREE.Vector3, wind: THREE.Vector3, body: { c: THREE.Vector3; r: number }[], t: number) {
     const W = this.W, H = this.H, g = -9.8 * dt * dt
@@ -149,7 +165,7 @@ export class Cloth {
     for (let it = 0; it < 10; it++) {
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
         const k = j * W + i
-        if (i < W - 1) this.solve(k, k + 1, restX * (1 - 0.15 * (1 - j / H)))
+        if (i < W - 1) this.solve(k, k + 1, restX * (1 + this.flare * (j / H)))
         if (j < H - 1) this.solve(k, k + W, this.rest)
       }
       for (let k = W; k < this.pos.length; k++) {
@@ -367,6 +383,7 @@ function rimify(m: THREE.Material, rim: HeroRim) {
   Object.assign(sm.uniforms, rim)
 }
 
+const MAT_CAPE = MATS.findIndex((m) => m.name === 'cape'), MAT_MANTEAU = MATS.findIndex((m) => m.name === 'manteau')
 /** réglage de la ceinture (rayon en x, en z, hauteur et avance par rapport au bassin) */
 export const BELT = { rx: 0.17, rz: 0.15, y: 0.08, z: 0.02 }
 
@@ -388,6 +405,10 @@ export class Hero {
   walk = 0
   speed = 1.25
   private t = 0
+  private now = V()
+  private last = V()
+  private lastYaw = 0
+  private hasLast = false
   constructor(public lightIndex = 0) {}
 
   static async load(url: string, lightIndex = 0) {
@@ -428,6 +449,21 @@ export class Hero {
     }
     const parent = body.parent!
     const add = (m: THREE.SkinnedMesh) => { parent.add(m); return m }
+    // les articulations (un second maillage, même squelette) : habillées comme le reste, elles bouchent la taille,
+    // les coudes et les genoux
+    const joints = skinned.find((m) => (m.material as THREE.Material).name === 'M_Joints')
+    if (joints) {
+      const jg = joints.geometry, jk = jg.attributes.skinIndex as THREE.BufferAttribute, jw = jg.attributes.skinWeight as THREE.BufferAttribute, jp = jg.attributes.position as THREE.BufferAttribute
+      const jz = new Uint8Array(jp.count), jn = joints.skeleton.bones.map((b) => b.name)
+      for (let i = 0; i < jp.count; i++) {
+        let best = 0, bw = -1
+        for (let k = 0; k < 4; k++) { const w = jw.getComponent(i, k); if (w > bw) { bw = w; best = jk.getComponent(i, k) } }
+        jz[i] = ZONES.indexOf(zoneOf(jn[best], jp.getY(i)))
+      }
+      add(shell(joints, jz, ['tete', 'mains'], 0.002, 'visage', { grain: 0.15 }))
+      add(shell(joints, jz, ['tunique'], 0.014, 'laine', { grain: 0.55, grainScale: 18 }))
+      add(shell(joints, jz, ['jambes', 'pieds'], 0.016, 'chausses', { grain: 0.5, grainScale: 16 }))
+    }
     // chaque zone a sa matière, donc son motif de glyphes : peau lisse, laine tramée, chausses en plis, cuir piqué
     add(shell(body, zone, ['tete'], 0, 'visage', { grain: 0.15 }))
     add(shell(body, zone, ['mains'], 0.002, 'visage', { grain: 0.2 }))
@@ -507,7 +543,7 @@ export class Hero {
     this.pieces.lanterne = [lan]
     const bl = blade()
     const spine = this.bones['spine003']
-    bl.position.copy(spine.getWorldPosition(V())).add(V(0.02, 0.0, -0.17))
+    bl.position.copy(spine.getWorldPosition(V())).add(V(0.02, 0.0, -0.27))
     bl.rotation.set(0, 0, Math.PI + 0.55)
     scene.add(bl)
     spine.attach(bl)
@@ -564,7 +600,15 @@ export class Hero {
       if (o.userData.hideWhenOn) (o.userData.hideWhenOn as THREE.Object3D).visible = !vis
       if ((p === 'lanterne' || p === 'lame' || p === 'serpent') && o !== this.strap) o.scale.setScalar((0.3 + 0.7 * k) * (o.userData.base ?? 1))
     }
-    if (p === 'cape') this.cloth.fringe.visible = vis
+    if (p === 'cape') {
+      // le manteau est là depuis le départ : la pièce lui donne sa couleur et l'emblème
+      const on = k > 0.5
+      this.cloth.mesh.visible = this.cloth.fringe.visible = true
+      ;(this.cloth.mesh.material as THREE.ShaderMaterial).uniforms.uMatId.value = on ? MAT_CAPE : MAT_MANTEAU
+      ;(this.cloth.fringe.material as THREE.LineBasicMaterial).color.set(on ? '#b0258f' : '#46548a')
+      this.emblem.visible = vis
+      this.emblem.scale.setScalar(Math.max(0.01, k))
+    }
   }
 
   /** Joue un geste une fois (ramasser, interagir), puis revient à la marche ou au repos. */
@@ -613,18 +657,18 @@ export class Hero {
     const flick = 0.9 + Math.sin(this.t * 13) * 0.05 + Math.sin(this.t * 7.3) * 0.05
     setPoint(this.lightIndex, this.lanternLight, 5, '#ffb35c', 1.8 * this.level.lanterne * flick)
 
-    // cape : épinglée d'une épaule à l'autre, par-dessus la nuque
-    if (this.level.cape > 0.01) {
+    // manteau : épinglé d'une épaule à l'autre, par-dessus la nuque
+    {
       // les os « shoulder » sont les clavicules, presque au centre : on épingle sur le haut des bras
       const sL = this.bones['upper_armL'].getWorldPosition(V()), sR = this.bones['upper_armR'].getWorldPosition(V())
       const neck = this.bones['neck'].getWorldPosition(V())
       const back = this.root.getWorldDirection(V()).multiplyScalar(-1)
       const pin = (i: number) => {
         const u = i / (this.cloth.W - 1)
-        const p = sR.clone().lerp(sL, 0.08 + u * 0.84)
+        const p = sR.clone().lerp(sL, -0.14 + u * 1.28) // d'un bord d'épaule à l'autre : les bras passent sous le tissu
         const arch = Math.sin(u * Math.PI)
-        p.y = THREE.MathUtils.lerp(p.y, neck.y - 0.02, arch * 0.5) + 0.03
-        p.addScaledVector(back, 0.065 + arch * 0.04) // juste au-dessus de la tunique, posée sur les épaules
+        p.y = THREE.MathUtils.lerp(p.y - 0.035, neck.y - 0.02, arch * 0.55) + 0.04
+        p.addScaledVector(back, 0.03 + arch * 0.075) // juste au-dessus de la tunique, posée sur les épaules
         return p
       }
       const sp = this.bones['spine002'].getWorldPosition(V()), hips = this.bones['hips'].getWorldPosition(V())
@@ -633,9 +677,15 @@ export class Hero {
         { c: hips.clone(), r: 0.21 },
         { c: hips.clone().add(V(0, -0.35, 0)), r: 0.27 },
         { c: hips.clone().add(V(0, -0.7, 0)), r: 0.22 },
+        ...(['forearmL', 'forearmR', 'handL', 'handR'] as const).map((n, i) => ({ c: this.bones[n].getWorldPosition(V()).addScaledVector(back, 0.03), r: i < 2 ? 0.1 : 0.085 })),
       ]
-      const wd = wind.clone().addScaledVector(back, this.speed * w * 3)
-      this.cloth.step(Math.min(dt, 1 / 30) || 1 / 60, pin, wd, body, this.t)
+      const wd = wind.clone().addScaledVector(back, this.speed * w * 2.2)
+      const rp = this.root.getWorldPosition(this.now), ry = this.root.rotation.y
+      if (this.hasLast) this.cloth.carry(this.last, rp, Math.atan2(Math.sin(ry - this.lastYaw), Math.cos(ry - this.lastYaw)))
+      this.last.copy(rp); this.lastYaw = ry; this.hasLast = true
+      // pas fixes de 1/60 s (trois au plus) : le tissu tombe pareil à 30 et à 120 images par seconde
+      const sub = Math.max(1, Math.min(3, Math.round(dt * 60)))
+      for (let i = 0; i < sub; i++) this.cloth.step(1 / 60, pin, wd, body, this.t)
       // l'emblème est cousu au milieu du dos
       const W = this.cloth.W, k = 4 * W + (W >> 1)
       const n = V().fromBufferAttribute(this.cloth.geo.attributes.normal as THREE.BufferAttribute, k)
