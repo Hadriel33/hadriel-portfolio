@@ -11,6 +11,13 @@ Aperçu privé : https://claude.ai/artifact/PGNtyYJtmwTADkyDNbC6nJ (visible d'Ha
 ## Objectif
 Décrocher un **CDI de product owner / product manager**, profil 360 (data, UX/UI, marketing). Le site doit être « archi quali, moderne, pas kitsch », et lui ressembler.
 
+## Infos confirmées par Hadriel
+- M2 Data Marketing à l'ESD Bordeaux, diplômé en 2027. Alternance product owner chez Rhinov depuis sept. 2024 (stage Rhinov mai 2024). Fin du Bachelor ECV : 2025, à confirmer.
+- Intérêts : padel, jeu vidéo (pas de « pixel art », pas de « graphisme rétro »).
+- DA : nuit, MMORPG en ASCII (Ansenjeo), pas trop « Japon », pas trop « geek », pas de vocabulaire de base de données, aucune touche affichée.
+- Il n'a pas de terminal : il regarde le site par l'aperçu, qui se met à jour depuis `dist/`.
+- Contenu : `src/content.ts` (site et CV A4), `src/dossiers.ts` (pages projet), `src/journey.ts` (lignes des stèles). Sources : `docs/SOURCES.md`. Son numéro de téléphone ne va jamais sur le site.
+
 ## Fait le 21 déc.
 Grain fin partout, voyageur en manteau avec un visage, accueil face au couchant, écran noir corrigé à la source, liens du menu, rideaux, galeries en vraies couleurs, section Outils refaite, CV A4 refait sur la structure de son CV d'origine, poste visé affiché.
 
