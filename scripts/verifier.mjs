@@ -167,6 +167,15 @@ if (url) {
     for (const e of new Set(erreurs)) faute('erreur console', `${nom} : ${e.slice(0, 160)}`)
     await ctx.close()
   }
+  // le CV A4 : une seule page, rien ne dépasse, aucune ligne de date cassée
+  if (!ETAPE || ETAPE === 'section') {
+    const q = await b.newPage({ viewport: { width: 900, height: 1200 } })
+    await q.goto(new URL('cv.html', url).href, { waitUntil: 'networkidle' }); await q.emulateMedia({ media: 'print' }); await q.waitForTimeout(500)
+    const r = await q.evaluate(() => { const p = document.querySelector('.page'); return { trop: p.scrollHeight - p.clientHeight, dates: [...document.querySelectorAll('.meta span, .minor span, .minor b')].filter(x => x.getClientRects().length > 1 || x.offsetHeight > 22).map(x => x.textContent) } })
+    if (r.trop > 1) faute('CV A4', `dépasse la page de ${r.trop} px`)
+    for (const d of r.dates) faute('CV A4', `« ${d} » passe à la ligne`)
+    await q.close()
+  }
   await b.close()
 }
 

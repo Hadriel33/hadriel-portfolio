@@ -239,27 +239,37 @@ export const PROJECTS: Project[] = [
 // `d` relie une ligne à un domaine de la fiche (src/player.ts, DOMAINS). Rien n'y figure qui ne soit dans le CV
 // fourni par Hadriel ou ailleurs dans ce fichier (piles des projets, AI_SYSTEMS).
 export const CV = {
-  title: 'Product owner en alternance chez Rhinov · M2 Data Marketing',
-  about: 'Étudiant en M2 Data Marketing à l’ESD Bordeaux (diplômé en 2027), en alternance product owner chez Rhinov depuis 2024. Je conçois, je code et je mesure : maquettes Figma, specs, produits en ligne avec l’IA, et la data pour savoir si ça marche.',
-  // la phrase d'accroche du CV A4 (la fin de `about`, sans redire le statut)
-  pitch: 'Je conçois, je code et je mesure : maquettes Figma, specs, produits en ligne avec l’IA, et la data pour savoir si ça marche.',
-  // la ligne des domaines du CV A4, sous le nom : ce qu'un recruteur cherche d'abord
-  headline: 'Produit · UX/UI, motion · Développement · Data, dashboards · Marketing · IA',
+  title: 'Product owner / manager',
+  about: 'Étudiant en M2 Data Marketing à l’ESD Bordeaux (diplômé en 2027), en alternance product owner chez Rhinov depuis 2024. Profil 360 : je cadre le produit, je le maquette, je le lance et je le mesure. Je cherche un CDI de product owner ou product manager.',
+  // CV A4 : le poste visé, les domaines, et le paragraphe « À propos »
+  target: 'Product owner / Product manager',
+  headline: 'Data · UX/UI · Marketing · IA',
+  aboutA4: 'Product owner en alternance chez Rhinov et en M2 Data Marketing à l’ESD Bordeaux. Profil 360 : je cadre le produit, je le maquette dans Figma, je le lance et je le mesure. À côté, j’ai conçu, codé et mis en ligne Padel Snipe, seul. Je cherche un CDI de product owner ou product manager.',
   // le statut en quatre lignes courtes (fiche et CV A4)
   status: [
     { k: 'Poste', v: 'Product owner en alternance chez Rhinov' },
     { k: 'École', v: 'M2 Data Marketing, ESD Bordeaux' },
     { k: 'Diplôme', v: '2027' },
-    { k: 'Recherche', v: 'CDI' },
+    { k: 'Recherche', v: 'CDI, product owner / manager' },
     { k: 'Ville', v: 'Bordeaux' },
   ],
   email: 'hadrieldie@yahoo.fr',
   linkedin: { href: 'https://www.linkedin.com/in/hadrieldie', label: 'linkedin.com/in/hadrieldie' },
+  // `a4` et `pts` : la version du CV A4 (dates en toutes lettres, faits en puces)
   work: [
-    { when: 'sept. 2024 – auj.', what: 'Product owner / manager, alternance', where: 'Rhinov · Bordeaux', text: 'Cahiers des charges et recette de la refonte du site, en ligne en juin 2026 (127 tickets suivis), puis une grille de KPI où chaque seuil déclenche une décision. Plan de marquage GA4 d’une opération de Noël pour un partenaire (25 actions, 3 langues). Migration du blog vers Strapi, 2 109 anciennes adresses testées. Analyse des 64 388 conversations du Compagnon IA.', now: true },
-    { when: 'mai 2024 · 4 mois', what: 'Product owner / manager, stage', where: 'Rhinov', text: 'Parrainage, parcours B2B, fiche produit, formulaires co-brandés partenaires.' },
-    { when: '2026 – auj.', what: 'Fondateur', where: 'Padel Snipe', text: 'SaaS en production qui réserve les terrains de padel à la seconde où ils s’ouvrent : produit, code, SEO et marque, seul (2 992 commits, ×11 impressions Google en 5 mois, ~190 comptes). Et le jeu vidéo Padel Snipe Smash.', now: true },
-    { when: 'avr. 2023 · 2 mois', what: 'Community manager, stage', where: 'Espace Santé Étudiant', text: 'Supports visuels, cahier des charges, campagne promotionnelle estivale.' },
+    { when: 'sept. 2024 – auj.', what: 'Product owner / manager, alternance', where: 'Rhinov · Bordeaux', text: 'Cahiers des charges et recette de la refonte du site, en ligne en juin 2026 (127 tickets suivis), puis une grille de KPI où chaque seuil déclenche une décision. Plan de marquage GA4 d’une opération de Noël pour un partenaire (25 actions, 3 langues). Migration du blog vers Strapi, 2 109 anciennes adresses testées. Analyse des 64 388 conversations du Compagnon IA.', now: true,
+      a4: 'Septembre 2024 – aujourd’hui', pts: [
+        'Refonte du site, en ligne en juin 2026 : maquettes Figma, cahiers des charges, recette (127 tickets suivis).',
+        'Pilotage par les chiffres : une grille de KPI où chaque seuil déclenche une décision, un plan de marquage GA4 de 25 actions en 3 langues.',
+        'Compagnon IA : 64 388 conversations analysées. Blog migré vers Strapi, 2 109 anciennes adresses testées.',
+      ] },
+    { when: 'mai 2024 · 4 mois', what: 'Product owner / manager, stage', where: 'Rhinov', text: 'Parrainage, parcours B2B, fiche produit, formulaires co-brandés partenaires.', a4: 'Mai 2024, 4 mois', pts: ['Parrainage, parcours B2B, fiche produit, formulaires co-brandés.'] },
+    { when: '2026 – auj.', what: 'Fondateur', where: 'Padel Snipe', text: 'SaaS en production qui réserve les terrains de padel à la seconde où ils s’ouvrent : produit, code, SEO et marque, seul (2 992 commits, ×11 impressions Google en 5 mois, ~190 comptes). Et le jeu vidéo Padel Snipe Smash.', now: true,
+      a4: 'Mars 2026 – aujourd’hui', pts: [
+        'Un SaaS qui réserve les terrains de padel à la seconde où ils s’ouvrent. En production, environ 190 comptes créés.',
+        'Produit, code, SEO et marque, seul : 2 992 commits, impressions Google multipliées par 11 en 5 mois (604 à 6 898).',
+      ] },
+    { when: 'avr. 2023 · 2 mois', what: 'Community manager, stage', where: 'Espace Santé Étudiant', text: 'Supports visuels, cahier des charges, campagne promotionnelle estivale.', a4: 'Avril 2023, 2 mois', pts: ['Supports visuels, cahier des charges, campagne promotionnelle.'] },
     { when: 'juil. 2022 · 2 mois', what: 'Employé polyvalent, saisonnier', where: 'Proxi Le Marina · Landes', text: '' },
   ],
   education: [
@@ -269,11 +279,11 @@ export const CV = {
     { when: '2019', what: 'Baccalauréat S', where: 'Lycée Gustave Eiffel' },
   ],
   skills: [
-    { d: 'produit', k: 'Produit', v: 'Specs, cahier des charges, recette, roadmap · Agile (Scrum, Kanban) · Redmine, Trello' },
-    { d: 'ux', k: 'UX / UI', v: 'Figma, wireframes, design system, prototypes codés, Suite Adobe, Canva, DA et mascottes · motion : animations et monde 3D de ce site en three.js' },
-    { d: 'data', k: 'Data', v: 'SQL, Python, Power BI, Tableau, GA4, GTM, Excel · scoring, analyse de conversion, plans de marquage · dashboards et cockpit de pilotage' },
-    { d: 'marketing', k: 'Marketing', v: 'CRM, HubSpot, e-mails de cycle de vie, paid, SEO, réseaux sociaux, PAO' },
-    { d: 'ia', k: 'IA', v: 'Claude Code au quotidien, API Claude (Haiku), Vercel AI SDK, MCP, n8n · bancs d’évaluation, humain dans la boucle' },
+    { d: 'produit', k: 'Produit', v: 'Specs, cahier des charges, recette, roadmap · Agile (Scrum, Kanban) · Redmine, Trello', a4: 'Cahier des charges, specs, recette, roadmap, Agile (Scrum, Kanban), Redmine, Trello' },
+    { d: 'ux', k: 'UX / UI', v: 'Figma, wireframes, design system, prototypes codés, Suite Adobe, Canva, DA et mascottes · motion : animations et monde 3D de ce site en three.js', a4: 'Figma, wireframes, design system, prototypes codés, motion, Suite Adobe, Canva' },
+    { d: 'data', k: 'Data', v: 'SQL, Python, Power BI, Tableau, GA4, GTM, Excel · scoring, analyse de conversion, plans de marquage · dashboards et cockpit de pilotage', a4: 'GA4, GTM, SQL, Python, Power BI, Tableau, plans de marquage, dashboards' },
+    { d: 'marketing', k: 'Marketing', v: 'CRM, HubSpot, e-mails de cycle de vie, paid, SEO, réseaux sociaux, PAO', a4: 'SEO, CRM, HubSpot, e-mails de cycle de vie, paid, réseaux sociaux, PAO' },
+    { d: 'ia', k: 'IA', v: 'Claude Code au quotidien, API Claude (Haiku), Vercel AI SDK, MCP, n8n · bancs d’évaluation, humain dans la boucle', a4: 'Claude Code, API Claude, MCP, n8n, bancs d’évaluation, validation humaine' },
     { d: 'jeu', k: 'Sport et gaming', v: 'Padel (Padel Snipe), jeu vidéo en WebGL (Padel Snipe Smash), mod Minecraft en Java (Village Vivant)' },
   ],
   certs: [
@@ -323,21 +333,22 @@ export const AI_SYSTEMS: { id: string; k: string; proj: string; p: string; fig: 
 
 // Boîte à outils (section #outils) : seulement des outils cités ailleurs dans ce fichier ou dans dossiers.ts,
 // avec le projet où chacun a servi. `use` sur bureau, `short` (24 caractères au plus) quand la tuile est étroite.
+// Les quatre premiers (tuiles larges) sont les outils du poste visé : maquetter, mesurer, suivre les clients, l'IA.
 export const TOOLS: { name: string; use: string; short: string }[] = [
-  { name: 'Claude Code', use: 'j’y code Padel Snipe, Écho et ce site', short: 'Snipe, Écho, ce site' },
-  { name: 'Supabase', use: 'les comptes et réservations de Padel Snipe, les clients d’Écho', short: 'comptes de Snipe et d’Écho' },
-  { name: 'Next.js', use: 'Padel Snipe, Écho et Post-it campus', short: 'Snipe, Écho, Post-it' },
-  { name: 'Vercel', use: 'Écho et Post-it campus, en ligne', short: 'Écho et Post-it en ligne' },
-  { name: 'three.js', use: 'le monde en glyphes de ce site, et ses animations', short: 'ce site, en glyphes' },
   { name: 'Figma', use: 'maquettes et specs chez Rhinov', short: 'maquettes chez Rhinov' },
-  { name: 'HubSpot', use: 'les tâches que prépare Écho', short: 'les tâches d’Écho' },
-  { name: 'Stripe', use: 'les offres Pro et Elite de Padel Snipe', short: 'offres Pro et Elite' },
-  { name: 'Railway', use: 'le worker temps réel de Padel Snipe', short: 'le worker de Snipe' },
-  { name: 'BullMQ', use: 'les 41 tâches de fond de Padel Snipe', short: '41 tâches de fond de Snipe' },
-  { name: 'Search Console', use: 'le suivi SEO de Padel Snipe', short: 'SEO de Padel Snipe' },
   { name: 'GA4', use: 'la mesure chez Rhinov et sur Padel Snipe', short: 'mesure Rhinov et Snipe' },
+  { name: 'HubSpot', use: 'les tâches que prépare Écho', short: 'les tâches d’Écho' },
+  { name: 'Claude Code', use: 'j’y code Padel Snipe, Écho et ce site', short: 'Snipe, Écho, ce site' },
+  { name: 'Search Console', use: 'le suivi SEO de Padel Snipe', short: 'SEO de Padel Snipe' },
   { name: 'Meta', use: 'le plan de pub de Padel Snipe, prêt', short: 'plan de pub de Snipe' },
-  { name: 'Playwright', use: 'les tests, et le padel-bot avant Snipe', short: 'tests et padel-bot' },
   { name: 'Python', use: 'le padel-bot et les cours de data', short: 'padel-bot, cours data' },
   { name: 'MCP', use: 'le connecteur Claude d’Écho, 31 outils', short: 'connecteur d’Écho' },
+  { name: 'three.js', use: 'le monde en glyphes de ce site, et ses animations', short: 'ce site, en glyphes' },
+  { name: 'Next.js', use: 'Padel Snipe, Écho et Post-it campus', short: 'Snipe, Écho, Post-it' },
+  { name: 'Supabase', use: 'les comptes et réservations de Padel Snipe, les clients d’Écho', short: 'comptes de Snipe et d’Écho' },
+  { name: 'Stripe', use: 'les offres Pro et Elite de Padel Snipe', short: 'offres Pro et Elite' },
+  { name: 'Railway', use: 'le worker temps réel de Padel Snipe', short: 'le worker de Snipe' },
+  { name: 'Vercel', use: 'Écho et Post-it campus, en ligne', short: 'Écho et Post-it en ligne' },
+  { name: 'BullMQ', use: 'les 41 tâches de fond de Padel Snipe', short: '41 tâches de fond de Snipe' },
+  { name: 'Playwright', use: 'les tests, et le padel-bot avant Snipe', short: 'tests et padel-bot' },
 ]

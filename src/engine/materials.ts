@@ -81,6 +81,9 @@ export const MATS: Mat[] = [
   { name: 'fer', ramp: ' .,:/|||', color: '#e4e8ee', shine: 0.9, bright: 1.05, dither: 0.5, haze: 0.3 },
   // le manteau de voyage : il l'a depuis le départ ; à la stèle Marketing, il prend la matière « cape » et l'emblème
   { name: 'manteau', ramp: ' .,:;+x%', color: '#46548a', shine: 0.1, dither: 1.0, bright: 0.78, haze: 0.3 },
+  // le visage : l'ombre des yeux et le fond de la capuche, les sourcils et la bouche
+  { name: 'œil', ramp: '        ', color: '#0a0608', dither: 0, bright: 0.1, haze: 0.2 },
+  { name: 'barbe', ramp: ' ..,:;;i', color: '#3a2318', dither: 0.8, bright: 0.42, haze: 0.3 },
 ]
 export const MAT = Object.fromEntries(MATS.map((m, i) => [m.name, i])) as Record<string, number>
 

@@ -60,7 +60,9 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 - Les couleurs des domaines (CV, `player.ts`) suivent les pièces : ambre, cuir, lime, magenta, vert.
 - La fin, au Contact (`src/campfire.ts`) : il est revenu au feu de camp, assis sur une pierre, les mains sur le pommeau de la lame plantée devant lui, la lanterne posée à côté, la cape sur le dos, le serpent enroulé au bord du feu, les étincelles qui montent. Il est parti du feu, il y revient. La scène est à côté des liens (au-dessus sur téléphone), jamais sous un texte.
 - L'arrêt à chaque stèle : le voyageur s'arrête, se tourne, ramasse la pièce ; la caméra cadre la scène, l'étiquette arrive ligne par ligne ; un aimant doux cale la page sur l'arrêt quand le scroll se pose.
-- Boîte à outils : tuiles colorées selon le thème de chaque outil (choix d'Hadriel), sur la nuit.
+- Boîte à outils (`src/toolbox.ts`) : une couleur par outil (choix d'Hadriel), le nom en vrai texte net, et derrière un motif animé au grain fin qui montre l'usage (barres pour la mesure, file pour les tâches de fond, cadres pour la maquette). Quatre tuiles larges pour les outils du poste visé, douze petites. Aucun logo copié, aucun nom en gros pixels.
+- Le visage : la capuche couvre le crâne et le front, son fond est dans l'ombre ; deux yeux, des sourcils, un nez, une bouche, posés sur la peau.
+- Le CV A4 (`cv.html`) : la structure du CV d'origine d'Hadriel (en-tête aéré, « À propos » encadré, Expériences en grand à gauche, colonne étroite à droite). Cinq corps de texte, une échelle d'espaces (1, 2, 4, 6, 8, 12 mm), aucune date sur deux lignes, une seule page. Poste visé : product owner / product manager, en CDI.
 - Le corps du voyageur : mannequin animé CC0 de Quaternius (voir `docs/SOURCES.md`), habillé d'enveloppes moulées sur le corps.
 - Perf : le monde ne se dessine pas hors de l'écran, densité de pixels plafonnée à 1,5, qualité qui baisse d'elle-même si les images ralentissent. Aucune allocation lourde par image.
 

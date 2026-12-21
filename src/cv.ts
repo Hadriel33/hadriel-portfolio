@@ -1,44 +1,51 @@
-// Le CV A4 (cv.html) : la fiche de personnage du site, mise à plat pour l'impression.
-// Même contenu (objet CV de content.ts), même DA (Mona Sans, Departure Mono, traits de 1 px, glyphes des domaines),
-// et le vrai logo de Padel Snipe, en encre (padelLogo.ts).
+// Le CV A4 (cv.html). La structure reprend le CV d'origine d'Hadriel (en-tête aéré, « À propos » encadré, grande colonne
+// Expériences, colonne étroite à côté), le contenu vient de content.ts. Échelles : espaces 2, 4, 6, 8, 12 mm ; cinq corps.
 import { CV, PERSON, PROJECTS } from './content'
-import { domain } from './player'
+import { HD_LOGO } from './hdLogo'
 import { PS_BODY, PS_HANDLE, PS_HOLES } from './padelLogo'
-import '@fontsource-variable/anybody/wdth.css'
 import '@fontsource-variable/anybody/wdth-italic.css'
 import '@fontsource/departure-mono/400.css'
 
-// échappement HTML, et une espace insécable dans les nombres (« 4 000+ » ne se coupe pas)
-const esc = (s: string) => s.replace(/(\d) (\d)/g, '$1\u00a0$2').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
-// mise en page : à gauche l'expérience puis les projets, à droite les compétences puis la formation (une page A4)
-// les projets cités sur le CV, Padel Snipe en premier (le projet phare) ; Rhinov est dans l'expérience. Chacun avec
-// sa ligne de carte (le fait le plus fort, sourcé) et son lien quand il est en ligne.
-const PICK = ['snipe', 'echo', 'nexta', 'smash', 'village', 'oae']
-const picked = PICK.map((id) => PROJECTS.find((p) => p.id === id)).filter((p) => !!p)
-
-const LOGO = `<svg viewBox="250 130 524 770" aria-hidden="true"><mask id="ps"><path fill="#fff" d="${PS_BODY}"/>${PS_HOLES.map((d) => `<path d="${d}"/>`).join('')}<path fill="#fff" d="${PS_HANDLE}"/></mask><rect width="1024" height="1024" fill="#013bda" mask="url(#ps)"/></svg>`
+// échappement HTML, et des espaces insécables : dans les nombres (« 2 992 ») et devant la ponctuation double
+const esc = (s: string) => s.replace(/(\d) (?=\d)/g, '$1\u202f').replace(/ ([:;?!%»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
+type Work = { when: string; what: string; where: string; text: string; now?: boolean; a4?: string; pts?: string[] }
+const work = CV.work as Work[]
+const rank = (w: Work) => (w.now ? (w.where === 'Padel Snipe' ? 1 : 0) : 2)
+const main = work.filter((w) => w.pts).sort((a, b) => rank(a) - rank(b)), minor = work.filter((w) => !w.pts)
+// quatre projets, un par facette du poste : l'IA et la data, le pilotage, l'UX, le jeu. Padel Snipe est dans l'expérience.
+const PICK: [string, string][] = [['echo', 'IA et data'], ['nexta', 'Pilotage'], ['oae', 'UX/UI'], ['smash', 'Jeu vidéo']]
+const picked = PICK.map(([id, tag]) => ({ p: PROJECTS.find((x) => x.id === id)!, tag })).filter((x) => x.p)
+const SNIPE = `<svg class="ps" viewBox="250 130 524 770" aria-hidden="true"><mask id="ps"><path fill="#fff" d="${PS_BODY}"/>${PS_HOLES.map((d) => `<path d="${d}"/>`).join('')}<path fill="#fff" d="${PS_HANDLE}"/></mask><rect width="1024" height="1024" fill="#013bda" mask="url(#ps)"/></svg>`
+const skills = CV.skills.filter((s) => (s as { a4?: string }).a4) as { k: string; a4: string }[]
 
 document.getElementById('page')!.innerHTML = `
-  <header class="t-bar"><span>Profil <i>·</i> ${esc(PERSON.name)}</span><span>CV · ${esc(PERSON.city)}</span></header>
-  <section class="head">
-    <div class="id">
-      <h1>${esc(PERSON.first)} ${esc(PERSON.last)}</h1>
+  <header class="head">
+    <div>
+      <h1>${esc(PERSON.name)}</h1>
+      <p class="target">${esc(CV.target)}</p>
       <p class="domains">${esc(CV.headline)}</p>
-      <p class="title">${esc(CV.pitch)}</p>
-      <p class="contact"><a href="mailto:${esc(CV.email)}">${esc(CV.email)}</a><span>·</span><a href="${esc(CV.linkedin.href)}">${esc(CV.linkedin.label)}</a><span>·</span><a href="${esc(PERSON.github)}">${esc(PERSON.github.replace('https://', ''))}</a></p>
     </div>
-    <figure class="obj">${LOGO}<figcaption>Padel Snipe · projet phare</figcaption></figure>
-  </section>
-  <dl class="status">${CV.status.filter((s) => s.k !== 'Ville').map((s) => `<div><dt>${esc(s.k)}</dt><dd>${esc(s.v)}</dd></div>`).join('')}</dl>
+    <div class="reach">
+      ${HD_LOGO}
+      <ul>
+        <li>${esc(PERSON.city)}</li>
+        <li><a href="mailto:${esc(CV.email)}">${esc(CV.email)}</a></li>
+        <li><a href="${esc(CV.linkedin.href)}">${esc(CV.linkedin.label)}</a></li>
+        <li><a href="${esc(PERSON.github)}">${esc(PERSON.github.replace('https://', ''))}</a></li>
+      </ul>
+    </div>
+  </header>
+  <section class="about"><h2>À propos</h2><p>${esc(CV.aboutA4)}</p></section>
   <div class="cols">
-    <div>
-      <section><h2>Expérience</h2>${CV.work.map((w) => `<div class="item"><div class="when">${esc(w.when)}${w.now ? '<b>en cours</b>' : ''}</div><div><div class="what">${esc(w.what)}</div><div class="where">${esc(w.where)}</div>${w.text ? `<p class="text">${esc(w.text)}</p>` : ''}</div></div>`).join('')}</section>
-      <section><h2>Projets</h2>${picked.map((p) => `<div class="proj"><b>${esc(p!.title)}</b> <span>· ${esc(p!.kind.split(' · ')[0])}</span><br>${esc(p!.line)}${p!.link ? ` · <a href="${esc(p!.link.href)}">${esc(p!.link.label)}</a>` : ''}</div>`).join('')}</section>
-    </div>
-    <div>
-      <section><h2>Compétences</h2>${CV.skills.map((s) => { const d = domain(s.d); return `<div class="skill" style="--c:${d.col}"><b><i aria-hidden="true">${esc(d.glyph)}</i>${esc(s.k)}</b>${esc(s.v)}</div>` }).join('')}</section>
-      <section><h2>Formation</h2>${CV.education.map((w) => `<div class="item"><div class="when">${esc(w.when)}</div><div><div class="what">${esc(w.what)}</div><div class="where">${esc(w.where)}</div></div></div>`).join('')}</section>
-      <section class="bottom"><h2>Certifications et intérêts</h2><div class="figs">${CV.certs.map((c) => `<div><b>${esc(c.v)}</b><span>${esc(c.l)}</span></div>`).join('')}</div><p class="int"><span>Intérêts</span> ${CV.interests.map(esc).join(', ')}</p></section>
+    <section class="xp"><h2>Expériences</h2>
+      ${main.map((w) => `<article class="job"><h3>${esc(w.what)}</h3><p class="meta"><b>${w.where === 'Padel Snipe' ? SNIPE : ''}${esc(w.where)}</b><span>${esc(w.a4!)}</span></p><ul>${w.pts!.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></article>`).join('')}
+      ${minor.map((w) => `<p class="minor"><b>${esc(w.what.split(', ').pop()!.replace(/^s/, 'S'))}, ${esc(w.where.split(' · ')[0])}</b><span>${esc(w.when.replace('juil.', 'Juillet').replace(' ·', ','))}</span></p>`).join('')}
+      <section class="work"><h2>Projets</h2><div class="projs">${picked.map(({ p, tag }) => `<article><p class="d">${esc(tag)}</p><h3>${p.link ? `<a href="${esc(p.link.href)}">${esc(p.title)}</a>` : esc(p.title)}</h3><p>${esc(p.line)}</p></article>`).join('')}</div></section>
+    </section>
+    <div class="side">
+      <section><h2>Compétences</h2><dl class="skills">${skills.map((s) => `<div><dt>${esc(s.k)}</dt><dd>${esc(s.a4)}</dd></div>`).join('')}</dl></section>
+      <section><h2>Formation</h2>${CV.education.slice(0, 3).map((w) => `<div class="edu"><h3>${esc(w.what)}</h3><p>${esc(w.where).replace('Concepteur Designer UI', 'Concepteur\u00a0Designer\u00a0UI')}</p><p class="d">${esc(w.when)}</p></div>`).join('')}</section>
+      <section><h2>Certifications</h2><ul class="certs">${CV.certs.map((c) => `<li><b>${esc(c.v)}</b><span>${esc(c.l)}</span></li>`).join('')}</ul></section>
     </div>
   </div>`
 

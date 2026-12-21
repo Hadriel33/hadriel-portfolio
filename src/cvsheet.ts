@@ -58,8 +58,16 @@ function frise(list: Entry[], id: string) {
 function entries(list: Entry[], id: string) {
   return frise(list, id) + `<ol class="cvs-list" data-l="${id}">${list.map((w, i) => `<li data-i="${i}" tabindex="0">
     <p class="cvs-when">${esc(w.when)}${w.now ? '<span class="cvs-now">en cours</span>' : ''}</p>
-    <div><h3>${esc(w.what)}</h3><p class="cvs-where">${esc(w.where)}</p>${w.text ? `<p class="cvs-txt">${esc(w.text)}</p>` : ''}</div>
+    <div><h3>${esc(w.what)}</h3><p class="cvs-where">${esc(w.where)}</p>${pts(w)}</div>
   </li>`).join('')}</ol>`
+}
+
+/** les grands nombres et la ponctuation double ne passent pas à la ligne */
+const nb = (t: string) => t.replace(/(\d) (?=\d{3})/g, '$1\u202f').replace(/ ([:;?!%])/g, '\u00a0$1')
+/** Les faits d'une expérience : en puces (les mêmes que sur le CV A4), sinon en une phrase. */
+function pts(w: { text?: string; pts?: string[] }) {
+  if (w.pts && w.pts.length > 1) return `<ul class="cvs-pts">${w.pts.map((x) => `<li>${nb(esc(x))}</li>`).join('')}</ul>`
+  return w.text ? `<p class="cvs-txt">${nb(esc(w.text))}</p>` : ''
 }
 
 function panel(id: string) {

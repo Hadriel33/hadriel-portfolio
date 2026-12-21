@@ -248,8 +248,8 @@ function hoodGeo() {
   // une coque de tissu sur la tête, étirée en pointe vers l'arrière et évasée sur les épaules, ouverte devant sur le
   // visage. L'ouverture est une ogive : le haut du crâne reste couvert, le front est dans l'ombre du bord. C'est
   // cette ouverture, bordée d'un liseré clair, qui dit « capuche » de loin.
-  const R = 0.142, WS = 40, HS = 24, TL = Math.PI * 0.86
-  const T_TOP = Math.PI * 0.33, A = Math.PI * 0.36 // haut de l'ouverture (depuis le sommet) et demi-largeur en bas
+  const R = 0.158, WS = 40, HS = 24, TL = Math.PI * 0.86
+  const T_TOP = Math.PI * 0.345, A = Math.PI * 0.33 // haut de l'ouverture (depuis le sommet) et demi-largeur en bas
   const deform = (v: THREE.Vector3) => {
     let { x, y, z } = v
     // derrière, le tissu tombe en pointe : il s'allonge vers l'arrière et se resserre en arête vers le haut (de dos,
@@ -497,12 +497,40 @@ export class Hero {
 
     // capuche sur la tête
     const head = this.bones['head']
+    // le regard : deux yeux sous les sourcils, le nez, un trait de bouche. À cette échelle, quelques taches bien placées
+    // font un visage ; sans elles, on ne lit qu'une peau lisse.
+    {
+      body.skeleton.update()
+      const box = new THREE.Box3()
+      const bp = body.geometry.attributes.position as THREE.BufferAttribute, v = V()
+      for (let i = 0; i < bp.count; i++) if (zone[i] === 0) box.expandByPoint(body.localToWorld(body.getVertexPosition(i, v)))
+      const cx = (box.min.x + box.max.x) / 2, top = box.max.y, hgt = top - head.getWorldPosition(V()).y
+      // la peau n'est pas plate : chaque trait se pose sur le point le plus en avant du visage à cet endroit
+      const front = (x: number, y: number) => {
+        let z = -9
+        for (let i = 0; i < bp.count; i++) if (zone[i] === 0) { body.localToWorld(body.getVertexPosition(i, v)); if (Math.abs(v.x - x) < 0.03 && Math.abs(v.y - y) < 0.034) z = Math.max(z, v.z) }
+        return z
+      }
+      const at = (g: THREE.BufferGeometry, mat: string, x: number, y: number, out: number, sx: number, sy: number, sz: number) => {
+        const m = mesh(g, mat, { grain: 0.1 }), Y = top - hgt * y
+        m.position.set(cx + x, Y, front(cx + x, Y) + out); m.scale.set(sx, sy, sz); scene.add(m); head.attach(m)
+      }
+      const ball = new THREE.SphereGeometry(1, 12, 10)
+      for (const s of [-1, 1]) {
+        at(ball, 'œil', s * 0.032, 0.55, -0.006, 0.0175, 0.0065, 0.014)
+        at(ball, 'barbe', s * 0.033, 0.45, -0.004, 0.025, 0.0055, 0.015) // les sourcils
+      }
+      at(ball, 'visage', 0, 0.62, 0.004, 0.0115, 0.028, 0.014)
+      at(ball, 'barbe', 0, 0.84, -0.007, 0.026, 0.0042, 0.012) // la bouche, un trait
+    }
     const hg = hoodGeo()
     const hood = mesh(hg.geo, 'capuche', { side: THREE.DoubleSide, grain: 0.6, grainScale: 22 })
     // le liseré clair qui borde l'ouverture : le visage se lit dans son arc, même à 25 cases de haut
     const trim = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hg.edge), 48, 0.006, 5, false), 'liseré', { emitBoost: 0.12 })
     hood.add(trim)
-    hood.position.copy(head.getWorldPosition(V())).add(V(0, 0.1, -0.04)) // en retrait : de trois quarts, le visage reste visible
+    // l'intérieur de la capuche, dans l'ombre : sans lui, on voyait l'herbe à travers, de chaque côté du visage
+    const inner = mesh(new THREE.SphereGeometry(0.146, 24, 18), 'œil', { side: THREE.BackSide }); inner.position.y = -0.012; hood.add(inner)
+    hood.position.copy(head.getWorldPosition(V())).add(V(0, 0.105, -0.012)) // elle couvre tout le crâne et le front ; le visage est en retrait, dans son ombre
     scene.add(hood)
     head.attach(hood)
     // le camail : la capuche descend en pèlerine sur les épaules (un tissu, pas un rembourrage), bordée d'un liseré

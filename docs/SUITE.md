@@ -1,24 +1,28 @@
-# Où on en est, et la suite
+# Reprendre le travail (à jour le 21 déc. 2026)
 
-## État (15 déc. 2026)
-- Branche `v6-voyageur` : le voyage du voyageur (moteur de glyphes par matière, `src/engine/`), cinq stèles, porte au logo HD, salle des projets avec dioramas 3D, pages projet de nuit, section IA en cases, CV sobre avec le voyageur équipé, outils colorés. Brief : `docs/BRIEF_V6.md`. Règles : le skill `.claude/skills/da-monde-en-glyphes`.
-- Aperçu privé : https://claude.ai/artifact/PGNtyYJtmwTADkyDNbC6nJ (se republie depuis `dist/` après `npm run build`). Il interdit `fetch` sur une adresse `data:` : le modèle du voyageur est décodé en blob avant le chargement.
-- Hadriel n'a **pas de terminal** : il regarde le site via l'aperçu.
-- Contenu : `src/content.ts` (site + CV A4 `cv.html`), `src/dossiers.ts` (pages projet), `src/journey.ts` (`STATIONS`, lignes des stèles). Sources : `docs/SOURCES.md`.
+**Branche à utiliser : `v6-voyageur`** (la branche `main` contient encore l'ancien portfolio).
+Aperçu privé : https://claude.ai/artifact/PGNtyYJtmwTADkyDNbC6nJ (visible d'Hadriel seulement).
 
-## Infos confirmées par Hadriel
-- M2 Data Marketing à l'ESD Bordeaux, diplômé en 2027. Alternance product owner chez Rhinov depuis sept. 2024 (stage Rhinov mai 2024).
-- Intérêts : padel, jeu vidéo (pas de « pixel art », pas de « graphisme rétro »).
-- DA : nuit, MMORPG en ASCII (Ansenjeo), pas trop « Japon », pas trop « geek », pas de vocabulaire de base de données, aucune touche affichée.
+## Pour repartir
+1. Ouvrir une session Claude Code sur le dépôt `Hadriel33/hadriel-portfolio`, branche `v6-voyageur`.
+2. Lire `.claude/skills/da-monde-en-glyphes/SKILL.md` (la DA), `docs/QUALITE.md` (section 4 : ses décisions), puis ce fichier.
+3. `npm install`, `npx vite` pour travailler ; `npx vite build && npx vite preview --port 4180` puis `bash scripts/tout-verifier.sh` avant chaque publication.
 
-## Encore à confirmer avec Hadriel
-- « Maisons du Monde » nommé dans les textes Rhinov : accord à confirmer.
-- Captures d'écran Rhinov publiables (la page Rhinov n'a aucune image réelle).
-- Fin du Bachelor ECV (2025 ? titre Concepteur Designer UI).
+## Objectif
+Décrocher un **CDI de product owner / product manager**, profil 360 (data, UX/UI, marketing). Le site doit être « archi quali, moderne, pas kitsch », et lui ressembler.
 
-## Prochaines étapes
-1. Essai d'Hadriel sur son téléphone : fluidité, glissé entre les cartes, arrêts aux stèles au doigt.
-2. Mesure sur une vraie carte graphique (les captures tournent en rendu logiciel).
-3. Déploiement Vercel (preview puis prod), domaine plus tard.
-4. Version anglaise.
-5. Audit MaCoque : c'est le projet de fin d'études du M2 (décision d'Hadriel, 16 déc.). La page reste telle quelle pour l'instant ; elle sera enrichie (onglets, visuels, notes des 8 axes) quand les livrables seront prêts. Ne rien inventer d'ici là.
+## Fait le 21 déc.
+Grain fin partout, voyageur en manteau avec un visage, accueil face au couchant, écran noir corrigé à la source, liens du menu, rideaux, galeries en vraies couleurs, section Outils refaite, CV A4 refait sur la structure de son CV d'origine, poste visé affiché.
+
+## Il manque, côté Hadriel
+- La date de début possible pour le CDI (le CV dit « diplôme 2027 »).
+- Trois ou quatre captures de Rhinov, floutées si besoin.
+- Pour Padel Snipe, Rhinov et Écho : une décision difficile et pourquoi il l'a prise.
+- Son accord pour citer « Maisons du Monde » (page Rhinov).
+- Un essai sur son ordinateur et son téléphone : la fluidité n'a jamais été vue sur une vraie carte graphique.
+
+## Ensuite
+1. Mise en ligne sur Vercel, quand il le dira (il a répondu « pas encore » le 17 déc.) : préversion d'abord. Puis mettre l'adresse complète dans `og:image` et sur le CV A4.
+2. Audit MaCoque : projet de fin d'études du M2, à enrichir quand les livrables seront prêts. Ne rien inventer d'ici là.
+3. Version anglaise.
+4. Passer `v6-voyageur` sur `main`.

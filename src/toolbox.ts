@@ -1,255 +1,240 @@
-// Boîte à outils : une grille de tuiles plein cadre, sans gouttière. Chaque tuile a sa couleur et le nom d'un outil
-// rendu dans une technique de glyphes (texte ASCII, trame de points, lignes de balayage, contour en pixels, aplat,
-// tramage, caractères Departure Mono colorés). Des marches de fond défilent lentement derrière chaque nom.
+// Boîte à outils : une grille de tuiles plein cadre, une couleur par outil (choix d'Hadriel). Le nom est du vrai texte,
+// net, dans la police des titres. Derrière, un motif animé au grain fin, fait des mêmes glyphes que le monde : il montre
+// à quoi sert l'outil (des barres qui montent pour la mesure, une file pour les tâches de fond, des cadres qu'on aligne
+// pour la maquette). Aucun logo copié.
 //
-// Perf : un seul canvas 2D pour toute la grille, une seule boucle. Tout ce qui est fixe (mot, marches de fond,
-// planches de sprites dans chaque technique) est dessiné une fois par taille d'écran ; à chaque image on ne fait
-// que des drawImage. Rien n'est alloué par image. Pixel ratio plafonné à 2, boucle coupée hors écran.
-// Les étiquettes (nom et usage) sont du vrai texte HTML, posé par-dessus, que Zéro ne croise jamais.
+// Un seul shader pour toute la grille : chaque case de glyphe connaît sa tuile et calcule son motif. Rien ne se dessine
+// hors de l'écran ; le contexte est rendu quand la section est loin. Sans WebGL 2 : les tuiles en aplat, tout se lit.
+import * as THREE from 'three'
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { TOOLS } from './content'
 import { esc } from './charts'
+import { canRender3D } from './journey'
+import { engineAtlas, ai, ACOLS, AROWS } from './engine/atlas'
 
-type Tech = 'ascii' | 'dots' | 'scan' | 'outline' | 'flat' | 'dither' | 'glyph'
-/** bg fond, blk marches du fond, word couleur du mot, wa son opacité, c1 / c2 les deux encres de Zéro, fg étiquette */
-type Look = { tech: Tech; bg: string; blk: string; word: string; wa: number; c1: string; c2: string; fg: string; stairs: 'low' | 'high' | 'both' }
-
+/** bg : fond ; ink : le motif ; hi : ses points forts ; fg : le texte ; k : numéro du motif dans le shader */
+type Look = { bg: string; ink: string; hi: string; fg: string; k: number }
 const LOOK: Record<string, Look> = {
-  'Claude Code': { tech: 'ascii', bg: '#0b0a10', blk: '#16131d', word: '#a29d8e', wa: 1, c1: '#efe6d2', c2: '#ff7a45', fg: '#efe6d2', stairs: 'high' },
-  Supabase: { tech: 'dots', bg: '#8c1d1b', blk: '#a92a25', word: '#ff8f7d', wa: 0.9, c1: '#3fd0b6', c2: '#3fd0b6', fg: '#fdebe6', stairs: 'low' },
-  'Next.js': { tech: 'scan', bg: '#cf137c', blk: '#e03d93', word: '#ffd3ec', wa: 0.85, c1: '#3a0425', c2: '#3a0425', fg: '#ffffff', stairs: 'both' },
-  Vercel: { tech: 'outline', bg: '#07060b', blk: '#121019', word: '#b9b2a4', wa: 0.8, c1: '#ff3b30', c2: '#07060b', fg: '#f2efe8', stairs: 'low' },
-  'three.js': { tech: 'flat', bg: '#e3363a', blk: '#c8262c', word: '#ffb4a8', wa: 0.85, c1: '#f7eedb', c2: '#f7eedb', fg: '#fff7ec', stairs: 'low' },
-  Figma: { tech: 'dither', bg: '#dde4ec', blk: '#f4f7fa', word: '#5f7a4e', wa: 0.9, c1: '#141218', c2: '#71809a', fg: '#141218', stairs: 'both' },
-  HubSpot: { tech: 'glyph', bg: '#120f22', blk: '#1b1733', word: '#6edaff', wa: 0.9, c1: '#ff2bd6', c2: '#d9ef3a', fg: '#f2efe8', stairs: 'high' },
-  Stripe: { tech: 'dots', bg: '#56633f', blk: '#6a7850', word: '#d8e0b4', wa: 0.85, c1: '#0d0e09', c2: '#0d0e09', fg: '#f4f2e4', stairs: 'low' },
-  Railway: { tech: 'scan', bg: '#0b3bd6', blk: '#2350ea', word: '#b8c8ff', wa: 0.85, c1: '#ffffff', c2: '#ffffff', fg: '#ffffff', stairs: 'high' },
-  BullMQ: { tech: 'outline', bg: '#f2e24a', blk: '#e4cf2c', word: '#8a6a00', wa: 0.85, c1: '#d7141a', c2: '#15130c', fg: '#15130c', stairs: 'low' },
-  'Search Console': { tech: 'ascii', bg: '#1d6747', blk: '#257652', word: '#d9ef3a', wa: 1, c1: '#ffffff', c2: '#d9ef3a', fg: '#ffffff', stairs: 'both' },
-  GA4: { tech: 'dither', bg: '#efbd45', blk: '#f6d06a', word: '#8a4410', wa: 0.85, c1: '#2a1458', c2: '#8a5ad8', fg: '#1c1206', stairs: 'high' },
-  Meta: { tech: 'flat', bg: '#e8e1d3', blk: '#d6ccb8', word: '#c4472d', wa: 0.85, c1: '#15120e', c2: '#15120e', fg: '#15120e', stairs: 'low' },
-  Playwright: { tech: 'dots', bg: '#471ec6', blk: '#5630d8', word: '#c9baff', wa: 0.85, c1: '#d9ef3a', c2: '#d9ef3a', fg: '#ffffff', stairs: 'both' },
-  Python: { tech: 'glyph', bg: '#0e1130', blk: '#171b45', word: '#ff2bd6', wa: 0.9, c1: '#6edaff', c2: '#fff200', fg: '#f5f0e8', stairs: 'low' },
-  MCP: { tech: 'flat', bg: '#d6ec38', blk: '#c4da22', word: '#55600a', wa: 0.85, c1: '#07060b', c2: '#07060b', fg: '#07060b', stairs: 'high' },
+  Figma: { bg: '#dfe5ec', ink: '#7d93ad', hi: '#d4472f', fg: '#141218', k: 0 },
+  GA4: { bg: '#efb63c', ink: '#a45d12', hi: '#5b2208', fg: '#1c1206', k: 1 },
+  HubSpot: { bg: '#141030', ink: '#3f7fa8', hi: '#ff7a59', fg: '#f2efe8', k: 2 },
+  'Claude Code': { bg: '#15110f', ink: '#7a5a46', hi: '#ff8a4c', fg: '#f3e9da', k: 3 },
+  'Search Console': { bg: '#1a5f42', ink: '#4fae74', hi: '#e2f55c', fg: '#ffffff', k: 4 },
+  Meta: { bg: '#e9e1d2', ink: '#d08a72', hi: '#b8371d', fg: '#17120e', k: 5 },
+  Python: { bg: '#101440', ink: '#3f8fd0', hi: '#ffe14d', fg: '#f5f0e8', k: 6 },
+  MCP: { bg: '#d3ea38', ink: '#8aa016', hi: '#2f3a02', fg: '#0d0f02', k: 7 },
+  'three.js': { bg: '#d8322f', ink: '#ff8674', hi: '#ffe9dc', fg: '#fff7ec', k: 8 },
+  'Next.js': { bg: '#c4126f', ink: '#ff62b0', hi: '#ffe0f0', fg: '#ffffff', k: 9 },
+  Supabase: { bg: '#841b1a', ink: '#cf4a3d', hi: '#57e0c0', fg: '#fdebe6', k: 10 },
+  Stripe: { bg: '#4d5a37', ink: '#93a26a', hi: '#eef3c4', fg: '#f6f4e6', k: 11 },
+  Railway: { bg: '#0a36c8', ink: '#5d85ff', hi: '#ffffff', fg: '#ffffff', k: 12 },
+  Vercel: { bg: '#0a0910', ink: '#5e5a70', hi: '#ffffff', fg: '#f2efe8', k: 13 },
+  BullMQ: { bg: '#eddc42', ink: '#b08c0c', hi: '#c01a1a', fg: '#17140a', k: 14 },
+  Playwright: { bg: '#421ab8', ink: '#8566f0', hi: '#d9ef3a', fg: '#ffffff', k: 15 },
 }
-
-// ---------- constantes du dessin des tuiles ----------
+const N = TOOLS.length
 const RAMP = ' .:-=+*#%@'
-const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
-const MONO = '"Departure Mono", ui-monospace, monospace'
-const DISPLAY = '"Anybody Variable", "Arial Narrow", sans-serif'
 
-const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c }
-const ctx2 = (c: HTMLCanvasElement, read = false) => c.getContext('2d', read ? { willReadFrequently: true } : undefined)!
-const light = (hex: string) => { const v = parseInt(hex.slice(1), 16); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255 > 0.55 }
-const letters = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
-function mix(a: string, b: string, k: number) {
-  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16)
-  const ch = (s: number) => Math.round(((pa >> s) & 255) * (1 - k) + ((pb >> s) & 255) * k)
-  return `rgb(${ch(16)},${ch(8)},${ch(0)})`
+const FRAG = /* glsl */ `
+precision highp float;
+layout(location = 0) out vec4 outC;
+uniform sampler2D uAtlas;
+uniform vec4 uTile[${N}];      // x, y, largeur, hauteur, en px de tampon (y vers le bas)
+uniform float uKind[${N}], uHover[${N}];
+uniform vec3 uBg[${N}], uInk[${N}], uHi[${N}];
+uniform vec2 uRes, uCell, uPtr;
+uniform float uT, uIdx[10];
+float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+float box(vec2 p, vec2 b) { vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+float ring(float d, float w) { return 1.0 - smoothstep(0.0, w, abs(d)); }
+float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)); }
+
+// p : centré, hauteur 1, y vers le haut ; a : largeur / hauteur ; t : le temps de la tuile. Rend (motif, point fort).
+vec2 motif(int k, vec2 p, float a, float t) {
+  float v = 0.0, s = 0.0;
+  if (k == 0) {                                   // maquetter : des cadres qui s'alignent sur une grille
+    float g = max(ring(mod(p.x + 0.0, 0.16) - 0.08, 0.012), ring(mod(p.y, 0.16) - 0.08, 0.012)) * 0.22;
+    float e = smoothstep(0.0, 1.0, abs(fract(t * 0.09) * 2.0 - 1.0));
+    vec2 c1 = mix(vec2(-0.24 * a, 0.16), vec2(-0.2 * a, 0.2), e), c2 = mix(vec2(0.2 * a, 0.05), vec2(0.16 * a, 0.2), e);
+    float d1 = box(p - c1, vec2(0.17 * a, 0.2)), d2 = box(p - c2, vec2(0.13 * a, 0.12)), d3 = box(p - vec2(0.16 * a, -0.06), vec2(0.13 * a, 0.08));
+    v = max(g, max(step(d1, 0.0) * 0.55, max(step(d2, 0.0) * 0.8, step(d3, 0.0) * 0.38)));
+    s = max(ring(d2, 0.016), 0.0);
+  } else if (k == 1) {                            // mesurer : des barres qui montent
+    float n = floor(a * 7.0), i = floor((p.x / a + 0.5) * n), f = fract((p.x / a + 0.5) * n);
+    p.y -= 0.16; float hgt = 0.12 + 0.6 * (i / n) * (0.75 + 0.25 * h1(i + 3.0)) + 0.06 * sin(t * 0.9 + i * 1.7);
+    float in1 = step(0.16, f) * step(p.y + 0.5, hgt) * step(-0.5, p.y);
+    v = in1 * (0.35 + 0.5 * (p.y + 0.5) / hgt); s = step(0.16, f) * ring(p.y + 0.5 - hgt, 0.022);
+  } else if (k == 2) {                            // la relation client : des contacts reliés, un message qui passe
+    vec2 q[6]; for (int i = 0; i < 6; i++) { float fi = float(i); float an = fi * 1.047 + 0.4 + 0.12 * sin(t * 0.5 + fi); q[i] = vec2(cos(an) * 0.34 * a, sin(an) * 0.32 + 0.08); }
+    vec2 c = vec2(0.0, 0.08);
+    for (int i = 0; i < 6; i++) { v = max(v, (1.0 - smoothstep(0.004, 0.018, seg(p, c, q[i]))) * 0.5); v = max(v, 1.0 - smoothstep(0.035, 0.05, length(p - q[i])));
+      float u = fract(t * 0.22 + h1(float(i))); s = max(s, 1.0 - smoothstep(0.018, 0.03, length(p - mix(c, q[i], u)))); }
+    s = max(s, 1.0 - smoothstep(0.075, 0.09, length(p - c)));
+  } else if (k == 3) {                            // coder avec l'IA : des lignes de code qui s'écrivent
+    float rows = 13.0, y = (0.5 - p.y) * rows + t * 0.35, r = floor(y), fy = fract(y), x = p.x / a + 0.5;
+    float ind = 0.05 + 0.07 * floor(h1(r + 1.0) * 4.0), len = 0.18 + 0.5 * h1(r + 7.0);
+    float on = step(0.3, fy) * step(ind, x) * step(x, ind + len) * step(0.18, h2(vec2(floor(x * 34.0), r)));
+    v = on * (0.45 + 0.4 * h1(r + 2.0)); s = on * step(0.72, h1(r + 11.0)) * step(x, ind + 0.12);
+  } else if (k == 4) {                            // le référencement : une courbe qui grimpe, l'aire dessous
+    float x = p.x / a + 0.5, c = 0.26 + 0.52 * pow(x, 2.1) + 0.05 * sin(x * 13.0 + t * 0.5) + 0.025 * sin(x * 31.0 - t * 0.7), y = p.y + 0.5;
+    v = step(y, c) * (0.18 + 0.55 * y / max(c, 0.01)); s = ring(y - c, 0.028);
+  } else if (k == 5) {                            // la publicité : une onde qui part et touche des gens
+    float d = length((p - vec2(-0.36 * a, 0.06))); v = (0.5 + 0.5 * sin(d * 34.0 - t * 1.8)) * (1.0 - smoothstep(0.1, 0.95 * a, d));
+    vec2 g = floor(p * 9.0), f = fract(p * 9.0) - 0.5; float w = exp(-pow((fract(t * 0.16) * 1.3 * a - d) * 9.0, 2.0));
+    s = step(0.84, h2(g)) * step(length(f), 0.3) * step(0.25, w); v = v * v;
+  } else if (k == 6) {                            // la donnée : deux courbes tressées, et leurs mesures
+    float y1 = 0.2 * sin(p.x * 5.0 + t * 0.7) + 0.08, y2 = 0.2 * sin(p.x * 5.0 + t * 0.7 + 3.1416) + 0.08;
+    v = max(ring(p.y - y1, 0.075), ring(p.y - y2, 0.05) * 0.6); float bx = mod(p.x, 0.12) - 0.06;
+    v = max(v, ring(bx, 0.012) * step(min(y1, y2), p.y) * step(p.y, max(y1, y2)) * 0.6); s = ring(p.y - y2, 0.045);
+  } else if (k == 7) {                            // connecter : une prise et ses fils
+    for (int i = 0; i < 5; i++) { float fi = float(i) - 2.0, y0 = fi * 0.17 + 0.06; float xx = p.x / a + 0.5; float yy = mix(y0, 0.06, smoothstep(0.3, 0.75, xx));
+      v = max(v, ring(p.y - yy, 0.018) * 0.8 * step(xx, 0.8)); float u = fract(t * 0.2 + h1(fi + 9.0)) * 0.8; s = max(s, step(length(vec2((xx - u) * a, p.y - yy)), 0.035)); }
+    v = max(v, step(box(p - vec2(0.34 * a, 0.06), vec2(0.07 * a, 0.16)), 0.0));
+  } else if (k == 8) {                            // la 3D : une sphère qui tourne, éclairée
+    vec2 q = p - vec2(0.0, 0.06); float r = 0.36, d = length(q);
+    if (d < r) { float z = sqrt(r * r - d * d); vec3 n = vec3(q, z) / r; float lo = atan(n.x, n.z) + t * 0.35, la = asin(clamp(n.y, -1.0, 1.0));
+      float gr = max(ring(fract(lo * 1.91) - 0.5, 0.12), ring(fract(la * 1.91) - 0.5, 0.12)); float l = max(dot(n, normalize(vec3(-0.5, 0.6, 0.65))), 0.0);
+      v = 0.12 + 0.75 * l; s = gr * step(0.35, l); }
+  } else if (k == 9) {                            // les pages : un damier de vues qui se rafraîchissent en diagonale
+    vec2 c = vec2(6.0 * a / 1.4, 5.0), i = floor((p / vec2(a, 1.0) + 0.5) * c), f = fract((p / vec2(a, 1.0) + 0.5) * c);
+    float w = 0.5 + 0.5 * sin((i.x + i.y) * 0.8 - t * 1.1); float in1 = step(0.12, f.x) * step(0.12, f.y);
+    v = in1 * (0.15 + 0.6 * w); s = in1 * step(0.93, w);
+  } else if (k == 10) {                           // les données rangées : des lignes, une qui s'allume
+    float r = floor((0.5 - p.y) * 9.0), fy = fract((0.5 - p.y) * 9.0), x = p.x / a + 0.5; float col = floor(x * 4.0), fx = fract(x * 4.0);
+    float in1 = step(0.28, fy) * step(0.06, fx) * step(fx, 0.35 + 0.55 * h2(vec2(col, r))); v = in1 * (0.35 + 0.3 * h2(vec2(r, col)));
+    s = in1 * step(abs(r - floor(mod(t * 0.8, 9.0))), 0.5);
+  } else if (k == 11) {                           // le paiement : des ondes de billets, obliques
+    float d = p.x * 0.8 + p.y * 1.2 + 0.05 * sin(p.x * 7.0 + t * 0.6); float f = fract(d * 5.0 - t * 0.12); v = smoothstep(0.0, 0.5, f) * (1.0 - smoothstep(0.55, 0.62, f)) * 0.8; s = ring(f - 0.55, 0.05);
+  } else if (k == 12) {                           // le temps réel : une voie qui file
+    float y = 0.42 - p.y, z = 0.13 / max(y, 0.02), x = p.x * z * 7.0; float rail = max(ring(abs(x) - 1.0, 0.11), 0.0), tie = step(fract(z * 6.0 + t * 0.9), 0.32) * step(abs(x), 1.35);
+    float on = step(0.02, y); s = rail * on; v = tie * on * clamp(y * 1.7, 0.12, 0.8);
+  } else if (k == 13) {                           // la mise en ligne : ce qui part vers le haut
+    float c = floor((p.x / a + 0.5) * 22.0 * a / 1.4), f = fract((p.x / a + 0.5) * 22.0 * a / 1.4); float sp = 0.12 + 0.25 * h1(c), y = fract(p.y + 0.5 - t * sp - h1(c + 5.0));
+    v = step(0.25, f) * smoothstep(0.35, 1.0, y) * 0.75; s = step(0.25, f) * step(0.965, y);
+  } else if (k == 14) {                           // la file : des tâches qui avancent, une à la fois
+    float r = floor((0.5 - p.y) * 5.0), fy = fract((0.5 - p.y) * 5.0); float x = (p.x / a + 0.5) * 7.0 + t * (0.25 + 0.2 * h1(r)); float i = floor(x), f = fract(x);
+    float in1 = step(0.22, fy) * step(fy, 0.86) * step(0.1, f) * step(0.3, h2(vec2(i, r))); v = in1 * (0.4 + 0.35 * h2(vec2(r, i))); s = in1 * step(0.88, h2(vec2(i + 4.0, r)));
+  } else {                                        // les tests : une grille de points qui passent au vert
+    vec2 c = vec2(floor(9.0 * a / 1.4), 7.0), i = floor((p / vec2(a, 1.0) + 0.5) * c), f = fract((p / vec2(a, 1.0) + 0.5) * c) - 0.5; float o = i.x + (c.y - 1.0 - i.y) * c.x, n = c.x * c.y;
+    float done = step(o, mod(t * 5.0, n * 1.25)); float dot1 = step(length(f * vec2(1.0, 0.9)), 0.3); v = dot1 * 0.4 * (1.0 - done); s = dot1 * done;
+  }
+  return clamp(vec2(v, s), 0.0, 1.0);
 }
-
-
-/** Le mot, grand et net, derrière Zéro : rendu une fois dans la technique de la tuile.
- *  Capitales (pour que « BullMQ » ne se lise pas « BuIIMQ »), deux lignes pour les noms en deux mots, et une
- *  taille de cellule calée sur la graisse des lettres : le mot se lit même dans les techniques les plus grossières. */
-function wordLayer(L: Look, name: string, w: number, h: number, top: number, bottom: number): HTMLCanvasElement {
-  const m = mk(w, h), mg = ctx2(m, true)
-  const lines = (name.includes(' ') ? name.split(' ') : [name]).map((l) => l.toUpperCase())
-  const longest = Math.max(...lines.map((l) => l.length))
-  const stretch = longest <= 6 ? 'expanded' : 'normal'
-  const band = bottom - top
-  let fs = band / (lines.length > 1 ? 1.85 : 1.05)
-  const setF = () => { mg.font = `italic 900 ${stretch} ${fs.toFixed(1)}px ${DISPLAY}` }
-  setF()
-  const widest = () => Math.max(...lines.map((l) => mg.measureText(l).width))
-  const fit = w * 0.88
-  if (widest() > fit) { fs *= fit / widest(); setF() }
-  mg.textAlign = 'center'; mg.textBaseline = 'middle'
-  const lh = fs * 0.92
-  const cy = top + band / 2
-  const draw = (blur: number) => {
-    mg.clearRect(0, 0, w, h)
-    mg.fillStyle = '#000'; mg.fillRect(0, 0, w, h)
-    mg.filter = blur ? `blur(${blur}px)` : 'none'
-    mg.fillStyle = '#fff'
-    lines.forEach((l, i) => mg.fillText(l, w / 2, cy + (i - (lines.length - 1) / 2) * lh))
-    mg.filter = 'none'
-    return mg.getImageData(0, 0, w, h).data
-  }
-  const sharp = draw(0)
-  const soft = draw(Math.max(1, fs / 36))
-  const cov = (d: Uint8ClampedArray, x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[((y | 0) * w + (x | 0)) * 4] / 255)
-  // une cellule ≈ un dixième du corps : environ deux cellules dans l'épaisseur d'un trait
-  const cell = (k: number, min: number) => Math.max(min, Math.round(fs / k))
-
-  const out = mk(w, h), g = ctx2(out)
-  g.fillStyle = L.word
-  g.textAlign = 'center'; g.textBaseline = 'middle'
-  const seq = letters(name)
-  switch (L.tech) {
-    case 'flat':
-    case 'outline': {
-      const c = cell(L.tech === 'outline' ? 13 : 11, 3)
-      const on = (x: number, y: number) => cov(sharp, x * c + c / 2, y * c + c / 2) > 0.5
-      for (let y = 0; y * c < h; y++) for (let x = 0; x * c < w; x++) {
-        if (!on(x, y)) continue
-        if (L.tech === 'outline' && on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1)) continue
-        g.fillRect(x * c, y * c, c, c)
-      }
-      break
-    }
-    case 'scan': {
-      const pitch = cell(9, 3), t = Math.max(2, Math.round(pitch * 0.55))
-      for (let y = 0; y < h; y += pitch) {
-        let run = -1
-        for (let x = 0; x <= w; x++) {
-          const v = x < w && cov(sharp, x, y + t / 2) > 0.5
-          if (v && run < 0) run = x
-          if (!v && run >= 0) { g.fillRect(run, y, x - run, t); run = -1 }
-        }
-      }
-      break
-    }
-    case 'dots': {
-      const pitch = cell(10, 4)
-      for (let y = pitch / 2; y < h; y += pitch) for (let x = pitch / 2; x < w; x += pitch) {
-        const k = cov(soft, x, y)
-        if (k < 0.2) continue
-        g.beginPath(); g.arc(x, y, (pitch / 2) * Math.min(1, Math.sqrt(k) * 1.05), 0, Math.PI * 2); g.fill()
-      }
-      break
-    }
-    case 'dither': {
-      const c = cell(18, 2)
-      for (let y = 0, j = 0; y < h; y += c, j++) for (let x = 0, i = 0; x < w; x += c, i++) {
-        const k = cov(sharp, x + c / 2, y + c / 2) * 0.82 + cov(soft, x + c / 2, y + c / 2) * 0.18
-        if (k > BAYER4[(j % 4) * 4 + (i % 4)] * 0.9) g.fillRect(x, y, c, c)
-      }
-      break
-    }
-    case 'ascii': {
-      // lettres faites de lettres : la silhouette du mot est pleine (c'est elle qui se lit de loin), chaque case
-      // y est percée du caractère suivant du nom, dans la couleur du fond (le détail qui se lit de près)
-      const cw = cell(13, 4), chh = Math.round(cw * 1.25)
-      g.font = `${Math.round(cw * 1.32)}px ${MONO}`
-      const on = (x: number, y: number) => cov(sharp, x, y) > 0.42
-      const edgeC = mix(L.word, L.bg, 0.3)
-      let n = 0
-      for (let y = chh / 2; y < h; y += chh) for (let x = cw / 2; x < w; x += cw) {
-        if (!on(x, y)) continue
-        const inner = on(x - cw, y) && on(x + cw, y) && on(x, y - chh) && on(x, y + chh)
-        g.fillStyle = inner ? L.word : edgeC
-        g.fillRect(Math.round(x - cw / 2), Math.round(y - chh / 2), Math.ceil(cw), Math.ceil(chh))
-        g.fillStyle = L.bg
-        g.fillText(seq[n++ % seq.length], x, y + chh * 0.04)
-      }
-      break
-    }
-    case 'glyph': {
-      const cw = cell(11, 5), chh = Math.round(cw * 1.4)
-      g.font = `${Math.round(cw * 1.3)}px ${MONO}`
-      for (let y = chh / 2; y < h; y += chh) for (let x = cw / 2; x < w; x += cw) {
-        if (cov(sharp, x, y) <= 0.45) continue
-        const col = mix(L.word, L.c2, x / w)
-        g.fillStyle = col
-        g.globalAlpha = 0.5; g.fillRect(x - cw / 2, y - chh / 2, cw, chh); g.globalAlpha = 1
-        g.fillText(RAMP[Math.min(RAMP.length - 1, 5 + Math.floor(cov(soft, x, y) * (RAMP.length - 5)))], x, y)
-      }
-      break
-    }
-  }
-  if (L.wa >= 1) return out
-  const fin = mk(w, h), fg = ctx2(fin)
-  fg.globalAlpha = L.wa
-  fg.drawImage(out, 0, 0)
-  return fin
-}
-
-/** Marches de fond en gros pixels, sur une bande qui boucle (elle défile lentement vers la gauche). */
-function stairsStrip(L: Look, w: number, h: number, seed: number) {
-  const B = Math.max(8, Math.round(h / 7 / 2) * 2)
-  const n = Math.ceil(w / B) + 1
-  const c = mk(n * B, h), g = ctx2(c)
-  g.fillStyle = L.blk
-  const col = (i: number, k: number, ph: number) => {
-    const a = (i / n) * Math.PI * 2
-    return Math.round(1.6 + 1.5 * Math.sin(a * k + ph) + 0.9 * Math.sin(a * (k + 1) + ph * 2.3))
-  }
-  for (let i = 0; i < n; i++) {
-    if (L.stairs !== 'high') { const hb = Math.max(0, col(i, 1, seed)); g.fillRect(i * B, h - hb * B, B, hb * B) }
-    if (L.stairs !== 'low') { const ht = Math.max(0, col(i, 2, seed + 1.7) - 1); g.fillRect(i * B, 0, B, ht * B) }
-  }
-  return c
-}
-
-type Tile = { x: number; y: number; w: number; h: number; look: Look; word: HTMLCanvasElement; strip: HTMLCanvasElement; U: number; zy: number }
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  int id = -1;
+  for (int i = 0; i < ${N}; i++) { vec4 r = uTile[i]; if (px.x >= r.x && px.x < r.x + r.z && px.y >= r.y && px.y < r.y + r.w) { id = i; break; } }
+  if (id < 0) { outC = vec4(0.0); return; }
+  vec4 r = uTile[id];
+  vec2 cells = max(vec2(1.0), floor(r.zw / uCell)), cs = r.zw / cells;
+  vec2 q = (px - r.xy) / cs, c = floor(q), f = fract(q);
+  vec2 uv = (c + 0.5) / cells;
+  float a = r.z / r.w;
+  vec2 p = vec2((uv.x - 0.5) * a, 0.5 - uv.y);
+  // le pointeur écarte doucement le motif, comme l'herbe sous les pas
+  vec2 m = (uPtr - (r.xy + uv * r.zw)) / r.w; float md = length(m);
+  p += m * vec2(1.0, -1.0) * uHover[id] * exp(-md * md * 9.0) * 0.35;
+  float t = uT * (1.0 + 0.0 * uHover[id]) + float(id) * 3.7;
+  vec2 mo = motif(int(uKind[id] + 0.5), p, a, t);
+  // le bas de la tuile se calme : c'est la place du texte
+  float calm = smoothstep(0.98, 0.42, uv.y);
+  float v = mo.x * mix(0.16, 1.0, calm), s = mo.y * mix(0.1, 1.0, calm);
+  float lum = max(v * 0.92, s);
+  float dn = h2(c + float(id) * 17.0) - 0.5;
+  int lv = int(clamp(floor(lum * 10.0 + dn * 1.1), 0.0, 9.0));
+  float gi = uIdx[lv];
+  vec2 ac = vec2(mod(gi, ${ACOLS}.0), floor(gi / ${ACOLS}.0));
+  vec2 g = (ac + f * 0.86 + 0.07) / vec2(${ACOLS}.0, ${AROWS}.0);
+  float ink = textureLod(uAtlas, g, max(0.0, log2(48.0 / cs.y) - 0.6)).r;
+  vec3 col = mix(uInk[id], uHi[id], smoothstep(0.25, 0.7, s));
+  // un voile de la couleur du motif sous les glyphes : la forme se lit de loin, les caractères de près
+  vec3 base = mix(uBg[id], col, lum * 0.34);
+  outC = vec4(mix(base, col, min(1.0, ink * 1.25) * smoothstep(0.02, 0.2, lum)), 1.0);
+}`
 
 export function initToolbox(root: HTMLElement) {
   const grid = root.querySelector<HTMLElement>('.tb-grid')!
-  const cv = root.querySelector<HTMLCanvasElement>('.tb-cv')!
-  const g = cv.getContext('2d')!
+  let cv = root.querySelector<HTMLCanvasElement>('.tb-cv')!
+  const box = cv.parentElement!
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  grid.innerHTML = TOOLS.map((t) => {
+  grid.innerHTML = TOOLS.map((t, i) => {
     const L = LOOK[t.name]
-    return `<li style="--fg:${L.fg}"><p><b>${esc(t.name)}</b><span class="u">${esc(t.use)}</span><span class="s" aria-hidden="true">${esc(t.short)}</span></p></li>`
+    return `<li${i < 4 ? ' class="big"' : ''} style="--fg:${L.fg};--bg:${L.bg}"><p><b>${esc(t.name)}</b><span class="u">${esc(t.use)}</span><span class="s" aria-hidden="true">${esc(t.short)}</span></p></li>`
   }).join('')
+  if (!canRender3D()) { cv.remove(); return }
   const lis = [...grid.children] as HTMLElement[]
-  let tiles: Tile[] = []
-  let ready = false, visible = false, running = false
+  const lin = (h: string) => { const v = parseInt(h.slice(1), 16); return new THREE.Vector3((v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255) } // couleurs telles quelles : pas de conversion à la sortie
+  const L = TOOLS.map((t) => LOOK[t.name])
+  const u = {
+    uAtlas: { value: null as THREE.Texture | null }, uTile: { value: lis.map(() => new THREE.Vector4()) },
+    uKind: { value: L.map((l) => l.k) }, uHover: { value: lis.map(() => 0) },
+    uBg: { value: L.map((l) => lin(l.bg)) }, uInk: { value: L.map((l) => lin(l.ink)) }, uHi: { value: L.map((l) => lin(l.hi)) },
+    uRes: { value: new THREE.Vector2() }, uCell: { value: new THREE.Vector2() }, uPtr: { value: new THREE.Vector2(-9999, -9999) },
+    uT: { value: 0 }, uIdx: { value: [...RAMP].map(ai) },
+  }
+  let r: THREE.WebGLRenderer | null = null, quad: FullScreenQuad | null = null, visible = false, raf = 0, last = 0, dropT = 0, hov = -1, fonts = false
 
-  function build() {
-    const dpr = Math.min(2, devicePixelRatio || 1)
-    const W = root.clientWidth, H = grid.offsetHeight
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr)
+  function ensure() {
+    if (r || !fonts) return
+    try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: true, powerPreference: 'low-power' }) } catch { cv.remove(); return }
+    r.outputColorSpace = THREE.LinearSRGBColorSpace
+    r.setPixelRatio(Math.min(devicePixelRatio || 1, 2))
+    u.uAtlas.value = engineAtlas(48)
+    quad = new FullScreenQuad(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FRAG, depthTest: false, depthWrite: false }))
+    layout()
+  }
+  function layout() {
+    if (!r) return
+    const W = box.clientWidth, H = grid.offsetHeight, pr = r.getPixelRatio()
+    r.setSize(W, H, false)
     cv.style.height = H + 'px'
-    tiles = lis.map((li, i) => {
-      const L = LOOK[TOOLS[i].name]
-      const x0 = Math.round(li.offsetLeft * dpr), y0 = Math.round(li.offsetTop * dpr)
-      const x1 = Math.round((li.offsetLeft + li.offsetWidth) * dpr), y1 = Math.round((li.offsetTop + li.offsetHeight) * dpr)
-      const w = x1 - x0, h = y1 - y0
-      // le mot occupe le haut de la tuile, au-dessus de l'étiquette (l'ancien coureur est retiré : la place reste au mot)
-      const label = (li.firstElementChild as HTMLElement)
-      const free = (label.offsetTop - 6) * dpr
-      const SH = 12.4 * 1.6 // hauteur de l'ancienne réserve, gardée pour ne pas déplacer le mot
-      const U = Math.max(2, Math.floor(Math.min((h * 0.42) / SH, (free * 0.8) / SH)))
-      const zy = Math.round(free - SH * U)
-      const wTop = Math.round(h * 0.08), wBot = Math.round(Math.max(h * 0.5, zy + SH * U * 0.4))
-      return { x: x0, y: y0, w, h, look: L, word: wordLayer(L, TOOLS[i].name, w, h, wTop, wBot), strip: stairsStrip(L, w, h, i * 1.37), U, zy }
+    u.uRes.value.set(Math.floor(W * pr), Math.floor(H * pr))
+    const cell = (W < 700 ? 6 : 7) * pr
+    u.uCell.value.set(cell * 0.62, cell)
+    lis.forEach((li, i) => {
+      // bords calés au pixel : aucune ligne entre deux tuiles
+      const x0 = Math.round(li.offsetLeft * pr), y0 = Math.round(li.offsetTop * pr), x1 = Math.round((li.offsetLeft + li.offsetWidth) * pr), y1 = Math.round((li.offsetTop + li.offsetHeight) * pr)
+      u.uTile.value[i].set(x0, y0, x1 - x0, y1 - y0)
     })
-    ready = true
-    draw(performance.now())
+    draw()
   }
-
-  const CROSS = 3.6 // secondes pour traverser une tuile
-  function draw(now: number) {
-    const t = reduced ? 0 : now / 1000
-    for (let i = 0; i < tiles.length; i++) {
-      const T = tiles[i], L = T.look
-      g.save()
-      g.beginPath(); g.rect(T.x, T.y, T.w, T.h); g.clip()
-      g.fillStyle = L.bg; g.fillRect(T.x, T.y, T.w, T.h)
-      const sw = T.strip.width
-      const off = reduced ? 0 : Math.floor((t * T.w * 0.09) % sw)
-      for (let sx = -off; sx < T.w; sx += sw) g.drawImage(T.strip, T.x + sx, T.y)
-      g.drawImage(T.word, T.x, T.y)
-      g.restore()
-    }
-  }
-
+  function draw() { if (!r || !quad) return; r.setRenderTarget(null); quad.render(r) }
   function loop(now: number) {
-    if (!visible || reduced) { running = false; return }
-    if (ready) draw(now)
-    requestAnimationFrame(loop)
+    raf = 0
+    if (!visible || document.hidden || !r) return
+    raf = requestAnimationFrame(loop)
+    if (now - last < 1000 / 31) return // trente images par seconde suffisent à un motif lent
+    const dt = Math.min(0.1, (now - last) / 1000); last = now
+    u.uT.value += dt
+    for (let i = 0; i < N; i++) u.uHover.value[i] += ((i === hov ? 1 : 0) - u.uHover.value[i]) * Math.min(1, dt * 6)
+    draw()
   }
-  new IntersectionObserver(([en]) => {
-    visible = en.isIntersecting
-    if (visible && !running && !reduced) { running = true; requestAnimationFrame(loop) }
-  }, { rootMargin: '80px 0px' }).observe(root)
-
+  const wake = () => { ensure(); if (reduced) draw(); else if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(loop) } }
+  /** loin de la section depuis 20 s : le contexte est rendu, un canvas neuf attend le retour */
+  function release() {
+    if (!r) return
+    cancelAnimationFrame(raf); raf = 0
+    u.uAtlas.value?.dispose(); u.uAtlas.value = null
+    ;(quad!.material as THREE.Material).dispose(); quad!.dispose(); quad = null
+    r.dispose(); r.forceContextLoss(); r = null
+    const fresh = cv.cloneNode(false) as HTMLCanvasElement
+    cv.replaceWith(fresh); cv = fresh
+  }
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) wake() }, { rootMargin: '120px 0px' }).observe(box)
+  new IntersectionObserver(([en]) => { clearTimeout(dropT); if (!en.isIntersecting) dropT = window.setTimeout(release, 20000) }, { rootMargin: '150% 0px' }).observe(box)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && visible) wake() })
+  if (matchMedia('(hover: hover)').matches && !reduced) {
+    grid.addEventListener('pointermove', (e) => {
+      const b = grid.getBoundingClientRect(), pr = r?.getPixelRatio() ?? 1
+      u.uPtr.value.set((e.clientX - b.left) * pr, (e.clientY - b.top) * pr)
+      hov = lis.indexOf((e.target as HTMLElement).closest('li') as HTMLElement)
+    }, { passive: true })
+    grid.addEventListener('pointerleave', () => { hov = -1 })
+  }
   let rt = 0
-  new ResizeObserver(() => { clearTimeout(rt); rt = window.setTimeout(build, ready ? 120 : 0) }).observe(grid)
-  Promise.all([
-    document.fonts.load(`italic 900 expanded 100px ${DISPLAY}`),
-    document.fonts.load(`22px ${MONO}`),
-  ]).catch(() => null).then(build)
+  new ResizeObserver(() => { clearTimeout(rt); rt = window.setTimeout(layout, 120) }).observe(grid)
+  document.fonts.load('48px "Departure Mono"').catch(() => null).then(() => { fonts = true; if (visible) wake() })
 }
