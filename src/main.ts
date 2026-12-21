@@ -501,14 +501,32 @@ $$('#outils h2, #ia h2, #cv h2, #contact h2').forEach((h) => { h.classList.add('
 const lenis = reduced ? null : new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 })
 /** Va à une section ou à un point de la page, et y arrive vraiment : les sections se construisent d'abord, puis on
  *  revérifie à l'arrivée (une image ou une police peut encore avoir déplacé la page). */
+let goStop: (() => void) | null = null
 async function goTo(target: number | HTMLElement) {
+  goStop?.()
   if (typeof target === 'number') { if (lenis) lenis.scrollTo(target, { duration: 1.6 }); else scrollTo(0, target); return }
   await Promise.race([buildAll(), new Promise((ok) => setTimeout(ok, 1500))])
   await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
-  if (!lenis) { target.scrollIntoView(); return }
-  let tries = 0
-  const fix = () => { if (tries++ < 3 && Math.abs(target.getBoundingClientRect().top) > 3) lenis.scrollTo(target, { duration: 0.35, onComplete: fix }) }
-  lenis.scrollTo(target, { duration: 1.6, onComplete: fix })
+  // tant que la page bouge encore (une section finit de se construire, une image arrive), on reste calé sur la cible ;
+  // le premier geste du visiteur (molette, doigt, clavier, autre lien) reprend la main
+  goStop?.()
+  let moving = true
+  const aim = () => {
+    if (moving || Math.abs(target.getBoundingClientRect().top) <= 3) return
+    if (!lenis) { target.scrollIntoView(); return }
+    moving = true
+    lenis.scrollTo(target, { duration: 0.35, onComplete: () => { moving = false } })
+  }
+  const ro = new ResizeObserver(() => { lenis?.resize(); aim() })
+  const poll = setInterval(aim, 300)
+  const evs = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+  const stop = () => { ro.disconnect(); clearInterval(poll); clearTimeout(end); evs.forEach((e) => removeEventListener(e, stop)); goStop = null }
+  const end = setTimeout(stop, 12000)
+  evs.forEach((e) => addEventListener(e, stop, { passive: true }))
+  goStop = stop
+  ro.observe(document.body)
+  if (lenis) lenis.scrollTo(target, { duration: 1.6, onComplete: () => { moving = false; aim() } })
+  else { target.scrollIntoView(); moving = false }
 }
 $$<HTMLAnchorElement>('a[href^="#"]:not(.pj-next)').forEach((a) => a.addEventListener('click', (e) => {
   const pAttr = a.dataset.p

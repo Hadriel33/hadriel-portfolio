@@ -288,8 +288,11 @@
 @media (hover: hover) { .gi:hover { border-color: #5c5869; } }
 .gi.m { aspect-ratio: 780 / 1328; }
 /* une capture de téléphone se montre entière : on ne rogne jamais les côtés d'un écran */
+/* capture plus large que le cadre (un pitch, une bannière) : montrée entière, jamais coupée sur les côtés */
+.gi.w { height: auto; aspect-ratio: auto; width: min(calc(min(62vh, 580px) * 1.6), 84vw); }
+.gi.w img { height: auto; }
 .gi.m img { object-fit: contain; object-position: center; }
-.gi img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 1px; filter: brightness(.58) saturate(.85); transition: transform .8s var(--ease), filter .4s var(--ease); }
+.gi img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 1px; filter: brightness(.94); transition: transform .8s var(--ease), filter .4s var(--ease); }
 .gi:focus-visible img { transform: scale(1.015); filter: none; }
 @media (hover: hover) { .gi:hover img { transform: scale(1.015); filter: none; } }
 .gi span { position: absolute; left: var(--s4); right: var(--s4); bottom: var(--s4); font-size: var(--t7); line-height: 1.4; text-align: left; padding: var(--s2) var(--s3); border-radius: 2px; color: var(--ink); background: rgba(var(--night-rgb), .88); box-shadow: 0 0 0 1px var(--line2); opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; }

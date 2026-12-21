@@ -64,7 +64,7 @@ function gallery(p: Project, d: Dossier) {
   return `<section class="pj-sec pj-gal" aria-labelledby="h-gal">
     <header class="pj-sec-h"><h2 id="h-gal">Galerie</h2>
       <div class="gal-nav"><button type="button" class="gal-prev" aria-label="Captures précédentes" disabled><span aria-hidden="true">←</span></button><button type="button" class="gal-next" aria-label="Captures suivantes"><span aria-hidden="true">→</span></button></div>
-      <p>Captures du produit en ligne. Clic pour voir en plein écran.</p></header>
+      <p>Clic pour voir en plein écran.</p></header>
     <div class="gal" tabindex="0" aria-label="Galerie de ${esc(p.title)}">${d.gallery.map((g, i) => `<button class="gi${g.mobile ? ' m' : ''}" type="button" data-i="${i}"><img src="${g.src}" alt="${esc(g.alt)}" loading="lazy" decoding="async"><span>${esc(g.alt)}</span></button>`).join('')}</div>
   </section>`
 }
@@ -105,6 +105,12 @@ export function wireGallery(root: HTMLElement) {
   const prev = root.querySelector<HTMLButtonElement>('.gal-prev'), next = root.querySelector<HTMLButtonElement>('.gal-next')
   if (!gal || !prev || !next) return
   const items = () => [...gal.querySelectorAll<HTMLElement>('.gi')]
+  // une capture nettement plus large que le cadre se montre entière (classe .w)
+  for (const it of items()) {
+    const im = it.querySelector('img')
+    const wide = () => { if (im && im.naturalWidth / im.naturalHeight > 1.75) it.classList.add('w') }
+    if (im?.complete && im.naturalWidth) wide(); else im?.addEventListener('load', wide, { once: true })
+  }
   const sync = () => {
     const max = gal.scrollWidth - gal.clientWidth
     prev.disabled = gal.scrollLeft <= 4

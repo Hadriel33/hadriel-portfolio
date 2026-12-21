@@ -250,6 +250,7 @@ export const CV = {
     { k: 'Poste', v: 'Product owner en alternance chez Rhinov' },
     { k: 'École', v: 'M2 Data Marketing, ESD Bordeaux' },
     { k: 'Diplôme', v: '2027' },
+    { k: 'Recherche', v: 'CDI' },
     { k: 'Ville', v: 'Bordeaux' },
   ],
   email: 'hadrieldie@yahoo.fr',

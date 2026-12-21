@@ -33,7 +33,7 @@ h1 { font: italic 900 34pt/.88 var(--title); word-spacing: .12em; font-stretch: 
 .contact a { color: var(--ink); text-decoration: none; }
 .contact span { color: var(--mut); }
 .obj { margin: 0; display: grid; gap: 1mm; justify-items: end; }
-.obj canvas { display: block; width: 40mm; height: 33mm; }
+.obj svg { display: block; height: 31mm; width: auto; margin: 0 auto 1.5mm; }
 .obj figcaption { font: 400 8.25pt/1.2 var(--mono); color: var(--mut); white-space: nowrap; }
 .status { display: grid; grid-template-columns: 1.5fr 1.3fr .6fr .7fr; margin: 0; border: .6pt solid var(--ink); }
 .status div { padding: 1.8mm 2.4mm; border-left: .6pt solid var(--ink); }
