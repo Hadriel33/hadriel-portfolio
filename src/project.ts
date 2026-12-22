@@ -1,143 +1,96 @@
-// Page projet plein écran : on est « entré » dans la carte. La page est dans la nuit, comme tout le site : fond
-// --night, encre, filets de 1 px, titres Anybody italique, texte Ronzino, étiquettes Departure Mono 11 / 22 px.
-// Chaque projet garde un accent, pris dans les couleurs des matières du voyage (NIGHT_ACC) : il marque le chiffre
-// clé, l'onglet actif, les tracés des graphiques, et rien d'autre.
-// Ordre de lecture : le diorama du projet en grand (le même que sur sa carte, src/dioramas.ts), les vraies
-// captures (on veut voir le produit d'abord), une décision et sa raison (src/decisions.ts), ce que j'ai fait,
-// les chiffres clés, le tableau de bord (un volet par thème), la galerie de captures, le projet suivant.
-// Tout chiffre vient de dossiers.ts et affiche sa source.
+// Page projet. La carte s'ouvre et devient la page (src/matrix.ts, morph) : sa scène en grand, son titre, puis, dans
+// l'ordre, ce qu'on peut essayer (src/essais.ts), le produit en images, l'histoire écrite (src/recits.ts), une décision
+// (src/decisions.ts), et le projet suivant. Les tableaux de chiffres et leurs sources sont repliés en bas : ils servent
+// à vérifier. Aucune carte de chiffre, aucune pastille, aucun onglet.
 import { PROJECTS, type Project } from './content'
 import { DOSSIERS, type Dossier } from './dossiers'
-import { chartHTML, packSpans, kpiHTML, esc } from './charts'
-import { decisionHTML } from './decisions'
-import { REPORT, HIDDEN } from './iadata'
+import { chartHTML, packSpans, esc, srcHTML } from './charts'
+import { DECISIONS } from './decisions'
+import { RECITS } from './recits'
+import { HIDDEN } from './iadata'
 import './projet.css'
+import './essais.css'
 
 export const ORDER = ['snipe', 'smash', 'echo', 'campus', 'village', 'nexta', 'oae', 'rhinov', 'audit']
 export const proj = (id: string) => PROJECTS.find((p) => p.id === id)!
-// l'accent de nuit de chaque projet : sa couleur ramenée à la matière la plus proche (bleu de lune, ambre de la
-// lanterne, lime de la lame, magenta de la cape, vert du serpent, cuir des bottes)
-const NIGHT_ACC: Record<string, string> = { snipe: '#9fb4ff', smash: '#ffb347', echo: '#d9ef3a', campus: '#ff2bd6', village: '#59c96b', nexta: '#ff2bd6', oae: '#ffb347', rhinov: '#d9a36e', audit: '#9fb4ff' }
-export const accOf = (id: string) => NIGHT_ACC[id] ?? '#f2efe8'
-export const NIGHT = '#07060b'
+export const accOf = (id: string) => RECITS[id].hi
+export const bgOf = (id: string) => RECITS[id].bg
+export const NIGHT = '#0b0a1a'
 
-function hero(p: Project, d: Dossier) {
-  // les chiffres de content.ts qui ne sont pas déjà dans les chiffres clés de la page : ils restent dans l'en-tête
-  const kv = new Set(d.kpis.map((k) => k.v))
-  // ni ceux que le graphique à manipuler montre déjà
-  const shown = REPORT.some((s) => s.id === p.id) ? ['93 %', '97 %', '27', '28'] : []
-  const facts = p.figures.filter((f) => !kv.has(f.v) && !shown.includes(f.v))
-  // le diorama de la carte, en grand : rendu par le moteur de la salle (main.ts), la scène 2D sinon
-  const media = `<div class="pj-media"><div class="pj-win" aria-hidden="true"><span class="pj-art" data-scene="${p.id}"></span></div></div>`
-  return `<header class="pj-hero">
-    ${media}
-    <div class="pj-hero-txt">
-      <p class="pj-kind">${esc(p.kind)}</p>
-      <h1 class="pj-title">${esc(p.title)}</h1>
-      <p class="pj-pitch">${esc(p.pitch)}</p>
-      <dl class="pj-meta">
-        <div><dt>Rôle</dt><dd>${esc(d.role)}</dd></div>
-        <div><dt>Quand</dt><dd>${esc(d.year)}</dd></div>
-        ${facts.length ? `<div class="pj-facts"><dt>En chiffres</dt><dd>${facts.map((f) => `<span><b>${esc(f.v)}</b> ${esc(f.l)}</span>`).join('')}</dd></div>` : ''}
-      </dl>
-      <ul class="pj-skills" aria-label="Compétences montrées">${d.skills.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
-    </div>
-  </header>`
+/** Les sources de la page, dans l'ordre où elles sont citées. */
+class Refs {
+  list: string[] = []
+  add(s: string) { let i = this.list.indexOf(s); if (i < 0) i = this.list.push(s) - 1; return `<button class="ref" type="button" data-ref="${i + 1}" aria-label="Source ${i + 1}">${i + 1}</button>` }
 }
+/** « [59 %|source] » : le chiffre ressort, le renvoi le suit. */
+const rich = (s: string, r: Refs) => s.split(/(\[[^\]]+\])/).map((x) => { const m = x.match(/^\[([^|]+)\|(.+)\]$/); if (!m) return esc(x)
+  // le renvoi ne se sépare jamais du dernier mot
+  const w = m[1].split(' '), end = w.pop()!
+  return `<span class="nb"><b>${esc(w.length ? w.join(' ') + ' ' : '')}</b><span class="nw"><b>${esc(end)}</b>${r.add(m[2])}</span></span>` }).join('')
 
-function dashboard(p: Project, d: Dossier) {
-  if (!d.tabs.length) return ''
-  // une série montrée dans le graphique à manipuler ne se répète pas dans les volets
-  const T = d.tabs.map((t) => ({ ...t, charts: t.charts.filter((c) => !HIDDEN.includes(c.title)) }))
-  const live = REPORT.some((s) => s.id === p.id) ? `<div class="bi" data-bi="${p.id}"></div>` : ''
-  const tabs = T.map((t, i) => `<button role="tab" id="tab-${t.id}" aria-controls="panel-${t.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-tab="${t.id}">${esc(t.label)}</button>`).join('')
-  const panels = T.map((t, i) => {
-    const spans = packSpans(t.charts)
-    return `<div role="tabpanel" id="panel-${t.id}" aria-labelledby="tab-${t.id}" ${i ? 'hidden' : ''} class="db-panel">
-      <p class="db-intro">${esc(t.intro)}</p>
-      <div class="db-grid">${t.charts.map((c, j) => chartHTML(c, spans[j])).join('')}</div>
-    </div>`
-  }).join('')
-  return `<section class="pj-sec pj-dash" aria-labelledby="h-dash">
-    <header class="pj-sec-h"><h2 id="h-dash">Tableau de bord</h2></header>
-    ${live}
-    <div class="db">
-      <aside class="db-side"><div role="tablist" aria-label="Onglets du tableau de bord" class="db-tabs">${tabs}</div></aside>
-      <div class="db-main">${panels}</div>
-    </div>
-  </section>`
-}
-
-function gallery(p: Project, d: Dossier) {
+function images(p: Project, d: Dossier) {
+  const wide = d.gallery.filter((g) => !g.mobile), tall = d.gallery.filter((g) => g.mobile)
   if (!d.gallery.length) return ''
-  return `<section class="pj-sec pj-gal${d.gallery.length < 2 ? ' solo' : ''}" aria-labelledby="h-gal">
-    <header class="pj-sec-h"><h2 id="h-gal">À quoi ça ressemble</h2>
-      ${d.gallery.length < 2 ? '' : `<div class="gal-nav"><button type="button" class="gal-prev" aria-label="Captures précédentes" disabled><span aria-hidden="true">←</span></button><button type="button" class="gal-next" aria-label="Captures suivantes"><span aria-hidden="true">→</span></button></div>`}</header>
-    <div class="gal" tabindex="0" aria-label="Galerie de ${esc(p.title)}">${d.gallery.map((g, i) => `<button class="gi${g.mobile ? ' m' : ''}" type="button" data-i="${i}"><img src="${g.src}" alt="${esc(g.alt)}" loading="lazy" decoding="async"><span>${esc(g.alt)}</span></button>`).join('')}</div>
+  const im = (g: Dossier['gallery'][number]) => `<button class="im${g.mobile ? ' m' : ''}" type="button" data-i="${d.gallery.indexOf(g)}" aria-label="Agrandir : ${esc(g.alt)}"><img src="${g.src}" alt="${esc(g.alt)}" loading="lazy" decoding="async"></button>`
+  // les écrans larges en quinconce, les téléphones debout sur une rangée
+  return `<section class="pj-im" aria-label="${esc(p.title)} en images">
+    ${wide.length ? `<div class="im-w n${Math.min(wide.length, 4)}">${wide.map(im).join('')}</div>` : ''}
+    ${tall.length ? `<div class="im-t n${tall.length}">${tall.map(im).join('')}</div>` : ''}
   </section>`
+}
+
+function decision(id: string, r: Refs) {
+  const d = DECISIONS[id]
+  if (!d) return ''
+  const cut = d.options.find((o) => !o.kept)!, kept = d.options.find((o) => o.kept)!
+  return `<section class="pj-dec" aria-labelledby="h-dec">
+    <h2 id="h-dec">${esc(d.title)}</h2>
+    <p class="dec-s">${esc(d.situation)}</p>
+    <div class="dec-o cut"><h3><s>${esc(cut.t)}</s></h3><p>${esc(cut.why)}</p></div>
+    <div class="dec-o kept"><h3>${esc(kept.t)}</h3><p>${esc(kept.why)}</p></div>
+    <p class="dec-a">${esc(d.after)}${r.add(d.src)}</p>
+  </section>`
+}
+
+function annexe(id: string, d: Dossier, r: Refs) {
+  const used = RECITS[id].graphe ? HIDDEN : []
+  const charts = d.tabs.flatMap((t) => t.charts).filter((c) => !used.includes(c.title)), spans = packSpans(charts)
+  if (!charts.length && !r.list.length) return ''
+  return `<details class="pj-x"><summary>Tous les chiffres et leurs sources</summary>
+    <p class="x-st">Fait avec ${(d.stack ?? proj(id).stack).map(esc).join(', ')}.</p>
+    ${charts.length ? `<div class="db-grid">${charts.map((c, j) => chartHTML(c, spans[j])).join('')}</div>` : ''}
+    <ol class="x-src">${r.list.map((s, i) => `<li id="src-${i + 1}">${srcHTML(s)}</li>`).join('')}</ol>
+  </details>`
 }
 
 export function projectHTML(id: string) {
-  const p = proj(id), d = DOSSIERS[id]
-  const next = proj(ORDER[(ORDER.indexOf(id) + 1) % ORDER.length])
-  return `<div class="pj-in" style="--acc:${accOf(id)}">
+  const p = proj(id), d = DOSSIERS[id], R = RECITS[id], r = new Refs()
+  const next = proj(ORDER[(ORDER.indexOf(id) + 1) % ORDER.length]), N = RECITS[next.id]
+  // une seule image, debout : elle se tient à côté de l'histoire
+  const solo = d.gallery.length === 1 && d.gallery[0].mobile
+  const recit = `<section class="pj-re${solo ? ' avec' : ''}" aria-label="L’histoire du projet">${solo ? images(p, d) : ''}${R.p.map((x) => `<p>${rich(x, r)}</p>`).join('')}</section>`
+  const dec = decision(id, r)
+  return `<div class="pj-in" style="--bg:${R.bg};--acc:${R.hi}">
     <div class="pj-bar">
-      <button class="pj-close" type="button" aria-label="Retour aux projets"><span aria-hidden="true">←</span> <span>Retour<span class="lg"> aux projets</span></span></button>
-      ${p.link ? `<a class="pj-link" href="${p.link.href}" target="_blank" rel="noopener"><span class="lg">${esc(p.link.label)}</span><span class="sm">Voir le site</span> <span aria-hidden="true">↗</span></a>` : '<span></span>'}
+      <button class="pj-close" type="button"><span aria-hidden="true">←</span> Projets</button>
+      ${p.link ? `<a class="pj-link" href="${p.link.href}" target="_blank" rel="noopener">${esc(p.link.label)}</a>` : ''}
     </div>
-    ${hero(p, d)}
-    ${d.gallery.length > 1 ? gallery(p, d) : ''}
-    ${decisionHTML(id)}
-    <section class="pj-sec pj-did" aria-labelledby="h-did">
-      <header class="pj-sec-h"><h2 id="h-did">Ce que j’ai fait</h2></header>
-      <ul class="did">${(d.did ?? p.did).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      <ul class="stack" aria-label="Outils">${(d.stack ?? p.stack).map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
-    </section>
-    <section class="pj-sec pj-kpis" aria-label="Chiffres clés">
-      <div class="kpis">${d.kpis.map(kpiHTML).join('')}</div>
-    </section>
-    ${dashboard(p, d)}
-    ${d.gallery.length === 1 ? gallery(p, d) : ''}
-    <a class="pj-next" href="#projet/${next.id}" data-next="${next.id}" style="--nacc:${accOf(next.id)}">
-      <span class="eyebrow">Projet suivant</span>
-      <b>${esc(next.title)}</b>
-      <span class="pj-next-k">${esc(next.kind)}</span>
-      <span class="pj-next-go" aria-hidden="true">→</span>
+    <header class="pj-hero">
+      <div class="pj-media"><div class="pj-win" aria-hidden="true"><span class="pj-art" data-scene="${p.id}"></span></div></div>
+      <h1 class="pj-title">${esc(p.title)}</h1>
+      <div class="pj-intro"><p class="pj-pitch">${esc(p.pitch)}</p><p class="pj-credit">${esc(R.credit)}</p></div>
+    </header>
+    ${R.essai ? `<section class="es es-${R.essai}" data-essai="${R.essai}"></section>` : ''}
+    ${solo ? '' : images(p, d)}
+    ${recit}
+    ${R.graphe && R.essai !== 'graphe' ? '<section class="es es-graphe" data-essai="graphe"></section>' : ''}
+    ${dec}
+    ${annexe(id, d, r)}
+    <a class="pj-next" href="#projet/${next.id}" data-next="${next.id}" style="--nbg:${N.bg};--nacc:${N.hi}">
       <span class="pj-next-art" aria-hidden="true"><canvas></canvas></span>
+      <b>${esc(next.title)}</b>
+      <span class="pj-next-l">${esc(next.line)}</span>
     </a>
   </div>
-  <div class="lb" hidden role="dialog" aria-modal="true" aria-label="Capture en plein écran"><img alt=""><p></p><button type="button" class="lb-x">Fermer</button></div>`
-}
-
-/** La galerie défile de côté : deux flèches avancent d'une capture, et s'éteignent aux deux bouts. */
-export function wireGallery(root: HTMLElement) {
-  const gal = root.querySelector<HTMLElement>('.gal')
-  const prev = root.querySelector<HTMLButtonElement>('.gal-prev'), next = root.querySelector<HTMLButtonElement>('.gal-next')
-  if (!gal || !prev || !next) return
-  const items = () => [...gal.querySelectorAll<HTMLElement>('.gi')]
-  // une capture nettement plus large que le cadre se montre entière (classe .w)
-  for (const it of items()) {
-    const im = it.querySelector('img')
-    const wide = () => { if (im && im.naturalWidth / im.naturalHeight > 1.75) it.classList.add('w') }
-    if (im?.complete && im.naturalWidth) wide(); else im?.addEventListener('load', wide, { once: true })
-  }
-  const sync = () => {
-    const max = gal.scrollWidth - gal.clientWidth
-    prev.disabled = gal.scrollLeft <= 4
-    next.disabled = gal.scrollLeft >= max - 4
-  }
-  const go = (dir: 1 | -1) => {
-    // la capture suivante (ou précédente) vient se caler au bord gauche de la rangée
-    const x0 = gal.getBoundingClientRect().left + parseFloat(getComputedStyle(gal).paddingLeft || '0')
-    const list = items().map((el) => el.getBoundingClientRect().left - x0)
-    const to = dir > 0 ? list.find((x) => x > 8) : [...list].reverse().find((x) => x < -8)
-    if (to === undefined) return
-    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches
-    gal.scrollBy({ left: to, behavior: smooth ? 'smooth' : 'auto' })
-  }
-  prev.addEventListener('click', () => go(-1))
-  next.addEventListener('click', () => go(1))
-  gal.addEventListener('scroll', sync, { passive: true })
-  new ResizeObserver(sync).observe(gal)
-  sync()
+  <div class="lb" hidden role="dialog" aria-modal="true" aria-label="Image agrandie"><img alt=""><p></p><button type="button" class="lb-x">Fermer</button></div>`
 }

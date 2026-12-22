@@ -143,3 +143,8 @@ Reste : fluidité jamais vue sur une vraie carte graphique ni un vrai téléphon
 Constat d'Hadriel : décor étrange derrière la porte, voyageur confondu avec le pont, coupure nette entre Projets et la suite, rien à la place de la partie IA, fiche CV moins aimée que l'imprimable, outils oubliés, textes à revoir.
 Fait : façade et salle dans la même roche (arche, niches, baie dans l'axe) ; pont froid, voyageur clair ; passages sans ligne ; section IA où le visiteur tranche ; CV du site = la feuille imprimable ; 22 outils et 13 autres cités ; tous les textes réécrits pour un recruteur produit.
 Reste : fluidité jamais vue sur ses appareils ; usage de Dialog Insight à confirmer ; Rhinov sans image.
+
+## Quatrième passe du 22 déc. 2026 : sortir du gabarit
+Constat d'Hadriel : gens « trop moches », transition au clic et contenu des projets à refaire, « pas de patterns IA », fond marron regretté, CV voulu en 3D, phrases qui expliquent.
+Constat de relecture : neuf pages identiques, faites de cartes de chiffres, de puces, de pastilles et d'onglets.
+Fait : voir docs/SUITE.md. Reste : fluidité jamais vue sur ses appareils ; Rhinov toujours sans image ; pas de décision écrite pour Orchestre à l'École.

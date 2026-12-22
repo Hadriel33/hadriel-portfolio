@@ -1,0 +1,91 @@
+/* Les choses à manipuler d'une page projet (src/essais.ts). Un bloc plein cadre, sur la couleur du projet assombrie. */
+.es { position: relative; min-height: 100svh; padding: clamp(var(--s8), 8vw, var(--s10)) var(--gut); background: var(--deep); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s7) var(--s8); align-items: center; overflow: hidden; }
+.es h2 { font-size: clamp(40px, 5vw, 84px); max-width: 12ch; }
+.es-t { position: relative; z-index: 2; display: grid; gap: var(--s5); justify-items: start; }
+.es-p { font: 400 var(--t5)/1.5 var(--text); max-width: 36ch; min-height: 4.5em; color: var(--soft); text-wrap: pretty; }
+.es-b { min-height: 56px; padding: 0 var(--s6); border: 0; background: var(--acc); color: #0b0a12; font: 600 18px/1 var(--text); cursor: pointer; transition: background-color .2s; }
+.es-b[hidden] { display: inline-flex; visibility: hidden; }
+@media (hover: hover) { .es-b:hover { background: #fff; } }
+.es-n { font: 400 var(--t7)/1.5 var(--text); color: var(--dim); }
+
+/* Padel Snipe : l'horloge et les terrains */
+.co-h { font: italic 900 clamp(64px, 11vw, 176px)/.9 var(--title); font-stretch: 70%; font-variant-numeric: tabular-nums; margin-bottom: var(--s5); }
+.co-h b { font-weight: inherit; color: var(--acc); }
+.co-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.co-g p { font: 500 var(--t7)/1.4 var(--text); color: var(--soft); }
+.co-g p:nth-child(2) { color: var(--acc); }
+.co-s { height: clamp(52px, 8.4vh, 78px); padding: 0; border: 0; background: rgba(255, 255, 255, .07); color: transparent; font: 600 var(--t7)/1 var(--text); cursor: pointer; transition: background-color .12s, color .12s; }
+.co-s.on { background: #2e6bff; color: #fff; } .co-s.on[data-c="1"] { background: var(--acc); color: #0b0a12; }
+.co-s.gone { background: rgba(255, 255, 255, .03); color: rgba(255, 255, 255, .35); text-decoration: line-through; }
+.co-s.mine { background: #fff; color: #0b0a12; }
+.co-s:disabled { cursor: default; }
+
+/* Padel Snipe Smash : l'écran de la borne prend tout le bloc */
+.es-mur { padding: 0; display: block; }
+.mu { width: 100%; height: 100svh; object-fit: cover; image-rendering: pixelated; cursor: none; touch-action: pan-x; display: block; }
+.es-mur .es-t { position: absolute; left: var(--gut); top: var(--s9); pointer-events: none; gap: var(--s3); }
+.es-mur .es-p { min-height: 0; }
+.mu-n { font: italic 900 clamp(24px, 2.4vw, 36px)/1 var(--title); font-stretch: var(--tw2); } .mu-n b { font-size: 2.6em; font-weight: inherit; color: var(--acc); }
+
+/* Post-it campus : le mur */
+.es-annonces { background: #7a4f24 radial-gradient(rgba(60, 34, 10, .5) 1px, transparent 1.6px) 0 0 / 7px 9px; align-items: start; }
+.po { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s5) var(--s4); }
+.po-n { --x: 0px; --y: 0px; position: relative; aspect-ratio: 1; padding: var(--s4); border: 0; text-align: left; align-content: start; display: grid; gap: var(--s2); background: #f7e65a; color: #17120a; cursor: grab; touch-action: pan-y; user-select: none;
+  transform: translate(var(--x), var(--y)) rotate(calc((var(--i) * 37 - 80) * .035deg)); transition: transform .45s var(--ease), opacity .35s, box-shadow .3s; box-shadow: 0 10px 14px -8px rgba(30, 14, 0, .6); }
+.po-n:nth-child(3n + 2) { background: #ffb3cf; } .po-n:nth-child(4n + 3) { background: #a9e3c0; } .po-n:nth-child(5n) { background: #a8d3f5; }
+.po-n b { font: 700 clamp(15px, 1.15vw, 18px)/1.2 var(--text); } .po-n span { font: 400 clamp(13px, .98vw, 15px)/1.4 var(--text); }
+.po-n.drag { cursor: grabbing; transition: none; box-shadow: 0 30px 34px -14px rgba(30, 14, 0, .6); }
+.po-n[aria-pressed="true"] { opacity: .3; transform: translateY(16px) rotate(14deg) scale(.86); box-shadow: none; }
+.po-n.miss { outline: 4px solid #d3141b; outline-offset: 4px; } .po-n.wrong { opacity: 1; outline: 4px dashed #17120a; outline-offset: 4px; transform: none; } .po-n.good { opacity: .3; }
+
+/* Village Vivant : un visage, trois besoins */
+.hu-c { width: min(100%, 72svh); aspect-ratio: 1; height: auto; image-rendering: pixelated; justify-self: center; }
+.es-humeur h2 { font-size: clamp(64px, 9vw, 150px); color: var(--acc); max-width: none; white-space: nowrap; } .es-humeur h2 small { font-size: .36em; color: var(--soft); vertical-align: top; }
+.hu-l { font: 400 clamp(22px, 2.2vw, 32px)/1.3 var(--text); min-height: 1.3em; }
+.hu-k { font: 400 var(--t5)/1.5 var(--text); }
+.tg { padding: 6px 0; border: 0; border-bottom: 2px solid var(--acc); background: none; font: inherit; color: var(--acc); cursor: pointer; }
+.hu-s { width: min(100%, 480px); display: grid; grid-template-columns: 7ch minmax(0, 1fr) 8ch; gap: var(--s4); align-items: center; font: 400 var(--t7)/1 var(--text); }
+.es input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: ew-resize; }
+.es input[type=range]::-webkit-slider-runnable-track { height: 6px; background: linear-gradient(90deg, var(--acc) var(--v), rgba(255, 255, 255, .2) var(--v)); }
+.es input[type=range]::-moz-range-track { height: 6px; background: linear-gradient(90deg, var(--acc) var(--v), rgba(255, 255, 255, .2) var(--v)); }
+.es input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 34px; margin-top: -14px; background: #fff; border: 0; border-radius: 0; }
+.es input[type=range]::-moz-range-thumb { width: 18px; height: 34px; background: #fff; border: 0; border-radius: 0; }
+
+/* Nexta : vingt-sept feuilles, puis une seule */
+.lu { position: relative; height: min(72svh, 640px); }
+.lu i { position: absolute; left: var(--x); top: var(--y); width: 15%; min-width: 72px; aspect-ratio: 3 / 4; padding: var(--s2); background: var(--c); color: #1c0c14; font: 600 13px/1.1 var(--text); transform: rotate(var(--r)); transition: left .8s var(--ease) var(--d), top .8s var(--ease) var(--d), transform .8s var(--ease) var(--d); box-shadow: 0 8px 14px -8px rgba(20, 0, 10, .7); }
+.lu-p { position: absolute; left: 50%; top: 50%; width: min(330px, 74%); aspect-ratio: 3 / 4; transform: translate(-50%, -46%) scale(.94); background: #fff; color: #1c0c14; display: grid; align-content: end; padding: var(--s6); opacity: 0; visibility: hidden; transition: opacity .35s, transform .5s var(--ease), visibility 0s .35s; }
+.lu-p b { font: italic 900 clamp(64px, 8vw, 116px)/.86 var(--title); font-stretch: 64%; color: #c2185b; } .lu-p span { margin-top: var(--s3); font: 500 var(--t6)/1.3 var(--text); }
+.on .lu i { left: 42.5%; top: 34%; transform: rotate(calc(var(--n) * .5deg - 6deg)); }
+.on .lu-p { opacity: 1; visibility: visible; transform: translate(-50%, -50%); transition: opacity .4s .95s, transform .7s var(--ease) .95s, visibility 0s .95s; }
+
+/* Orchestre à l'École : six cordes */
+.do-c { position: absolute; inset: 0; width: 100%; height: 100%; }
+.es-don { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.es-don h2 { font-size: clamp(80px, 11vw, 180px); max-width: none; white-space: nowrap; color: var(--acc); }
+.do-p b { color: var(--acc); white-space: nowrap; }
+.do-n { width: 100%; list-style: none; margin: calc(-1 * var(--s4)) 0 var(--s3); padding: 0; display: flex; justify-content: space-between; font: 500 14px/1 var(--text); color: var(--soft); }
+
+/* Rhinov : des phrases dont on fait glisser le chiffre */
+.es-seuils { grid-template-columns: minmax(0, 1fr); align-content: center; }
+.es-seuils h2 { max-width: 16ch; } .es-seuils .es-p { max-width: 62ch; min-height: 0; }
+.se { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s6); }
+.se li { max-width: 40em; font: 400 clamp(20px, 2.1vw, 31px)/1.4 var(--text); text-wrap: pretty; }
+.se em { font-style: normal; color: var(--soft); } .se .hot em { color: var(--acc); }
+.se-v { display: inline-block; min-width: 2.9ch; padding: 0 .12em; font: italic 900 1.5em/1 var(--title); font-stretch: 70%; color: #fff; border-bottom: 3px solid rgba(255, 255, 255, .4); cursor: ew-resize; touch-action: pan-y; user-select: none; text-align: center; font-variant-numeric: tabular-nums; }
+.se .hot .se-v { color: var(--acc); border-color: var(--acc); }
+.grab, .grab * { cursor: ew-resize !important; }
+
+/* le graphique à manipuler (src/ia.ts), sans cadre */
+.es-graphe { display: block; }
+.es-graphe .bi-body { display: grid; }
+
+@media (max-width: 900px) {
+  .es, .es-don { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: var(--s6); padding: 92px var(--gut) var(--s8); }
+  .es-p { min-height: 4.5em; }
+  .po { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s3); } .po-n { aspect-ratio: auto; min-height: 164px; padding: var(--s3); }
+  .hu-c { width: 62vw; }
+  .es-mur { padding: 0; } .mu { height: 86svh; object-position: 22% 50%; touch-action: none; }
+  .lu { height: 108vw; } .lu i { font-size: 11px; min-width: 0; width: 17%; padding: 6px; }
+  .es-don { min-height: 92svh; align-content: end; } .do-c { bottom: 46%; height: 54%; }
+}

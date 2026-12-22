@@ -4,7 +4,7 @@
    LAYOUT  la situation en grand, puis trois colonnes qui se remplissent au fil des réponses */
 #ia.sec { padding-bottom: var(--s9); }
 #ia .lead { color: #d9d5e0; }
-.pt-card { --a: #8e88c8; position: relative; overflow: hidden; border: 1px solid var(--line2); background: #100e26; padding: var(--s6); min-height: 500px; display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; }
+.pt-card { --a: #8e88c8; position: relative; overflow: hidden; background: #100e26; padding: var(--s6); min-height: 500px; display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; }
 .pt-card[data-a="seule"] { --a: #59c96b; } .pt-card[data-a="avec"] { --a: var(--lime); } .pt-card[data-a="jamais"] { --a: #ff5fd2; }
 .pt-card .champ { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pt-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(16, 14, 38, .94) 0, rgba(16, 14, 38, .8) 34%, rgba(16, 14, 38, 0) 54%); pointer-events: none; }
@@ -30,19 +30,17 @@
 .pt-p:hover { text-decoration-color: var(--a); }
 .pt [hidden] { display: none; }
 
-.pt-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line2); border-top: 0; background: var(--panel); }
-.pt-l { padding: var(--s5); min-height: 208px; box-shadow: inset 0 3px 0 var(--c); }
-.pt-l + .pt-l { border-left: 1px solid var(--line2); }
+.pt-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--s7); padding: var(--s7) var(--s6) 0; }
+.pt-l { min-height: 196px; }
 .l-seule { --c: #59c96b; } .l-avec { --c: var(--lime); } .l-jamais { --c: #ff5fd2; }
-.pt-l h4 { margin: 0 0 var(--s3); font: italic 900 22px/1.05 var(--title); font-stretch: var(--tw2); word-spacing: .12em; }
+.pt-l h4 { margin: 0 0 var(--s3); font: italic 900 clamp(26px, 2.4vw, 36px)/1 var(--title); font-stretch: var(--tw2); word-spacing: .12em; color: var(--c); }
 .pt-l ul { list-style: none; margin: 0; padding: 0; display: grid; }
 .pt-l li { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s var(--ease), opacity .4s .1s; }
 .pt-l li.on { grid-template-rows: 1fr; opacity: 1; }
-.pt-l li button { overflow: hidden; min-height: 0; padding: 0 0 0 var(--s4); position: relative; text-align: left; font: 400 var(--t7)/1.4 var(--text); color: #d9d5e0; background: none; border: 0; cursor: pointer; }
-.pt-l li.on button { padding: 9px 0 9px var(--s4); }
-.pt-l li button::before { content: ''; position: absolute; left: 0; top: 16px; width: 6px; height: 6px; background: var(--c); }
+.pt-l li button { overflow: hidden; min-height: 0; padding: 0; position: relative; text-align: left; font: 400 var(--t7)/1.4 var(--text); color: #d9d5e0; background: none; border: 0; cursor: pointer; }
+.pt-l li.on button { padding: 8px 0; }
 .pt-l li button:hover, .pt-l li.now button { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--c); }
-.pt-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s6); padding: var(--s5); border: 1px solid var(--line2); border-top: 0; background: var(--panel); }
+.pt-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s6); padding: var(--s5) var(--s6); }
 .pt-end p { margin: 0; font: 500 var(--t5)/1.4 var(--text); }
 .pt-all { min-height: 44px; padding: 0; font: 500 var(--t7)/1 var(--text); color: var(--ink); background: none; border: 0; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: var(--line2); cursor: pointer; }
 .pt-all:hover { text-decoration-color: var(--lime); }
@@ -50,8 +48,8 @@
   .pt-card { padding: var(--s5) var(--s4); min-height: 620px; }
   .pt-card::after { background: linear-gradient(180deg, rgba(16, 14, 38, .84), rgba(16, 14, 38, .7) 60%, rgba(16, 14, 38, .3)); }
   .pt-q { display: grid; } .pt-t { margin-bottom: var(--s5); }
-  .pt-board { grid-template-columns: minmax(0, 1fr); }
-  .pt-l { min-height: 0; padding: var(--s4); } .pt-l + .pt-l { border-left: 0; }
+  .pt-board { grid-template-columns: minmax(0, 1fr); gap: var(--s5); padding: var(--s6) var(--s4) 0; }
+  .pt-l { min-height: 0; }
   .pt-end { padding: var(--s4); }
 }
 @media (prefers-reduced-motion: reduce) { .pt-a, .pt-l li { transition: none; } }

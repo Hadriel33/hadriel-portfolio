@@ -20,6 +20,7 @@
 // plus rendue, et le canvas du moteur passe dans l'en-tête de la page, en grand, le temps qu'elle reste ouverte.
 // Les lumières sont des uniformes partagés avec le voyage et la fiche du CV : toutes celles dont on a besoin sont
 // posées juste avant chaque rendu, les lumières inutiles éteintes.
+import { RECITS } from './recits'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { GlyphRenderer } from './engine/renderer'
@@ -32,7 +33,7 @@ import { PS_BODY, PS_HANDLE, PS_HOLES } from './padelLogo'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const TAU = Math.PI * 2
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
-const BG = '#0d0e17' // le fond de la fenêtre de la carte (--pw dans matrix.css)
+// le fond d'une scène : la couleur de son projet (recits.ts), celle de sa carte et de sa page
 
 // ---------- outils de construction ----------
 type Light = { p: THREE.Vector3; col: string; r: number; k: number; local?: boolean }
@@ -484,14 +485,11 @@ function fitOf(b: Built, cam: THREE.PerspectiveCamera) {
 
 // ---------- la salle ----------
 type Card = { i: number; id: string; art: HTMLElement; snap: HTMLCanvasElement; g: CanvasRenderingContext2D; dio: Built | null; t: number; dirty: boolean; failed: boolean }
-export type Zoom = { c: number; fx: number; fy: number; draw: (g: CanvasRenderingContext2D, k: number, tx: number, ty: number, vw: number, vh: number) => void }
 export type Hall = {
   /** À chaque image (main.ts) : la salle est-elle montrée, et quelle carte est au centre (-1 : aucune). */
   update: (show: boolean, center: number) => void
   /** Le pointeur sur la carte du centre (x, y de 0 à 1 dans sa fenêtre), ou null. */
   pointer: (art: HTMLElement, x: number | null, y?: number) => void
-  /** Entrer dans la carte : la scène, figée, à grossir jusqu'à passer entre ses caractères. */
-  zoom: (art: HTMLElement) => Zoom | null
   /** La page d'un projet : son diorama en grand dans `host`, rendu par le moteur de la salle (déplacé, pas
    *  recréé). `thumb` reçoit l'image fixe d'une autre carte (le projet suivant). Résout false si le diorama ne
    *  peut pas être rendu : la page garde alors la scène 2D. */
@@ -531,7 +529,7 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
       canvas = document.createElement('canvas')
       canvas.className = 'dio dio-live'
       canvas.setAttribute('aria-hidden', 'true')
-      gr = new GlyphRenderer(canvas, scene, camera, { cell: 5, ss: 1, bloom: 0.42, bloomRadius: 0.3, bloomThreshold: 0.86, bg: new THREE.Color(BG), gain: 2.15, boost: 2.9, sat: 1, jitter: 0.3 })
+      gr = new GlyphRenderer(canvas, scene, camera, { cell: 5, ss: 1, bloom: 0.42, bloomRadius: 0.3, bloomThreshold: 0.86, bg: new THREE.Color('#000'), gain: 2.15, boost: 2.9, sat: 1, jitter: 0.3 })
       gr.renderer.setPixelRatio(PR)
     } catch {
       dead = true
@@ -657,6 +655,7 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
     if (!gr || !c.dio) return
     for (const o of cards) if (o.dio) { const on = o === c; o.dio.root.visible = on; o.dio.ov.visible = on }
     pose(c, interactive)
+    gr.p.bg.set(RECITS[c.id].bg)
     // les lumières sont partagées : on les rend telles qu'on les a trouvées (le voyage ne repose pas tout à
     // chaque image : ni le contre-jour, ni la couleur du brouillard, ni les ombres au sol)
     keep.save()
@@ -837,63 +836,5 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
     },
     page,
     unpage,
-    zoom(art) {
-      const c = cards.find((o) => o.art === art)
-      if (!c || !c.dio || !gr || !canvas || !ready || pg) return null
-      const R = c.snap.getBoundingClientRect()
-      if (!R.width) return null
-      // l'image de la carte telle qu'on la voit (avec sa lueur), puis une image trois fois plus fine et sans
-      // lueur : les glyphes restent nets pendant qu'ils grossissent, et l'espace entre eux reste noir
-      snap(c)
-      const pr = gr.renderer.getPixelRatio(), bloom = gr.p.bloom
-      gr.renderer.setPixelRatio(Math.min(4, pr * 3)); gr.setSize(W, H); gr.regrid()
-      gr.p.bloom = 0
-      draw(c, c.i === live)
-      gr.p.bloom = bloom
-      const hi = document.createElement('canvas')
-      hi.width = canvas.width; hi.height = canvas.height
-      const hg = hi.getContext('2d', { willReadFrequently: true })!
-      hg.drawImage(canvas, 0, 0)
-      const cp = (gr.glyphs.mat.uniforms.uCellPx.value as THREE.Vector2).clone()
-      gr.renderer.setPixelRatio(pr); gr.setSize(W, H); gr.regrid()
-      if (live === c.i) draw(c, true)
-      const sx = R.width / hi.width, sy = R.height / hi.height
-      const cw = cp.x * sx, ch = cp.y * sy
-      const cols = Math.round(hi.width / cp.x), rows = Math.round(hi.height / cp.y)
-      // le point visé : le cœur lumineux de la scène (barycentre de la lumière), calé entre deux colonnes de
-      // caractères ; en grossissant, l'écran reste plein de glyphes (on ne plonge jamais dans le vide autour du décor)
-      const img = hg.getImageData(0, 0, hi.width, hi.height).data
-      let sw = 0, sx0 = 0, sy0 = 0
-      const st = Math.max(2, Math.round(cp.x / 2))
-      for (let y = 0; y < hi.height; y += st) for (let x = 0; x < hi.width; x += st) {
-        const o = (y * hi.width + x) * 4, w = img[o] + img[o + 1] + img[o + 2]
-        if (w < 60) continue
-        sw += w; sx0 += x * w; sy0 += y * w
-      }
-      const mx = sw ? sx0 / sw : hi.width / 2, my = sw ? sy0 / sw : hi.height * 0.48
-      const bi = Math.max(1, Math.min(cols - 2, Math.round(mx / cp.x) - 1)), bj = Math.max(1, Math.min(rows - 2, Math.floor(my / cp.y)))
-      const fx = R.left + (bi + 1) * cw, fy = R.top + (bj + 0.5) * ch
-      return {
-        c: cw, fx, fy,
-        draw(g, k, tx, ty, vw, vh) {
-          // seule la partie visible de l'image est copiée (à fort grossissement, quelques pixels)
-          const X = (x: number) => tx + (x - fx) * k, Y = (y: number) => ty + (y - fy) * k
-          const x0 = Math.max(R.left, fx - tx / k), x1 = Math.min(R.right, fx + (vw - tx) / k)
-          const y0 = Math.max(R.top, fy - ty / k), y1 = Math.min(R.bottom, fy + (vh - ty) / k)
-          if (x1 <= x0 || y1 <= y0) return
-          g.imageSmoothingEnabled = true
-          g.imageSmoothingQuality = 'high'
-          g.drawImage(hi, (x0 - R.left) / sx, (y0 - R.top) / sy, Math.max(1, (x1 - x0) / sx), Math.max(1, (y1 - y0) / sy), X(x0), Y(y0), (x1 - x0) * k, (y1 - y0) * k)
-          // la lueur s'efface dans les premiers instants
-          const a = 1 - Math.min(1, Math.log(k) / Math.log(4))
-          if (a > 0.01) {
-            const ox = c.snap.width / R.width, oy = c.snap.height / R.height
-            g.globalAlpha = a
-            g.drawImage(c.snap, (x0 - R.left) * ox, (y0 - R.top) * oy, Math.max(1, (x1 - x0) * ox), Math.max(1, (y1 - y0) * oy), X(x0), Y(y0), (x1 - x0) * k, (y1 - y0) * k)
-            g.globalAlpha = 1
-          }
-        },
-      }
-    },
   }
 }

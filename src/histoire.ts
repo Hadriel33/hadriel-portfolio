@@ -6,6 +6,7 @@
 //   Marketing il n'y a personne              la cape       des gens arrivent, avec leurs feux
 //   IA        la porte est fermée            le serpent    il marche à côté, se glisse entre les barreaux, la grille monte
 // Tout suit le niveau de la pièce (0..1) et la position du voyageur : on remonte la page, l'obstacle revient.
+import type { Hero, Look } from './engine/hero'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { lit } from './engine/lit'
@@ -84,8 +85,9 @@ export function buildThorns(pathX: PathX, parent: THREE.Object3D) {
   })
   let was = 0
   const green = new THREE.Color(0.55, 0.9, 0.45), steel = new THREE.Color(1.3, 1.5, 0.9)
-  return (level: number, emit: Emit | null) => {
-    const k = ss((level - 0.35) / 0.6)
+  return (level: number, emit: Emit | null, heroZ: number) => {
+    // coupées à l'arrêt Tech ; passées derrière lui, elles ont fini de tomber (la caméra ne traverse pas de branche)
+    const k = Math.max(ss((level - 0.35) / 0.6), level > 0.3 ? ss((THORNS_Z - 0.6 - heroZ) / 1.6) : 0)
     for (const { grp, s } of sides) {
       grp.visible = k < 0.985
       grp.rotation.z = -s * k * 1.25; grp.position.x = cx + s * (2.0 + k * 0.9); grp.position.y = WATER - k * 1.5
@@ -100,59 +102,65 @@ export function buildThorns(pathX: PathX, parent: THREE.Object3D) {
 
 // ---------- 4. les gens : ils arrivent au bord de la route, une lumière à la main ----------
 export type Folk = { p: THREE.Vector3; k: number }
-export function buildFolk(pathX: PathX, parent: THREE.Object3D) {
-  const R = rng(9), all: { g: THREE.Group; x: number; z: number; d: number; ph: number }[] = [], lights: { f: Folk; d: number }[] = []
-  // à gauche, au bord des dalles ; à droite, sur des pierres dans l'eau (la caméra passe de ce côté)
-  const rows = [-66.9, -68.3, -69.4, -70.9, -72.2, -73.4, -74.9, -76.1, -84.6, -86.2, -87.6, -89.2]
-  rows.forEach((z, n) => {
-    for (const s of [-1, 1]) {
-      if (s > 0 && (z < -78 || n < 2)) continue // la stèle suivante est de ce côté
-      const zz = z + (R() - 0.5) * 0.5, x = pathX(zz) + (s < 0 ? -1.12 - R() * 0.12 : 2.35 + R() * 0.5), out = s > 0
-      const h = 1.42 + R() * 0.32, m = ['laine', 'capuche', 'cuir', 'toile'][(n * 2 + (s > 0 ? 1 : 0)) % 4], g = new THREE.Group()
-      const PRO: [number, number][] = [[0.001, 0], [0.33, 0], [0.29, 0.22], [0.23, 0.5], [0.275, 0.68], [0.235, 0.755], [0.13, 0.785], [0.185, 0.84], [0.18, 0.925], [0.09, 1], [0.001, 1.02]]
-      const cloak = new THREE.Mesh(new THREE.LatheGeometry(PRO.map(([q, y]) => new THREE.Vector2(q, y * h)), 16), lit(m, { grain: 0.4, grainScale: 12 }))
-      cloak.scale.x = 0.8 // des épaules, tournées vers la route
-      // la lumière qu'il tient devant lui, et le bras qui la porte
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.11), lit('lampe', { emitBoost: 1.1, grain: 0.05 })); lamp.position.set(-s * 0.4, h * 0.56, 0.05)
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.34, 7), lit(m, { grain: 0.4 })); arm.rotation.z = -s * 1.35; arm.position.set(-s * 0.26, h * 0.64, 0.05)
-      g.add(cloak, lamp, arm)
-      if (out) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.56, 0.7, 11), lit('pavé', { grainScale: 5 })); st.position.y = -0.35; g.add(st) }
-      bake(g); g.position.set(x, DECK, zz); g.rotation.y = (R() - 0.5) * 0.5; parent.add(g)
-      const d = clamp((-66 - z) / 24) * 0.62 + (s > 0 ? 0.06 : 0)
-      all.push({ g, x, z: zz, d, ph: R() * 6 })
-      if (n % 2 === 0) lights.push({ f: { p: V(x - s * 0.42, DECK + h * 0.6, zz), k: 0 }, d })
-    }
+// Neuf personnes, chacune la sienne : on se parle, on regarde passer le voyageur, on attend devant la porte. Le corps est
+// celui du voyageur (hero.ts, person) ; avant, des formes tournées au tour, « trop moches » (Hadriel, 22 déc.).
+// x : écart au milieu de la route ; yaw : 0 face à la caméra, ±π/2 vers la route, π vers la porte.
+type Who = Look & { z: number; x: number; yaw: number; h: number }
+const WHO: Who[] = [
+  { z: -68.6, x: -1.2, yaw: 0.85, h: 0.97, coat: '#b9713c', legs: '#3d3448', head: 'chignon', hair: '#4a2a1c', robe: 0.62, scarf: '#ead7b2', lamp: true, t: 0.3 },
+  { z: -69.5, x: -1.42, yaw: 0.35, h: 0.72, coat: '#c9a45a', legs: '#4b4560', head: 'bonnet', scarf: '#b2452f', t: 1.1 },
+  { z: -72.6, x: 1.22, yaw: -1.0, h: 1.03, coat: '#5f6b46', legs: '#3b3040', head: 'court', hair: '#1f1714', robe: 0.42, pack: '#8a5a34', lamp: true, t: 1.7 },
+  { z: -74.6, x: -1.2, yaw: 2.3, h: 1.0, coat: '#8c3f35', legs: '#352c3c', head: 'capuche', robe: 0.9, lamp: true, t: 0.8 },
+  { z: -75.5, x: -1.3, yaw: 0.55, h: 0.95, coat: '#d2b68c', legs: '#54405a', head: 'long', hair: '#8a4a26', robe: 0.75, t: 2.2, bow: 0.12 },
+  { z: -79.6, x: -1.2, yaw: 1.5, h: 1.04, coat: '#6d4a6b', legs: '#2f2838', head: 'bonnet', scarf: '#d59a4a', robe: 0.5, lamp: true, t: 0.5 },
+  { z: -85.4, x: -1.25, yaw: 2.6, h: 0.99, coat: '#a8763f', legs: '#40364a', head: 'capuche', robe: 0.85, lamp: true, t: 1.4 },
+  { z: -86.3, x: -1.05, yaw: 3.0, h: 0.7, coat: '#c2593c', legs: '#4b4560', head: 'court', hair: '#5a3520', t: 0.2 },
+  { z: -88.2, x: 1.25, yaw: -2.7, h: 1.01, coat: '#7a7f5a', legs: '#352c3c', head: 'chignon', hair: '#c9b7a0', robe: 0.8, scarf: '#a63d4a', lamp: true, t: 2.0 },
+]
+export function buildFolk(pathX: PathX, parent: THREE.Object3D, hero: Hero) {
+  const all: { g: THREE.Group; show: (x: number) => void; x: number; z: number; d: number; ph: number; f: Folk | null }[] = []
+  const jobs = WHO.map((w, n) => () => {
+    const { g, lamp, show } = hero.person(w), x = pathX(w.z) + w.x
+    g.scale.setScalar(w.h); g.position.set(x, DECK, w.z); g.rotation.y = w.yaw; g.updateMatrixWorld(true); g.visible = false; parent.add(g)
+    const f = w.lamp ? { p: lamp.applyMatrix4(g.matrixWorld), k: 0 } : null
+    if (f) folk.push(f)
+    all.push({ g, show, x, z: w.z, d: clamp((-66 - w.z) / 24) * 0.62, ph: n * 1.7, f })
   })
-  const warm = new THREE.Color(1.5, 0.95, 0.45)
+  const folk: Folk[] = [], warm = new THREE.Color(1.5, 0.95, 0.45)
   return {
-    folk: lights.map((l) => l.f),
+    jobs, folk,
     update(k: number, t: number, emit: Emit | null) {
       for (const c of all) {
-        const v = ss((k - c.d) / 0.2), was = c.g.visible
+        const v = clamp((k - c.d) / 0.24), was = c.g.visible
         c.g.visible = v > 0.01
-        // ils sortent de l'ombre, du bas vers le haut, dans une gerbe d'étincelles
-        c.g.scale.set(0.6 + 0.4 * v, Math.max(0.01, v), 0.6 + 0.4 * v)
-        c.g.rotation.z = Math.sin(t * 1.1 + c.ph) * 0.018
-        if (emit && c.g.visible && !was) for (let i = 0; i < 10; i++) emit(c.x + (Math.random() - 0.5) * 0.5, DECK + Math.random() * 1.2, c.z + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.3, 0.5 + Math.random() * 0.6, 0, 0.7, '.*+\''[i % 4], warm, 0.13)
+        if (c.g.visible) { c.show(v > 0.99 ? 2 : v); c.g.rotation.z = Math.sin(t * 0.9 + c.ph) * 0.012 }
+        // des étincelles là où la silhouette est en train de se composer
+        if (emit && v > 0.01 && v < 0.95 && (!was || Math.random() < 0.6)) emit(c.x + (Math.random() - 0.5) * 0.55, DECK + v * 1.7 + (Math.random() - 0.5) * 0.3, c.z + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.3, 0.4 + Math.random() * 0.5, 0, 0.6, '.*+\''[Math.floor(Math.random() * 4)], warm, 0.12)
+        if (c.f) c.f.k = v
       }
-      for (const l of lights) l.f.k = ss((k - l.d) / 0.2)
     },
   }
 }
 
 // ---------- 5. la grille de la porte ----------
 export function buildGate(x: number, z: number, hw: number, spring: number, parent: THREE.Object3D) {
-  const g = new THREE.Group(), n = 6, bar = (w: number, h: number, bx: number, by: number) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.09), lit('fer')); b.position.set(bx, by, 0); g.add(b) }
+  const g = new THREE.Group(), n = 5, mat = lit('fer'), up: THREE.Mesh[] = [], flat: THREE.Mesh[] = []
   // les barreaux suivent l'arche de la porte
   for (let i = -n + 1; i < n; i++) {
     const bx = (i * hw) / n, h = spring + Math.sqrt(hw * hw - bx * bx) + 0.1
-    bar(0.085, h - 0.1, bx, h / 2 + 0.05)
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 4), lit('fer')); tip.position.set(bx, 0.04, 0); tip.rotation.x = Math.PI; g.add(tip)
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1, h - 0.1, 0.1), mat), tip = new THREE.Mesh(new THREE.ConeGeometry(0.8, 0.26, 4), mat)
+    b.position.set(bx, h / 2 + 0.05, 0); tip.position.set(bx, 0.02, 0); tip.rotation.x = Math.PI; up.push(b, tip); g.add(b, tip)
   }
-  for (const y of [0.9, 2.2, spring]) bar(hw * 2, 0.1, 0, y)
-  bake(g); g.position.set(x, 0, z); parent.add(g)
-  // elle monte dans l'épaisseur du mur : la façade la cache
-  return (k: number) => { g.position.y = ss(k) * (spring + hw + 0.3); g.visible = k < 0.995 }
+  for (const y of [0.9, 2.2, spring]) { const b = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 1, 0.1), mat); b.position.y = y; flat.push(b); g.add(b) }
+  g.position.set(x, 0, z); parent.add(g)
+  // Elle monte dans l'épaisseur du mur : la façade la cache. `cell` : la taille d'une case de l'image, à cette distance ;
+  // un barreau plus fin qu'une case disparaissait une fois sur deux.
+  return (k: number, cell = 0) => {
+    g.position.y = ss(k) * (spring + hw + 0.3); g.visible = k < 0.995
+    const w = clamp(cell * 1.08, 0.095, 0.26)
+    for (const b of up) { b.scale.x = w; if (b.geometry.type === 'ConeGeometry') b.scale.z = 0.09 }
+    for (const b of flat) b.scale.y = w
+  }
 }
 
 // ---------- 5. le serpent, au sol, à côté de lui ----------

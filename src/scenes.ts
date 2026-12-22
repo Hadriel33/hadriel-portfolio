@@ -22,9 +22,6 @@
 // depuis un atlas (une tuile par glyphe et par couleur, dessinée une fois) ; seule la carte du centre
 // est animée (20 images par seconde au plus), les autres gardent leur dernière image. Aucune animation en
 // mouvement réduit. Une seule boucle pour toutes les cartes, coupée hors écran.
-//
-// zoomSource() et drawZoom() servent à l'entrée dans un projet (src/matrix.ts) : la scène est redessinée à
-// n'importe quel grossissement, pour passer entre les caractères.
 
 const MONO = '"Departure Mono", ui-monospace, monospace'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -807,53 +804,4 @@ export function sceneLight(el: HTMLElement, x: number | null, y = 0.5) {
   // les plans débordent de 5 % de chaque côté de la fenêtre (.lyr, matrix.css)
   I.lx = (x + 0.05) / 1.1; I.ly = (y + 0.05) / 1.1; I.lt = 1
   wake()
-}
-
-// ---------- grossissement de la scène, pour entrer dans une carte ----------
-export type ZoomSrc = { I: Inst; rects: DOMRect[]; c: number; fx: number; fy: number }
-
-/** Le point visé : une cellule vide dans tous les plans, près du centre (on passe entre les caractères). */
-export function zoomSource(el: HTMLElement | null): ZoomSrc | null {
-  const I = el ? byEl.get(el) : undefined
-  if (!el || !I || !I.ready || !I.cols) return null
-  const rects = I.layers.map((li) => li.cv.getBoundingClientRect())
-  const R = rects[Math.min(1, rects.length - 1)], box = el.getBoundingClientRect()
-  const c = R.width / I.cols, ch = R.height / I.rows
-  const ci = Math.floor((box.left + box.width / 2 - R.left) / c), cj = Math.floor((box.top + box.height * 0.48 - R.top) / ch)
-  const empty = (i: number, j: number) => I.layers.every((li, n) => { const r = rects[n]; const ii = Math.floor((R.left + (i + 0.5) * c - r.left) / (r.width / I.cols)), jj = Math.floor((R.top + (j + 0.5) * ch - r.top) / (r.height / I.rows)); return ii < 0 || jj < 0 || ii >= I.cols || jj >= I.rows || !li.ch[jj * I.cols + ii] })
-  let bi = ci, bj = cj, best = 1e9
-  for (let j = Math.max(1, cj - 8); j < Math.min(I.rows - 2, cj + 8); j++) for (let i = Math.max(1, ci - 14); i < Math.min(I.cols - 2, ci + 14); i++) {
-    if (!empty(i, j) || !empty(i + 1, j)) continue
-    const dd = ((i - ci) / 1.6) ** 2 + (j - cj) ** 2
-    if (dd < best) { best = dd; bi = i; bj = j }
-  }
-  return { I, rects, c, fx: R.left + (bi + 1) * c, fy: R.top + (bj + 0.5) * ch }
-}
-
-/** Dessine la scène grossie k fois : le point visé (fx, fy) tombe en (tx, ty) à l'écran (px CSS). */
-export function drawZoom(g: CanvasRenderingContext2D, z: ZoomSrc, k: number, tx: number, ty: number, vw: number, vh: number) {
-  const { I, rects, fx, fy } = z
-  const X = (x: number) => tx + (x - fx) * k, Y = (y: number) => ty + (y - fy) * k
-  g.textAlign = 'center'; g.textBaseline = 'middle'
-  I.layers.forEach((li, n) => {
-    const r = rects[n], cw = r.width / I.cols, ch = r.height / I.rows, sw = cw * k, sh = ch * k
-    const i0 = Math.max(0, Math.floor((fx + (-sw - tx) / k - r.left) / cw)), i1 = Math.min(I.cols - 1, Math.ceil((fx + (vw + sw - tx) / k - r.left) / cw))
-    const j0 = Math.max(0, Math.floor((fy + (-sh - ty) / k - r.top) / ch)), j1 = Math.min(I.rows - 1, Math.ceil((fy + (vh + sh - ty) / k - r.top) / ch))
-    g.font = `${Math.round(sh * 1.02)}px ${MONO}`
-    for (let j = j0; j <= j1; j++) {
-      const y = Y(r.top + (j + 0.56) * ch)
-      for (let i = i0; i <= i1; i++) {
-        const o = j * I.cols + i, c = li.ch[o]
-        if (!c) continue
-        g.fillStyle = css(li.ck[o])
-        g.fillText(c, X(r.left + (i + 0.5) * cw), y)
-      }
-    }
-    if (li.L.glow) {
-      g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true
-      g.globalAlpha = li.L.glow * (1 - Math.min(1, Math.log(k) / 3))
-      if (g.globalAlpha > 0.01) g.drawImage(li.gb, X(r.left), Y(r.top), r.width * k, r.height * k)
-      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
-    }
-  })
 }

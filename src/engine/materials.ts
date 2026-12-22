@@ -73,7 +73,7 @@ export const MATS: Mat[] = [
   // personnage d'un coup d'œil (tissu tramé, laine en mailles, cuir piqué, toile en plis, peau lisse, liseré qui luit).
   // Elles ne montent pas toutes au glyphe le plus dense : c'est la forme du glyphe qui dit la matière.
   { name: 'laine', ramp: ' .,:;+x#', color: '#7d4256', shine: 0.1, dither: 1.1, bright: 0.85, haze: 0.35 },
-  { name: 'capuche', ramp: ' .,:;nmm', color: '#f1d9c3', shine: 0.08, dither: 0.9, bright: 1.12, haze: 0.3 },
+  { name: 'capuche', ramp: ' .,:;nmm', color: '#e2bf9f', shine: 0.05, dither: 0.9, bright: 0.86, haze: 0.3 },
   { name: 'visage', ramp: ' .,:;coO', color: '#e6a47c', shine: 0.2, dither: 0.6, bright: 0.95, haze: 0.3 },
   { name: 'chausses', ramp: ' .,:;!||', color: '#4b4560', dither: 1.0, bright: 0.72, haze: 0.4 },
   { name: 'sellier', ramp: ' .,-:===', color: '#b06a33', shine: 0.35, dither: 0.9, bright: 1.0, haze: 0.35 },
@@ -93,6 +93,8 @@ export const MATS: Mat[] = [
   { name: 'ronce', ramp: ' .,;%&#8', edge: '~|/\\', color: '#6a8f4e', grain: 0.5, dither: 1.1, bright: 0.72, haze: 0.4 },
   // la lueur au fond d'une niche : la chaleur de sa flamme sur la pierre
   { name: 'lueur', ramp: ' ..,:;=+', color: '#e0702c', emit: 0.62, grain: 0.35, grainScale: 9, dither: 1.2, bright: 0.62, haze: 0.1 },
+  // les habits des gens : la couleur vient des sommets (hero.ts, person)
+  { name: 'étoffe', ramp: ' .,:;+x%', color: '#ffffff', shine: 0.08, dither: 1.0, bright: 0.9, haze: 0.3 },
 ]
 export const MAT = Object.fromEntries(MATS.map((m, i) => [m.name, i])) as Record<string, number>
 

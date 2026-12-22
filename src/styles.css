@@ -74,7 +74,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .up.in { opacity: 1; transform: none; }
 /* titres : ils entrent larges et se resserrent sur l'axe de largeur d'Anybody, en se dévoilant de gauche à droite */
 .tt { clip-path: inset(-.3em 100% -.3em -.3em); font-stretch: 118%; transition: clip-path 1s var(--ease), font-stretch 1.3s var(--ease); }
-.tt.in, .pj-sec.in .tt, .pj-sec-h.in .tt { clip-path: inset(-.3em -.6em -.3em -.3em); font-stretch: var(--tw); }
+.tt.in { clip-path: inset(-.3em -.6em -.3em -.3em); font-stretch: var(--tw); }
 
 
 /* ---------- nav ---------- */
@@ -200,10 +200,11 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 
 /* ---------- boîte à outils : les quatre outils du poste visé en grand, douze autres dessous (src/toolbox.ts) ---------- */
 .tools { background: var(--night); padding-top: var(--sec); }
-/* la nuit descend le long de la page : un indigo au sortir du crépuscule du voyage (Outils), la nuit pleine au contact.
-   Sélecteurs d'id : les feuilles des sections (ia.css, cvsheet.css) arrivent après celle-ci. */
-#outils { background: #120f2a linear-gradient(#120f2a, #100e26); }
-#cv { background: #0e0c21 linear-gradient(#0e0c21, var(--night)); }
+/* la page change de terre en descendant : le bleu de la nuit (IA) vire à la prune, puis au cuir du sac (Outils), plus sombre
+   sous le CV, et revient à la nuit au bord du feu. Hadriel, 22 déc. : « le fond marron … travailler la transition bleu
+   vers marron ». Les caractères du passage (curtain.ts) montent à la couleur du cuir. */
+#ia { background: #100e26 linear-gradient(#100e26 calc(100% - 130vh), #1f1230 calc(100% - 80vh), #34172a calc(100% - 34vh), #3c1f1c); }
+#outils { background: #3b2214 linear-gradient(#3b2214 60%, #2a1810); }
 .tools-head { padding: 0 var(--gut); box-sizing: content-box; }
 .tb { position: relative; }
 .tb-cv { position: absolute; left: 0; top: 0; width: 100%; display: block; pointer-events: none; z-index: 1; }
@@ -325,7 +326,7 @@ html.fire-snake .catch { opacity: 0; transition: opacity .4s; }
 .catch { transition: opacity .4s; }
 
 /* sous la grille du sac : le reste des outils, en une ligne */
-.tb-more { margin: 0 auto; padding-top: var(--s6); padding-bottom: 14vh; font: 400 var(--t6)/1.6 var(--text); color: #c3bfd0; }
+.tb-more { margin: 0 auto; padding-top: var(--s6); padding-bottom: 14vh; font: 400 var(--t6)/1.6 var(--text); color: #e6cdb8; }
 .tb-more b { color: var(--ink); font-weight: 600; margin-right: var(--s2); }
 
 /* au-dessus de la feuille blanche du CV, la barre du menu devient pleine */

@@ -399,9 +399,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const cw = buildCauseway(pathX, START_Z + 11, GATE_Z + 4, PLAZAS, FORD)
     deck = cw.group
     scene.add(cw.group)
-    ford = buildFord(pathX, scene); thorns = buildThorns(pathX, scene); folk = buildFolk(pathX, scene); grille = buildGate(pathX(GATE_Z), GATE_Z - 0.5, SANCT.door.hw, SANCT.door.spring, scene)
-    // les feux des gens comptent parmi les lumières, une fois allumés
-    for (const f of folk.folk) torches.push({ flame: null, p: f.p, folk: f })
+    ford = buildFord(pathX, scene); thorns = buildThorns(pathX, scene);  grille = buildGate(pathX(GATE_Z), GATE_Z - 0.5, SANCT.door.hw, SANCT.door.spring, scene)
   })
 
   // --- le décor se construit par morceaux, après la première image ---
@@ -409,7 +407,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   // fois entre les images (10 ms par tâche) au lieu d'un seul bloc au chargement. L'accueil (le sol, le feu de camp,
   // le voyageur, le ciel) se dessine d'abord ; le reste arrive du plus proche au plus lointain.
   const jobs: (() => void)[] = []
-  let pumpT = 0
+  let pumpT = 0, booted = false
   const pump = () => {
     pumpT = 0
     const t0 = performance.now()
@@ -573,6 +571,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
 
   // --- la porte de pierre et la salle ---
   const winLight = V()
+  let emblem: THREE.Mesh | null = null
   jobs.push(() => {
     const gx = pathX(GATE_Z)
     // le logo HD, en relief doré au-dessus de l'arche (la façade elle-même : sanctuaire.ts)
@@ -580,7 +579,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       if (!g) return
       const emb = new THREE.Mesh(g, lit('blason', { grain: 0.2 }))
       emb.position.set(gx, 8.1, GATE_Z + 0.62)
-      scene.add(emb)
+      scene.add(emb); emblem = emb
     })
     // salle : des dalles au sol
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 40, 52, 80).rotateX(-Math.PI / 2), lit('dalle', { grain: 0.6, grainScale: 1.2, patch: 0.6 }))
@@ -632,6 +631,10 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   let hero: Hero | null = null
   Hero.load(new URL('./models/voyageur.json', document.baseURI).href, 0).then((h) => {
     hero = h
+    // les gens de l'arrêt Marketing : le corps du voyageur, une personne par tâche ; leurs lanternes comptent parmi les lumières
+    const fk = folk = buildFolk(pathX, scene, h)
+    for (const job of fk.jobs) jobs.push(() => { const n = fk.folk.length; job(); for (const f of fk.folk.slice(n)) torches.push({ flame: null, p: f.p, folk: f }) })
+    if (booted) startJobs()
     h.addTo(scene, gr.overlay)
     h.root.position.set(pathX(START_Z), H(pathX(START_Z), START_Z), START_Z)
     h.root.rotation.y = HOME_YAW
@@ -789,7 +792,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       wave = run(wave, L(0) > 0.3 ? 1 : 0, 0.32, 1.2) // la lumière court de borne en borne, jusqu'à la porte
       LIGHTS.uWaveZ.value = lampFront()
       crowd = run(crowd, L(3) > 0.3 ? 1 : 0, 0.4, 1)
-      ford?.(L(1), heroZ, dt, emit); thorns?.(L(2), emit); folk?.update(crowd, t, emit)
+      ford?.(L(1), heroZ, dt, emit); thorns?.(L(2), emit, heroZ); folk?.update(crowd, t, emit)
       // le serpent descend de sa stèle, rejoint le voyageur et avance à son pas ; à la porte il passe devant, se glisse
       // entre les barreaux, et la grille monte. Derrière la porte, il devient le guide du site (mascot.ts).
       const lvS = L(4), so = stationObjs.find((o) => o.s === STATIONS[4])
@@ -805,7 +808,10 @@ function initWorld3D(host: HTMLElement): WorldAPI {
         snakeZ += (zt - snakeZ) * kz; snakeOff += (offT - snakeOff) * kz
         snake.update(snakeZ, snakeOff, snakeZ > z0 + 0.002 ? 1 : -1, Math.abs(snakeZ - z0) / Math.max(dt, 1e-3), t, dt)
       }
-      grille?.(sss((d - 0.896) / 0.03))
+      // une case de l'image, en mètres, à la distance de la porte : ni les barreaux ni le logo ne passent en dessous
+      const cellM = (2 * Math.abs(camS.z - GATE_Z) * Math.tan((camera.fov * Math.PI) / 360) * gr.p.cell) / h
+      grille?.(sss((d - 0.896) / 0.03), cellM)
+      if (emblem) { const s = clamp((cellM * 27) / 3.2, 1, 1.75); emblem.scale.set(s, s, 1); emblem.position.y = 8.1 + (s - 1) * 0.35 }
       hero.update(dt)
       reeds.mat.uniforms.uPush.value.copy(hero.root.position)
     }
@@ -1010,7 +1016,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // la première image (et les deux qui préparent la carte graphique), puis le décor, morceau par morceau ; le
     // minuteur sert aussi d'appoint quand l'onglet est en arrière-plan (pas d'image, le décor se construit quand même)
     requestAnimationFrame(frame)
-    setTimeout(startJobs, 150)
+    setTimeout(() => { booted = true; startJobs() }, 150)
   }
   setTimeout(runBoot, 0)
 

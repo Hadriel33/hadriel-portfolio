@@ -30,7 +30,11 @@ Marche racontée en cinq obstacles (`src/histoire.ts`), serpent à côté du voy
 ## Fait le 22 déc. (troisième passe)
 Porte refaite avec le vocabulaire de la salle, pont froid et voyageur clair, passages sans coupure, section IA nouvelle (`src/partage.ts`), CV du site = la feuille imprimable, sac de 22 outils, tous les textes relus.
 
+## Fait le 22 déc. (quatrième passe : gens, projets, CV en 3D, marron)
+Gens refaits (`hero.ts`, person), grille et logo lisibles de loin, cartes en affiches de couleur, ouverture carte vers page (`matrix.ts`), pages projet réécrites (`recits.ts`, `essais.ts`), CV qui sort du sac en 3D (`feuille3d.ts`), fond cuir et passage bleu, prune, cuir, phrases d'explication retirées.
+
 ## Il manque, côté Hadriel
+- Relire les neuf récits (`src/recits.ts`) : ils parlent à la première personne.
 - L'usage exact de Dialog Insight chez Rhinov (pour l'instant : « les e-mails CRM de Rhinov »).
 - La date de début possible pour le CDI (le CV dit « diplôme 2027 »).
 - Trois ou quatre captures de Rhinov, floutées si besoin.

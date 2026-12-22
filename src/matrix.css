@@ -1,9 +1,8 @@
 /* ---------- matrice de projets : des cartes-objets en 3D (src/matrix.ts) ----------
-   La face est sobre : le diorama du projet (src/dioramas.ts, repli : src/scenes.ts) sur presque toute la hauteur, un titre, une
-   ligne. Corps sombre, filet de 1 px, coins marqués. La couleur vit dans la scène ; le panneau reste neutre. Une tranche en couches fines, une ombre au sol, un reflet.
+   Une affiche par projet : sa couleur (--pb), sa scène, son titre, une ligne. Même mise en page que la page qu'elle ouvre.
    Pas de preserve-3d sur .mx-stage : les cartes ne se coupent jamais entre elles, l'ordre suit le z-index. */
-.mx-stage { --w: clamp(296px, 27vw, 400px); --r: 3px;
-  --pb: #13121a; --pw: #0d0e17; --pl: #3a3747; --pl2: #6a6680; --pc: #b4b0c0; --pt: #8d8a99;
+.mx-stage { --w: min(clamp(296px, 27vw, 400px), 50vh); --r: 3px;
+  --pl: #3a3747; --pl2: #6a6680; --pc: #b4b0c0; --pt: #8d8a99;
   position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 46%; pointer-events: none; }
 .slot { --px: 0; --py: 0; --ty: 0; position: absolute; left: 50%; top: 53%; width: 0; height: 0; transform-style: preserve-3d; will-change: transform, opacity; }
 .c3d { --rx: 0deg; --ry: 0deg; position: absolute; left: calc(var(--w) / -2); top: 0; width: var(--w); aspect-ratio: 5 / 7; transform-style: preserve-3d;
@@ -12,40 +11,25 @@
 
 /* la tranche : des couches empilées vers l'arrière, gris neutres, la première éclairée comme un chant */
 .slab { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
-.slab i { position: absolute; inset: 0; border-radius: var(--r); background: #1b1a22; transform: translateZ(calc(var(--z, 1) * -2.4px)); }
-.slab i:nth-child(odd) { background: #26242f; }
-.slab i:first-child { background: #3a3746; }
-.slab i:last-child { background: #0b0a0f; }
+.slab i { position: absolute; inset: 0; border-radius: var(--r); background: color-mix(in srgb, var(--pb) 55%, #000); transform: translateZ(calc(var(--z, 1) * -2.4px)); }
+.slab i:first-child { background: color-mix(in srgb, var(--pb) 70%, #fff); }
 
 /* la face : une scène qui prend presque toute la carte, un titre, une ligne. Un filet de 1 px et ses coins. */
-.card { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; width: 100%; height: 100%; padding: 0; border: 0; margin: 0; font: inherit; text-align: left; cursor: pointer; pointer-events: auto;
+.card { position: absolute; inset: 0; display: grid; align-content: end; width: 100%; height: 100%; padding: 0; border: 0; margin: 0; font: inherit; text-align: left; cursor: pointer; pointer-events: auto;
   background: var(--pb); color: var(--ink); border-radius: var(--r); overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--pl); transition: box-shadow .5s var(--ease); }
+  transition: box-shadow .5s var(--ease); }
 /* le reflet au sol : celui du panneau seul, sans son texte (un -webkit-box-reflect recopiait le titre et la ligne à
    l'envers sous la carte). À la souris seulement ; au doigt et sur petit écran, pas de reflet. */
 @media (hover: hover) and (min-width: 761px) {
   .c3d::after { content: ''; position: absolute; left: 2%; right: 2%; top: calc(100% + 16px); height: 9%; pointer-events: none; border-radius: var(--r);
     background: linear-gradient(rgba(180, 176, 192, .07), rgba(180, 176, 192, 0)); box-shadow: inset 0 1px 0 rgba(180, 176, 192, .1); }
-  .slot.diving .c3d::after { opacity: 0; }
 }
-.slot.center .card { box-shadow: inset 0 0 0 1px var(--pl2), 0 30px 70px -20px #000, 0 0 70px -12px rgba(169, 188, 255, .2); }
+.slot.center .card { box-shadow: 0 30px 70px -20px #000, 0 0 70px -12px rgba(169, 188, 255, .2); }
 /* les cartes de côté restent lisibles : on les voile moins, on les détache par leur filet */
-.slot:not(.center) .card { box-shadow: inset 0 0 0 1px var(--pl), 0 24px 50px -24px #000; }
-/* les coins : huit traits de 8 px sur le filet */
-.card .pc-cm { position: absolute; inset: 0; z-index: 3; pointer-events: none; --c: var(--pt);
-  background:
-    linear-gradient(var(--c), var(--c)) 0 0 / 8px 1px, linear-gradient(var(--c), var(--c)) 0 0 / 1px 8px,
-    linear-gradient(var(--c), var(--c)) 100% 0 / 8px 1px, linear-gradient(var(--c), var(--c)) 100% 0 / 1px 8px,
-    linear-gradient(var(--c), var(--c)) 0 100% / 8px 1px, linear-gradient(var(--c), var(--c)) 0 100% / 1px 8px,
-    linear-gradient(var(--c), var(--c)) 100% 100% / 8px 1px, linear-gradient(var(--c), var(--c)) 100% 100% / 1px 8px;
-  background-repeat: no-repeat; }
-.slot.center .card .pc-cm { --c: var(--pc); }
-
+.slot:not(.center) .card { box-shadow: 0 24px 50px -24px #000; }
 /* la fenêtre : la scène en glyphes, en plans qui glissent l'un sur l'autre (parallaxe : --ty à la rotation de
    la carte, --px et --py au pointeur ; chaque plan a sa profondeur --d) */
-.pc-win { position: relative; margin: var(--s2) var(--s2) 0; border-radius: 2px; overflow: hidden; background: var(--pw); }
-.pc-win::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05), inset 0 -28px 32px -20px rgba(5, 4, 8, .9); }
+.pc-win { position: absolute; inset: 0 0 20%; overflow: hidden; background: var(--pb); }
 .pc-art { position: absolute; inset: 0; }
 /* le diorama (src/dioramas.ts) : l'image fixe, et par-dessus, sur la carte du centre, le canvas du moteur */
 .dio { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -54,21 +38,18 @@
 @media (hover: hover) { .slot.center .c3d:hover .lyr { transition: transform .15s linear; } }
 
 /* le titre et la ligne */
-.pc-body { display: grid; gap: var(--s2); padding: var(--s4) var(--s5) var(--s5); }
-.pc-ttl { font: italic 850 var(--t4)/.92 var(--title); word-spacing: .12em; font-stretch: var(--tw); letter-spacing: -.02em; color: var(--paper); text-wrap: balance; }
-.pc-line { font: 400 var(--t7)/1.4 var(--text); color: var(--pt); text-wrap: balance; transition: color .4s var(--ease); }
-.slot.center .pc-line { color: #a9a5b5; }
+.pc-body { position: relative; display: grid; gap: var(--s3); padding: var(--s5); }
+.pc-ttl { max-width: 9ch; font: italic 900 clamp(38px, 3.7vw, 56px)/.86 var(--title); word-spacing: .12em; font-stretch: 64%; color: var(--ink); }
+.pc-line { font: 400 var(--t7)/1.4 var(--text); color: rgba(255, 250, 240, .84); text-wrap: balance; }
 
 /* la carte du centre se soulève un peu au survol et au focus */
 .slot.center .c3d:has(.card:focus-visible) { transform: translateY(-50%) translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)); }
-.slot.center .card:focus-visible { box-shadow: inset 0 0 0 1px #8a86a0, 0 30px 70px -20px #000, 0 0 80px -10px rgba(169, 188, 255, .28); }
-.slot.center .card:focus-visible .pc-cm { --c: var(--paper); }
+.slot.center .card:focus-visible { box-shadow: 0 30px 70px -20px #000, 0 0 80px -10px rgba(169, 188, 255, .28); }
 /* survol à la souris seulement (au doigt, la carte resterait soulevée après le tap) */
 @media (hover: hover) {
   .slot.center .c3d:hover { transform: translateY(-50%) translateY(-6px) rotateX(var(--rx)) rotateY(var(--ry)); }
-  .slot.center .card:hover { box-shadow: inset 0 0 0 1px #8a86a0, 0 30px 70px -20px #000, 0 0 80px -10px rgba(169, 188, 255, .28); }
-  .slot.center .card:hover .pc-cm { --c: var(--paper); }
-}
+  .slot.center .card:hover { box-shadow: 0 30px 70px -20px #000, 0 0 80px -10px rgba(169, 188, 255, .28); }
+  }
 
 .card .veil { position: absolute; inset: 0; z-index: 5; background: var(--night); opacity: var(--dim, 0); pointer-events: none; }
 .card:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
@@ -77,19 +58,14 @@
 .slot .shadow { position: absolute; left: calc(var(--w) * -.46); width: calc(var(--w) * .92); height: 44px; top: 0; transform: translateY(var(--sh, 230px)); pointer-events: none;
   background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, .9), transparent 70%); filter: blur(8px); transition: opacity .1s linear; }
 
-/* on entre dans la carte : la transition la redessine sur son canvas, la carte du DOM s'efface dessous */
-.slot.diving .c3d, .slot.diving .shadow { opacity: 0; transition: opacity .1s linear .05s; }
-.dive-ov { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 65; pointer-events: none; display: none; }
-.dive-ov.on { display: block; }
 
 @media (prefers-reduced-motion: reduce) {
   .lyr { transform: none; transition: none; }
 }
 @media (max-width: 700px) {
   .mx-stage { --w: 76vw; }
-  .pc-win { margin: 6px 6px 0; }
   .pc-body { gap: 6px; padding: var(--s3) var(--s4) var(--s4); }
-  .pc-ttl { font-size: 26px; }
+  .pc-ttl { font-size: 42px; }
   .pc-line { font-size: 14px; line-height: 1.35; }
 }
 

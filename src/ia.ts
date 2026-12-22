@@ -9,7 +9,7 @@
 // Rien ne se dessine hors de l'écran. Sans WebGL 2 : les barres sont tracées en CSS, tout le reste marche.
 import * as THREE from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
-import { REPORT, type System, type View, type Bar, type Who } from './iadata'
+import { REPORT, type System, type View, type Bar } from './iadata'
 import { esc, srcHTML } from './charts'
 import { canRender3D } from './journey'
 import { engineAtlas, ai, ACOLS, AROWS } from './engine/atlas'
@@ -18,7 +18,6 @@ import './ia.css'
 type Opts = { id: string; accent: string; scroller: HTMLElement; reduced: boolean; typo: (n: Node) => void }
 const MAX = 32
 const RAMP = ' .:-=+*#%@'
-const WHO: Record<Who, string> = { ia: 'IA', outil: 'outil', humain: 'humain' }
 
 const FRAG = /* glsl */ `
 precision highp float;
@@ -189,7 +188,6 @@ export function mountReport(root: HTMLElement, { id, accent, scroller, reduced, 
       <div class="bi-side">
         <div class="bi-card bi-pick" aria-live="polite"><p class="bi-k"></p><p class="bi-v"></p><p class="bi-d"></p></div>
       </div>
-      <ol class="bi-flow" aria-label="Qui fait quoi"></ol>
       <footer class="bi-foot"><p class="bi-src"></p><p class="bi-act"><button type="button" class="bi-tb" aria-expanded="false" aria-controls="bi-table">Voir les données</button></p></footer>
       <div class="bi-table" id="bi-table" hidden tabindex="0" role="region" aria-label="Les données du graphique"></div>
     </div>`
@@ -284,8 +282,6 @@ export function mountReport(root: HTMLElement, { id, accent, scroller, reduced, 
   const vs = $('.bi-views')
   vs.hidden = sys.views.length < 2
   vs.innerHTML = sys.views.map((v) => `<button type="button" data-v="${v.id}">${esc(v.tab ?? '')}</button>`).join('')
-  $('.bi-flow').innerHTML = sys.steps.map(([w, t, p]) => `<li class="w-${w}"><span class="bi-w">${WHO[w]}</span><b>${esc(t)}</b><p>${esc(p)}</p></li>`).join('')
-  typo($('.bi-flow'))
 
   // ---------- les gestes ----------
   $('.bi-views').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) { gl?.show(); setView(sys.views.find((v) => v.id === b.dataset.v)!) } })

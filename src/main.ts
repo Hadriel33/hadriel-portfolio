@@ -13,9 +13,9 @@ import { DOSSIERS } from './dossiers'
 import { initWorld, JOURNEY } from './journey'
 import { initMascot, type Dock } from './mascot'
 import { initCursor } from './cursor'
-import { ORDER, proj, projectHTML, accOf, NIGHT, wireGallery } from './project'
+import { ORDER, proj, projectHTML, accOf } from './project'
 import { wireDashboard } from './charts'
-import { buildCards, diveIn, diveOut, fadeThrough, diveBusy } from './matrix'
+import { buildCards, openFrom, closeTo, fromCard, diveBusy, type From } from './matrix'
 import { mountScenes } from './scenes'
 import { esc } from './charts'
 
@@ -304,13 +304,6 @@ function goCard(i: number) {
 const pj = $('#projet')
 let openId: string | null = null
 let pushed = false
-let dashAnim = 0
-function animateDash(to: number, ms: number) {
-  const from = dashAnim, t0 = performance.now()
-  const step = (t: number) => { const k = clamp((t - t0) / ms); dashAnim = from + (to - from) * sss(k); world.set({ dash: dashAnim }); if (k < 1) requestAnimationFrame(step) }
-  requestAnimationFrame(step)
-}
-
 // ce que la page ouverte a branché (tableau de bord, apparitions) : défait quand elle se ferme ou qu'une autre la remplace
 let unwire: (() => void) | null = null
 function unwirePage() { unwire?.(); unwire = null }
@@ -323,7 +316,7 @@ function render(id: string) {
   frTypo(pj)
   wirePage(id)
   mountHero(id)
-  pjBar = { bar: $('.pj-bar', pj), close: $('.pj-close', pj), path: pj.querySelector<HTMLElement>('.pj-path'), link: pj.querySelector<HTMLElement>('.pj-link') }
+  pjBar = { bar: $('.pj-bar', pj), close: $('.pj-close', pj), path: null, link: pj.querySelector<HTMLElement>('.pj-link') }
 }
 
 // l'en-tête : le diorama du projet, rendu par le moteur de la salle (src/dioramas.ts) ; sans WebGL 2, ou si le
@@ -350,23 +343,23 @@ function showPage(id: string) {
   render(id)
   pj.hidden = false
   pj.scrollTop = 0 // un élément masqué ignore scrollTop : on le remet à zéro une fois visible
-  document.documentElement.classList.add('pj-open')
   lenis?.stop()
   openId = id
-  world.pause(true)
-  dashAnim = 0; world.set({ dash: 0 })
-  pj.classList.add('enter')
-  requestAnimationFrame(() => requestAnimationFrame(() => pj.classList.remove('enter')))
   dispatchEvent(new CustomEvent('act', { detail: 'projet:' + id }))
 }
 
-/** Ouvre un projet. fromCard : on entre par sa carte, au centre de la matrice ; sinon un fondu par la nuit. */
-function openProject(id: string, fromCard = false, push = true) {
+/** La page remplit l'écran : ce qu'il y a dessous peut s'arrêter. (Avant, la salle s'éteignait dès le clic.) */
+function settled() {
+  if (!openId) return
+  document.documentElement.classList.add('pj-open'); world.pause(true)
+  pj.focus({ preventScroll: true })
+}
+
+/** Ouvre un projet. card : on part de sa carte, au centre de la salle ; sinon la page apparaît. */
+function openProject(id: string, card = false, push = true) {
   if (diveBusy() || openId === id) return
-  mascot.say('On entre !', 1200)
-  const hooks = { onCovered: () => { if (!fromCard) syncMatrix(id); showPage(id) }, onDone: () => pj.focus({ preventScroll: true }) }
-  if (fromCard) { animateDash(1, 1050); diveIn(slots[ORDER.indexOf(id)], NIGHT, hooks) }
-  else fadeThrough(NIGHT, hooks)
+  const f = card ? fromCard(slots[ORDER.indexOf(id)]) : null
+  openFrom(pj, f, { page: () => { if (!card) syncMatrix(id); showPage(id) }, onDone: settled })
   if (push) { history.pushState({ pj: id }, '', `#projet/${id}`); pushed = true }
 }
 
@@ -374,35 +367,34 @@ function closeProject(fromPop = false) {
   if (!openId || diveBusy()) return
   if (!fromPop && pushed) { history.back(); return } // le popstate refermera la page
   if (!fromPop) history.replaceState(null, '', location.pathname + location.search)
-  const id = openId, i = ORDER.indexOf(id)
+  const i = ORDER.indexOf(openId)
   openId = null
   pushed = false
-  diveOut(() => {
-    // le chemin inverse seulement si la carte du projet est bien au centre de la matrice
+  unwirePage()
+  closeTo(pj, () => {
+    // on revient dans la carte seulement si elle est bien au centre de la salle
     const r = stage.getBoundingClientRect()
     return r.top <= 1 && r.bottom >= innerHeight - 1 && Math.abs(wrap(curU - i)) < 0.05 ? slots[i] : null
-  }, NIGHT, {
-    // la sortie mesure la carte et fige son diorama pendant que la page est encore là : la salle reprend sa place
-    // sous la page (sans overflow caché sur body, la scène collante se recale ; Lenis, arrêté, bloque encore le
-    // scroll) et le moteur revient dans la carte
-    release: () => { document.documentElement.classList.remove('pj-open'); hall?.unpage() },
-    onCovered: () => {
-      hall?.unpage()
-      world.pause(false)
-      pj.hidden = true
-      unwirePage()
-      pj.innerHTML = ''
-      document.documentElement.classList.remove('pj-open')
-      lenis?.start()
-    },
+  }, {
+    // la salle reprend sa place sous la page (la scène collante se recale), pendant que la page est encore là
+    release: () => { document.documentElement.classList.remove('pj-open'); world.pause(false) },
+    page: () => { hall?.unpage(); pj.hidden = true; pj.innerHTML = ''; lenis?.start() },
     onDone: () => cards[i]?.focus({ preventScroll: true }),
   })
 }
 
-function nextProject(id: string) {
+/** Le projet suivant : son annonce, en bas de page, monte jusqu'à remplir l'écran, puis devient sa page. */
+async function nextProject(id: string) {
   if (diveBusy()) return
-  fadeThrough(NIGHT, {
-    onCovered: () => {
+  const nx = $('.pj-next', pj), max = pj.scrollHeight - pj.clientHeight
+  if (!reduced && Math.abs(max - pj.scrollTop) > 2) {
+    const y0 = pj.scrollTop, t0 = performance.now()
+    await new Promise<void>((res) => { const f = (t: number) => { const k = clamp((t - t0) / 480); pj.scrollTop = y0 + (max - y0) * sss(k); if (k < 1) requestAnimationFrame(f); else res() }; requestAnimationFrame(f) })
+  }
+  const t = $('b', nx), rg = document.createRange(); rg.selectNodeContents(t)
+  const f: From = { box: new DOMRect(0, 0, innerWidth, innerHeight), art: $('.pj-next-art', nx).getBoundingClientRect(), title: rg.getBoundingClientRect(), size: parseFloat(getComputedStyle(t).fontSize), rad: 0 }
+  openFrom(pj, f, {
+    page: () => {
       render(id)
       openId = id
       history.replaceState({ pj: id }, '', `#projet/${id}`)
@@ -417,21 +409,29 @@ function wirePage(id: string) {
   $('.pj-close', pj).addEventListener('click', () => closeProject())
   const nx = $<HTMLAnchorElement>('.pj-next', pj)
   nx.addEventListener('click', (e) => { e.preventDefault(); nextProject(nx.dataset.next!) })
-  // tableau de bord : onglets, graphiques qui se dessinent à l'entrée, info-bulles (src/charts.ts)
+  // les graphiques repliés en bas de page : dessinés quand on les ouvre (src/charts.ts)
   const undash = wireDashboard(pj)
-  // apparitions à l'entrée dans l'écran
-  const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { root: pj, threshold: 0.2 })
-  // le graphique à manipuler (src/ia.ts), chargé seulement dans les projets qui en ont un
-  const bi = pj.querySelector<HTMLElement>('[data-bi]')
-  let unbi: (() => void) | null = null, gone = false
-  if (bi) import('./ia').then((x) => { if (!gone && bi.isConnected) unbi = x.mountReport(bi, { id, accent: accOf(id), scroller: pj, reduced, typo: frTypo }) })
-  unwire = () => { gone = true; undash(); io.disconnect(); unbi?.() }
-  $$('.pj-sec, .pj-sec-h, .pj-next', pj).forEach((s) => io.observe(s))
-  $$('.pj-sec-h h2', pj).forEach((h) => h.classList.add('tt'))
+  // ce qui entre à l'écran : les titres et les images
+  const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { root: pj, threshold: 0.25 })
+  $$('.pj-re p, .dec-o, .im', pj).forEach((e) => io.observe(e))
+  // la chose à manipuler, et le graphique des projets qui en ont un : chargés avec la page
+  const undo: (() => void)[] = []
+  let gone = false
+  const keep = (f: () => void) => { if (gone) f(); else undo.push(f) }
+  $$('[data-essai]', pj).forEach((el) => {
+    if (el.dataset.essai === 'graphe') import('./ia').then((x) => { if (!gone && el.isConnected) keep(x.mountReport(el, { id, accent: accOf(id), scroller: pj, reduced, typo: frTypo })) })
+    else import('./essais').then((x) => { if (!gone && el.isConnected) keep(x.mountEssai(el, { scroller: pj, reduced, typo: frTypo })) })
+  })
+  // un renvoi ouvre la liste des sources et y descend
+  $$<HTMLButtonElement>('.ref', pj).forEach((b) => b.addEventListener('click', () => {
+    const d = $<HTMLDetailsElement>('.pj-x', pj), li = $(`#src-${b.dataset.ref}`, pj); d.open = true
+    li.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); li.classList.remove('seen'); void li.offsetWidth; li.classList.add('seen')
+  }))
+  unwire = () => { gone = true; undash(); io.disconnect(); undo.forEach((f) => f()) }
   // galerie : plein écran au clic
   const lb = $('.lb', pj), lbImg = $<HTMLImageElement>('img', lb), lbP = $('p', lb)
   const gal = DOSSIERS[id].gallery
-  $$<HTMLButtonElement>('.gi', pj).forEach((b) => b.addEventListener('click', () => {
+  $$<HTMLButtonElement>('.im', pj).forEach((b) => b.addEventListener('click', () => {
     const g = gal[+b.dataset.i!]
     lbImg.src = g.src; lbImg.alt = g.alt; lbP.textContent = g.alt
     lb.classList.toggle('m', !!g.mobile)
@@ -439,11 +439,10 @@ function wirePage(id: string) {
     $<HTMLButtonElement>('.lb-x', lb).focus()
     lb.dataset.from = b.dataset.i
   }))
-  const closeLb = () => { lb.hidden = true; $<HTMLButtonElement>(`.gi[data-i="${lb.dataset.from}"]`, pj)?.focus() }
+  const closeLb = () => { lb.hidden = true; $<HTMLButtonElement>(`.im[data-i="${lb.dataset.from}"]`, pj)?.focus() }
   $('.lb-x', lb).addEventListener('click', closeLb)
   lb.addEventListener('click', (e) => { if (e.target === lb) closeLb() })
   pj.dataset.lb = '1'
-  wireGallery(pj)
 }
 
 // ---------- routage : #projet/<id> ----------

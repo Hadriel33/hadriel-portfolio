@@ -66,11 +66,11 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 - **Pas de redite** : un fait se dit à un seul endroit. Accueil : la promesse, sans chiffre. Arrêts : la façon de travailler, sans chiffre. Cartes : un fait. Page projet : les captures, une décision, les chiffres. CV : le parcours.
 - Une décision par projet (`src/decisions.ts`) : ce qui bloquait, les pistes, celle gardée et pourquoi, ce que ça a donné. S'il n'y a pas de résultat mesuré, on l'écrit.
 - Aucun contenu ne dépend d'une animation pour être lisible (la fiche du CV restait vide sur un appareil lent).
-- Graphique à manipuler (`src/ia.ts`, données `src/iadata.ts`) : dans la page du projet, en tête du tableau de bord, jamais sur l'accueil (c'était une redite). Les barres sont des tours de glyphes au couchant, reflétées dans l'eau ; on choisit une barre, on déplace un seuil. Axes et étiquettes en vrai texte, accent du projet, axe depuis zéro.
+- Graphique à manipuler (`src/ia.ts`, données `src/iadata.ts`) : Écho (le seuil de mise en ligne) et Padel Snipe (la visibilité dans les moteurs d'IA), dans leur page, sans cadre.
 - Le sac (`src/toolbox.ts`) : 22 outils, une couleur chacun (choix d'Hadriel), le nom en vrai texte net, un motif au grain fin qui montre l'usage. Quatre tuiles larges pour le poste visé (Figma, Redmine, GA4, Claude Code), les autres rangées par métier, puis une ligne « Aussi dans le sac ». N'oublier aucun outil. Aucun logo copié.
 - Le visage : la capuche couvre le crâne et le front, son fond est dans l'ombre ; deux yeux, des sourcils, un nez, une bouche, posés sur la peau.
 - Le CV : une seule feuille (`src/cvfeuille.ts`), pour l'imprimable (`cv.html`) et pour la section du site (`src/cvsection.ts`, shadow DOM). Hadriel aime l'imprimable : c'est elle qu'on montre, blanche, posée sur la nuit, l'essentiel à gauche. Plus de portrait ni d'onglets. Une seule page A4, cinq corps de texte, une échelle d'espaces.
-- La section IA (`src/partage.ts`) : « L'IA avance, je garde la main ». Huit situations vraies, le visiteur tranche (elle seule, avec un humain, jamais), puis lit la réponse. Le serpent joue la réponse : il file, il avance à côté d'une lanterne, il bute sur la grille.
+- La section IA (`src/partage.ts`) : « Ce que je confie à l'IA ». Huit situations de ses projets, le visiteur tranche (elle seule, avec un humain, jamais), puis lit la réponse. Le serpent joue la réponse : il file, il avance à côté d'une lanterne, il bute sur la grille.
 - La porte et la salle sont le même lieu (`src/sanctuaire.ts`) : même roche, même arche de claveaux, mêmes niches allumées dehors et dedans ; la baie se voit à travers la grille. La route finit droit dans l'axe.
 - Le pont est froid et sombre (violet), le voyageur clair : ils ne sont jamais de la même famille.
 - Le corps du voyageur : mannequin animé CC0 de Quaternius (voir `docs/SOURCES.md`), habillé d'enveloppes moulées sur le corps.
@@ -78,21 +78,28 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 
 ## Les transitions
 - Entre deux parties, la suivante grignote le bas de celle qui part, à sa couleur exacte (`src/curtain.ts`) : jamais de ligne ni de bande entre deux sections. Au rythme du scroll, rien ne joue tout seul.
-- Entrer dans une carte : la carte vient vers la caméra, on passe entre les caractères de son diorama, la page apparaît dans la nuit.
+- Entrer dans un projet (`src/matrix.ts`, morph) : la carte EST déjà la page en petit (sa couleur, sa scène, son titre, même mise en page). Son cadre s'ouvre jusqu'aux bords, la scène et le titre glissent à leur place, la salle reste visible autour. Fermer fait l'inverse. Le projet suivant est annoncé en plein écran, à sa couleur : au clic il devient sa page. Jamais de voile, d'image figée ni de fondu au noir.
+- Les fonds changent de terre en descendant : nuit bleue (IA), prune, cuir (Outils), brun sombre (CV), nuit du feu de camp. Hadriel tient au marron ; le passage du bleu au marron se travaille, on ne retire pas la couleur.
+- Le CV sort du sac (`src/feuille3d.ts`) : une feuille en caractères, courbée, éclairée par le feu, qui se pose et devient la page nette. C'est le résumé de la DA : le monde en glyphes mène à quelque chose de simple et lisible.
 - Mouvement réduit : pas de rideau, des fondus courts.
 
 ## La salle des projets
 - On n'impose pas de faire défiler les neuf cartes au scroll : la salle est un temps de scroll, on parcourt les cartes au clic, au glissé, aux deux flèches ou au clavier.
 - Neuf projets : Padel Snipe (projet phare, au centre en arrivant), Padel Snipe Smash, Écho, Post-it campus, Village Vivant, Nexta, Orchestre à l'École, Rhinov, Audit MaCoque. Pas de numéro.
-- Cartes sobres : un diorama 3D du projet rendu par le moteur de glyphes (src/dioramas.ts ; seule la carte du centre tourne, les autres sont des images fixes), le titre, une seule ligne (un fait sourcé). Rien d'autre sur la face : pas de surtitre, pas de chiffres en liste, pas de tags, pas de bouton. Titre de la salle : « Projets », rien d'autre.
+- Les cartes sont des affiches : la couleur du projet (`src/recits.ts`), sa scène en glyphes (src/dioramas.ts ; seule celle du centre tourne), son titre, une ligne. Ni équerres, ni filets, ni étiquettes.
 
 ## Page projet
-`#projet/<id>`. Page de nuit comme le reste du site (`src/projet.css`) : en-tête avec le diorama 3D du projet en grand, ce qu'il a fait, chiffres clés sourcés, dashboard (un onglet par thème, graphiques SVG faits main, source sous chaque panneau), galerie, projet suivant. L'accent du projet reste discret (chiffre clé, onglet actif, traits des graphiques), pris dans la palette des matières. Pas de requête SQL, pas de touche affichée.
+Chaque projet est un lieu, pas une fiche. Hadriel, 22 déc. : « ne pas avoir des patterns IA ».
+- Ordre : l'ouverture plein écran, la chose à essayer (`src/essais.ts`), les images, l'histoire écrite (`src/recits.ts`), la décision (piste rayée, piste gardée en grand), les chiffres repliés, le projet suivant.
+- Une chose à manipuler par projet, faite avec ses vraies règles : la course à l'ouverture (Padel Snipe), la balle contre la vitre (Smash), le seuil (Écho), huit annonces du jeu de test (Post-it campus), la formule d'humeur du mod (Village Vivant), les 27 sources (Nexta), la jauge et son code sonore (Orchestre à l'École), la grille de KPI (Rhinov).
+- **Interdits, parce qu'ils sentent le gabarit d'IA** : cartes de chiffres alignées, étiquette à petit carré au-dessus d'un titre, pastilles de compétences, onglets « Tableau de bord », listes à puces, « Source : » sous chaque bloc, équerres d'interface, titres passe-partout (« Ce que j'ai fait », « À quoi ça ressemble »). Un chiffre se met dans une phrase, son renvoi mène à la liste des sources en bas.
 
 ## Le serpent
 Un seul serpent, un seul personnage. Pendant le voyage, c'est la pièce IA : il marche à côté du voyageur, à son pas (`Companion`, histoire.ts). À la porte, il se glisse entre les barreaux et devient le guide du reste du site (`src/mascot.ts`, en glyphes, en volume, qui ondule, suit le pointeur, sort la langue). Il ne se montre jamais deux fois : caché pendant le voyage, caché sur la feuille du CV, caché au Contact quand le feu de camp (où il est enroulé près du feu) est à l'écran. Il a ses perchoirs : **il ne passe jamais sur un texte ni sur un chiffre**, sa bulle non plus.
 
 ## Textes
+- Aucune phrase qui explique ce qu'on voit déjà (« Tout tient sur une page. Les noms fléchés ouvrent le projet. » : retirée par Hadriel). Pas de slogan en deux temps, pas d'aphorisme.
+- Les gens de l'arrêt Marketing sont de vraies personnes (`hero.ts`, person) : corps du voyageur, tenues, coiffures et postures différentes. Jamais de formes tournées au tour (« trop moche »).
 - Écrire pour un recruteur produit, pas pour un développeur : « un serveur qui arbitre chaque point », jamais « serveur autoritaire ». Une carte dit ce que c'est, la page donne les chiffres.
 - Une justification se vérifie à la source ; sinon on écrit le fait, sans la raison.
 - Anti-IA strict : zéro tiret cadratin, zéro emoji, pas de triade de rythme, pas de « pas X, mais Y », pas de mot creux (véritable, au cœur de, levier, booster, sublimer). Relire `docs/VEILLE.md` et `docs/QUALITE.md` avant d'écrire.

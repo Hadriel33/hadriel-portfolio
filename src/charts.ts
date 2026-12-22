@@ -349,13 +349,9 @@ export function packSpans(charts: Chart[]): number[] {
   return spans
 }
 
-export function kpiHTML(k: Kpi) {
-  return `<div class="kpi"><b>${esc(k.v)}</b><p>${esc(k.l)}</p><p class="ch-src"><span>Source</span>${srcHTML(k.src)}</p></div>`
-}
-
-// ---------------------------------------------------------------- montage : onglets, entrées, survol, clavier
+// ---------------------------------------------------------------- montage : entrées, survol, clavier
 /**
- * Branche le tableau de bord d'une page projet : onglets (flèches, début, fin), indicateur d'onglet qui glisse,
+ * Branche les graphiques d'une page projet :
  * graphiques qui se dessinent une fois à l'entrée à l'écran, courbes à la largeur réelle, info-bulles au survol,
  * au toucher et au clavier, schémas animés suspendus hors écran.
  */
@@ -367,52 +363,8 @@ export function wireDashboard(root: HTMLElement): () => void {
   const ac = new AbortController()
   const lnIds = [...root.querySelectorAll<HTMLElement>('[data-ln]')].map((el) => el.dataset.ln!)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const tabs = [...root.querySelectorAll<HTMLButtonElement>('.db-tabs [role=tab]')]
-  const list = root.querySelector<HTMLElement>('.db-tabs')
-  const ind = list ? document.createElement('span') : null
-  if (list && ind) { ind.className = 'db-ind'; ind.setAttribute('aria-hidden', 'true'); list.appendChild(ind) }
-  const moveInd = (t: HTMLElement, instant = false) => {
-    if (!ind || !list) return
-    const across = tabs.length > 1 && tabs[0].offsetTop === tabs[1].offsetTop
-    ind.classList.toggle('x', across)
-    if (instant) ind.style.transition = 'none'
-    ind.style.transform = `translate(${t.offsetLeft}px, ${t.offsetTop}px)`
-    ind.style.width = `${t.offsetWidth}px`
-    ind.style.height = `${t.offsetHeight}px`
-    if (instant) { void ind.offsetWidth; ind.style.transition = '' }
-  }
-  const panelOf = (t: HTMLElement) => root.querySelector<HTMLElement>(`#panel-${t.dataset.tab}`)!
-  const select = (t: HTMLButtonElement) => {
-    if (t.getAttribute('aria-selected') === 'true') return
-    tabs.forEach((x) => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; panelOf(x).hidden = !on })
-    const p = panelOf(t)
-    p.classList.remove('show'); void p.offsetWidth; p.classList.add('show')
-    moveInd(t)
-  }
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => select(t))
-    t.addEventListener('keydown', (e) => {
-      const k = e.key
-      let j = -1
-      if (k === 'ArrowRight' || k === 'ArrowDown') j = (i + 1) % tabs.length
-      else if (k === 'ArrowLeft' || k === 'ArrowUp') j = (i + tabs.length - 1) % tabs.length
-      else if (k === 'Home') j = 0
-      else if (k === 'End') j = tabs.length - 1
-      if (j < 0) return
-      e.preventDefault(); e.stopPropagation()
-      tabs[j].focus(); select(tabs[j])
-    })
-  })
-  const active = tabs.find((t) => t.getAttribute('aria-selected') === 'true')
-  if (active && list) {
-    requestAnimationFrame(() => moveInd(active, true))
-    const tro = new ResizeObserver(() => { const a = tabs.find((t) => t.getAttribute('aria-selected') === 'true'); if (a) moveInd(a, true) })
-    tro.observe(list)
-    obs.push(tro)
-  }
-
   // chaque graphique entre (et se dessine) une seule fois, quand il arrive à l'écran
-  const figs = [...root.querySelectorAll<HTMLElement>('.db .ch')]
+  const figs = [...root.querySelectorAll<HTMLElement>('.ch')]
   if (reduced) figs.forEach((f) => f.classList.add('in'))
   else {
     const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { root, threshold: 0.25 })

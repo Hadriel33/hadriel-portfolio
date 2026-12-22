@@ -16,10 +16,6 @@ export function initCv(sec: HTMLElement, { typo, reduced }: { typo: (n: Node) =>
   // un A4 fait 210 mm : on l'agrandit ou on le réduit à la largeur de sa colonne (sur téléphone, sa mise en page mobile)
   const fit = () => { host.style.zoom = innerWidth > 820 ? String(box.clientWidth / ((210 / 25.4) * 96)) : '1' }
   fit(); new ResizeObserver(fit).observe(box)
-  // elle se pose : une feuille un peu de travers, qui se redresse au rythme du scroll
-  if (reduced) return
-  let raf = 0, vis = false
-  const tick = () => { raf = 0; const t = Math.min(1, Math.max(0, (innerHeight - box.parentElement!.getBoundingClientRect().top) / (innerHeight * 0.75))), k = 1 - (1 - t) ** 3; box.style.transform = k > 0.995 ? 'none' : `translateY(${((1 - k) * 70).toFixed(1)}px) rotate(${((1 - k) * 3.2).toFixed(2)}deg)` }
-  new IntersectionObserver(([en]) => { vis = en.isIntersecting; if (vis) tick() }, { rootMargin: '30% 0px' }).observe(sec)
-  addEventListener('scroll', () => { if (vis && !raf) raf = requestAnimationFrame(tick) }, { passive: true }); tick()
+  // elle sort du sac et se pose ici (feuille3d.ts)
+  if (!reduced) import('./feuille3d').then((m) => m.voler(sec, box, root.querySelector<HTMLElement>('.page')!)).catch(() => {})
 }

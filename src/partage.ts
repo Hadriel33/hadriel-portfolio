@@ -57,7 +57,7 @@ export function initPartage(sec: HTMLElement, { typo }: { typo: (n: Node) => voi
       <div class="pt-a" aria-live="polite"><p class="pt-v"></p><p class="pt-w"></p><p class="pt-go"><button type="button" class="pt-next"></button><a class="pt-p"></a></p></div>
     </div>
     <div class="pt-board">${(Object.keys(LAB) as Who[]).map((k) => `<section class="pt-l l-${k}"><h4>${LAB[k]}</h4><ul>${CASES.map((c, i) => (c.a === k ? `<li data-i="${i}"><button type="button">${esc(c.t)}</button></li>` : '')).join('')}</ul></section>`).join('')}</div>
-    <div class="pt-end"><p>Ma règle : plus l’erreur coûte cher, plus un humain reste près.</p><button type="button" class="pt-all">Voir mes huit réponses</button></div>`
+    <div class="pt-end"><p>Ma règle : quand une erreur coûte cher, un humain valide.</p><button type="button" class="pt-all">Voir mes huit réponses</button></div>`
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!
   const card = $('.pt-card'), field = champ(card, MOTIF, ['uSeule', 'uAvec', 'uJamais'], { bg: '#100e26', ink: '#5a5498', hi: '#a9a3e0' })
   const seen = new Set<number>()

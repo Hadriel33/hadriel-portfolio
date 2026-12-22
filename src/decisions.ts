@@ -1,8 +1,6 @@
 // Une décision par projet : ce qui bloquait, les pistes, celle que j'ai gardée et pourquoi, ce que ça a donné. C'est ce
 // qu'un recruteur cherche chez un product owner. Tout vient de documents datés (docs/SOURCES.md, « Décisions ») ;
 // quand aucun résultat n'est mesuré, on le dit. Un projet sans décision écrite n'a pas de bloc.
-import { esc, srcHTML } from './charts'
-
 export type Decision = { title: string; situation: string; options: { t: string; why: string; kept?: boolean }[]; after: string; src: string }
 
 export const DECISIONS: Record<string, Decision> = {
@@ -48,7 +46,7 @@ export const DECISIONS: Record<string, Decision> = {
   },
   village: {
     title: 'Ajouter une vie aux villageois sans toucher à leur monde',
-    situation: 'Le mod était un cadeau d’anniversaire, pour un monde qui existait déjà, avec seize villageois qui avaient leur nom et leur histoire. Une erreur, et ce monde était perdu.',
+    situation: 'Le mod arrivait dans un monde qui existait déjà, avec seize villageois qui avaient leur nom et leur histoire. Une erreur, et ce monde était perdu.',
     options: [
       { t: 'Remplacer les villageois par les miens', why: 'Plus simple à coder, impossible à défaire.' },
       { t: 'Attacher leur nouvelle vie à côté d’eux', why: 'On retire le mod, et chacun redevient ce qu’il était.', kept: true },
@@ -76,14 +74,4 @@ export const DECISIONS: Record<string, Decision> = {
     after: 'Proposition envoyée le 25 novembre 2026, validée par l’équipe le 3 décembre.',
     src: 'Mes échanges avec l’équipe sur le nouveau blog, 25 nov. et 3 déc. 2026',
   },
-}
-
-export function decisionHTML(id: string) {
-  const d = DECISIONS[id]
-  if (!d) return ''
-  return `<section class="pj-sec pj-dec" aria-labelledby="h-dec">
-    <header class="pj-sec-h"><h2 id="h-dec">${esc(d.title)}</h2><p>${esc(d.situation)}</p></header>
-    <ul class="dec" aria-label="Les pistes">${d.options.map((o) => `<li class="${o.kept ? 'kept' : 'cut'}"><p class="dec-k">${o.kept ? 'gardée' : 'écartée'}</p><h3>${esc(o.t)}</h3><p>${esc(o.why)}</p></li>`).join('')}</ul>
-    <div class="dec-after"><p class="dec-k">ce que ça a donné</p><p>${esc(d.after)}</p><p class="dec-src">Source : ${srcHTML(d.src)}</p></div>
-  </section>`
 }

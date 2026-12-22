@@ -3,6 +3,7 @@
 // on la gonfle le long des normales et on la découpe par zone d'os, si bien qu'ils suivent chaque mouvement.
 // Il part léger (tunique, capuche). Chaque compétence lui ajoute une pièce : lanterne (Data), bottes (UX/UI),
 // lame (Tech), cape à l'emblème (Marketing), serpent (IA). `equip(piece, k)` règle une pièce (k de 0 à 1).
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { lit, setPoint, LIGHTS } from './lit'
@@ -397,7 +398,16 @@ const MAT_CAPE = MATS.findIndex((m) => m.name === 'cape'), MAT_MANTEAU = MATS.fi
 /** réglage de la ceinture (rayon en x, en z, hauteur et avance par rapport au bassin) */
 export const BELT = { rx: 0.17, rz: 0.15, y: 0.08, z: 0.02 }
 
+type Part = 'peau' | 'haut' | 'bas' | 'pieds'
+/** Quelqu'un d'autre : le même corps, une autre tenue. Couleurs en hexadécimal ; `t` choisit l'instant de la pose. */
+export type Look = { coat: string; legs: string; hair?: string; head: 'capuche' | 'court' | 'chignon' | 'long' | 'bonnet'; robe?: number; scarf?: string; pack?: string; lamp?: boolean; t: number; bow?: number }
+
 export class Hero {
+  private parts: { m: THREE.SkinnedMesh; part: Part }[] = []
+  private face: THREE.Mesh[] = []
+  private hood!: THREE.Mesh
+  private cowl!: THREE.Mesh
+  private clips: THREE.AnimationClip[] = []
   root = new THREE.Group()
   model!: THREE.Object3D
   body!: THREE.SkinnedMesh
@@ -435,7 +445,7 @@ export class Hero {
   }
 
   private build(scene: THREE.Object3D, clips: THREE.AnimationClip[]) {
-    this.model = scene
+    this.model = scene; this.clips = clips
     this.root.add(scene)
     const skinned: THREE.SkinnedMesh[] = []
     scene.traverse((o) => {
@@ -458,7 +468,7 @@ export class Hero {
       zone[i] = ZONES.indexOf(zoneOf(names[best], pos.getY(i)))
     }
     const parent = body.parent!
-    const add = (m: THREE.SkinnedMesh) => { parent.add(m); return m }
+    const add = (m: THREE.SkinnedMesh, part?: Part) => { parent.add(m); if (part) this.parts.push({ m, part }); return m }
     // les articulations (un second maillage, même squelette) : habillées comme le reste, elles bouchent la taille,
     // les coudes et les genoux
     const joints = skinned.find((m) => (m.material as THREE.Material).name === 'M_Joints')
@@ -470,17 +480,17 @@ export class Hero {
         for (let k = 0; k < 4; k++) { const w = jw.getComponent(i, k); if (w > bw) { bw = w; best = jk.getComponent(i, k) } }
         jz[i] = ZONES.indexOf(zoneOf(jn[best], jp.getY(i)))
       }
-      add(shell(joints, jz, ['tete', 'mains'], 0.002, 'visage', { grain: 0.15 }))
-      add(shell(joints, jz, ['tunique'], 0.014, 'laine', { grain: 0.55, grainScale: 18 }))
-      add(shell(joints, jz, ['jambes', 'pieds'], 0.016, 'chausses', { grain: 0.5, grainScale: 16 }))
+      add(shell(joints, jz, ['tete', 'mains'], 0.002, 'visage', { grain: 0.15 }), 'peau')
+      add(shell(joints, jz, ['tunique'], 0.014, 'laine', { grain: 0.55, grainScale: 18 }), 'haut')
+      add(shell(joints, jz, ['jambes', 'pieds'], 0.016, 'chausses', { grain: 0.5, grainScale: 16 }), 'bas')
     }
     // chaque zone a sa matière, donc son motif de glyphes : peau lisse, laine tramée, chausses en plis, cuir piqué
-    add(shell(body, zone, ['tete'], 0, 'visage', { grain: 0.15 }))
-    add(shell(body, zone, ['mains'], 0.002, 'visage', { grain: 0.2 }))
-    add(shell(body, zone, ['tunique'], 0.012, 'laine', { grain: 0.55, grainScale: 18 }, 3, 0.28))
-    add(shell(body, zone, ['jambes'], 0.018, 'chausses', { grain: 0.5, grainScale: 16 }, 4))
+    add(shell(body, zone, ['tete'], 0, 'visage', { grain: 0.15 }), 'peau')
+    add(shell(body, zone, ['mains'], 0.002, 'visage', { grain: 0.2 }), 'peau')
+    add(shell(body, zone, ['tunique'], 0.012, 'laine', { grain: 0.55, grainScale: 18 }, 3, 0.28), 'haut')
+    add(shell(body, zone, ['jambes'], 0.018, 'chausses', { grain: 0.5, grainScale: 16 }, 4), 'bas')
     const feet = add(shell(body, zone, ['pieds'], 0.006, 'chausses'))
-    const boots = add(shell(body, zone, ['pieds'], 0.024, 'sellier', { grain: 0.4, grainScale: 20 }))
+    const boots = add(shell(body, zone, ['pieds'], 0.024, 'sellier', { grain: 0.4, grainScale: 20 }), 'pieds')
     boots.userData.hideWhenOn = feet
     this.pieces.bottes = [boots]
 
@@ -523,7 +533,7 @@ export class Hero {
       }
       const at = (g: THREE.BufferGeometry, mat: string, x: number, y: number, out: number, sx: number, sy: number, sz: number) => {
         const m = mesh(g, mat, { grain: 0.1 }), Y = top - hgt * y
-        m.position.set(cx + x, Y, front(cx + x, Y) + out); m.scale.set(sx, sy, sz); scene.add(m); head.attach(m)
+        m.position.set(cx + x, Y, front(cx + x, Y) + out); m.scale.set(sx, sy, sz); scene.add(m); head.attach(m); this.face.push(m)
       }
       const ball = new THREE.SphereGeometry(1, 12, 10)
       for (const s of [-1, 1]) {
@@ -543,6 +553,7 @@ export class Hero {
     hood.position.copy(head.getWorldPosition(V())).add(V(0, 0.105, -0.012)) // elle couvre tout le crâne et le front ; le visage est en retrait, dans son ombre
     scene.add(hood)
     head.attach(hood)
+    this.hood = hood
     // le camail : la capuche descend en pèlerine sur les épaules (un tissu, pas un rembourrage), bordée d'un liseré
     // qui plonge en pointe sur la poitrine. Il donne au voyageur ses épaules et sa silhouette de pèlerin.
     {
@@ -572,6 +583,7 @@ export class Hero {
       cowl.position.set(np.x, np.y, np.z + 0.005)
       scene.add(cowl)
       sp.attach(cowl)
+      this.cowl = cowl
     }
 
     // lanterne dans la main gauche, lame dans le dos
@@ -622,6 +634,92 @@ export class Hero {
     for (const p of PIECES) this.equip(p, 0)
     this.rimify(this.root)
     this.rimify(this.cloth.mesh)
+  }
+
+  /** Une silhouette figée dans une pose, habillée selon `k` : trois ou quatre maillages, origine aux pieds, face à +z.
+   *  Rend aussi le point de sa lanterne, dans son repère. */
+  person(k: Look) {
+    const keep = Object.values(this.bones).map((b) => ({ b, p: b.position.clone(), q: b.quaternion.clone(), s: b.scale.clone() }))
+    const mx = new THREE.AnimationMixer(this.model), clip = (n: string) => this.clips.find((c) => c.name === n)!
+    const ARM = /DEF-(shoulder|upper_arm|forearm|hand|thumb\d+|f_[a-z]+\d+)L\./
+    const play = (n: string, arm: boolean) => { const c = clip(n); mx.clipAction(new THREE.AnimationClip(n + arm, c.duration, c.tracks.filter((t) => ARM.test(t.name) === arm))).play() }
+    play('Idle_Loop', false); play(k.lamp ? 'Idle_Torch_Loop' : 'Idle_Loop', true)
+    mx.setTime(k.t)
+    if (k.bow) this.bones['head'].rotateX(k.bow)
+    this.root.updateMatrixWorld(true)
+    const inv = this.root.matrixWorld.clone().invert(), v = V(), C = new THREE.Color()
+    const cloth: THREE.BufferGeometry[] = [], skin: THREE.BufferGeometry[] = [], dark: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = []
+    /** range une géométrie, dans le repère de la personne, avec sa couleur */
+    const put = (to: THREE.BufferGeometry[], g0: THREE.BufferGeometry, m: THREE.Matrix4 | null, col?: string) => {
+      let g = g0.index ? g0.clone() : g0.clone()
+      for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a)
+      if (m) g.applyMatrix4(m)
+      if (!g.index) g = mergeVertices(g)
+      const n = g.attributes.position.count, c = new Float32Array(n * 3); C.set(col ?? '#ffffff')
+      for (let i = 0; i < n; i++) c.set([C.r, C.g, C.b], i * 3)
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3)); to.push(g)
+    }
+    for (const { m, part } of this.parts) {
+      const ix = m.geometry.index!, map = new Map<number, number>(), pos: number[] = [], idx: number[] = [], M = inv.clone().multiply(m.matrixWorld)
+      m.skeleton.update()
+      for (let i = 0; i < ix.count; i++) {
+        const a = ix.getX(i); let b = map.get(a)
+        if (b === undefined) { b = map.size; map.set(a, b); m.getVertexPosition(a, v).applyMatrix4(M); pos.push(v.x, v.y, v.z) }
+        idx.push(b)
+      }
+      let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx)
+      g = mergeVertices(g, 1e-4); g.computeVertexNormals()
+      put(part === 'peau' ? skin : cloth, g, null, part === 'haut' ? k.coat : part === 'bas' ? k.legs : part === 'pieds' ? '#4a3226' : undefined)
+    }
+    const at = (n: string) => this.bones[n].getWorldPosition(V()).applyMatrix4(inv), T = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z)
+    const hips = at('hips'), neck = at('neck'), head = at('head'), chest = at('spine003')
+    // le pan du manteau : des hanches aux mollets, des plis qui se creusent vers le bas, fendu devant
+    if (k.robe) {
+      const S = 44, R = 10, y0 = hips.y + 0.1, y1 = y0 - k.robe * (y0 - 0.1), pos: number[] = [], idx: number[] = []
+      for (let r = 0; r <= R; r++) for (let i = 0; i <= S; i++) {
+        const u = r / R, a = (i / S) * Math.PI * 2, fold = 1 + (0.05 + 0.1 * u) * u * Math.sin(a * 9 + Math.sin(a * 2 + k.t * 5) * 1.6)
+        const w = 0.185 + 0.13 * u ** 0.8, slit = 1 - 0.16 * u * Math.exp(-((Math.atan2(Math.sin(a), Math.cos(a)) / 0.22) ** 2))
+        pos.push(hips.x + Math.sin(a) * w * fold * slit, y0 + (y1 - y0) * u + 0.025 * u * Math.sin(a * 3 + k.t), hips.z + 0.01 + Math.cos(a) * w * 0.86 * fold * slit)
+        if (r < R && i < S) { const p = r * (S + 1) + i; idx.push(p, p + S + 1, p + 1, p + 1, p + S + 1, p + S + 2) }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals()
+      put(cloth, g, null, k.coat)
+    }
+    const belt = new THREE.TorusGeometry(1, 0.11, 6, 30); put(cloth, belt, T(hips.x, hips.y + 0.1, hips.z + 0.012).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)).scale(V(0.178, 0.16, 0.2)), '#5b3a26')
+    if (k.scarf) for (const [y, w] of [[0.02, 0.092], [0.055, 0.082]]) put(cloth, new THREE.TorusGeometry(w, 0.036, 8, 22), T(neck.x, neck.y + y, neck.z + 0.012).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2 + 0.18)), k.scarf)
+    if (k.pack) {
+      put(cloth, new THREE.CapsuleGeometry(0.13, 0.2, 5, 14), T(chest.x, chest.y - 0.06, chest.z - 0.23).scale(V(1.12, 1, 0.72)), k.pack)
+      put(cloth, new THREE.CapsuleGeometry(0.052, 0.27, 4, 10), T(chest.x, chest.y + 0.16, chest.z - 0.22).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)), '#c9b28c')
+    }
+    for (const f of this.face) put((f.material as THREE.ShaderMaterial).userData.matId === (this.face[4].material as THREE.ShaderMaterial).userData.matId ? skin : dark, f.geometry, inv.clone().multiply(f.matrixWorld), '#2a1a14')
+    const sk = head.clone().add(V(0, 0.105, -0.012)), hair = k.hair ?? '#3a2318'
+    if (k.head === 'capuche') { put(cloth, this.hood.geometry, inv.clone().multiply(this.hood.matrixWorld), k.coat); put(cloth, this.cowl.geometry, inv.clone().multiply(this.cowl.matrixWorld), k.coat) }
+    else {
+      // les cheveux : une calotte posée sur le crâne, plus basse derrière que devant
+      const cap = new THREE.SphereGeometry(0.128, 26, 18), p = cap.attributes.position as THREE.BufferAttribute, wool = k.head === 'bonnet'
+      for (let i = 0; i < p.count; i++) {
+        const z = p.getZ(i), y = p.getY(i), low = z > 0.02 ? (wool ? 0.03 : 0.052) : z > -0.03 ? -0.03 : -0.085
+        if (y < low) { p.setY(i, low); const s = 0.86; p.setX(i, p.getX(i) * s); p.setZ(i, z * s) }
+      }
+      cap.computeVertexNormals()
+      put(cloth, cap, T(sk.x, sk.y + 0.012, sk.z).scale(V(0.86, wool ? 1.12 : 1, 1.02)), wool ? k.scarf ?? k.coat : hair)
+      if (wool) put(cloth, new THREE.TorusGeometry(0.113, 0.02, 8, 26), T(sk.x, sk.y + 0.045, sk.z).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2 + 0.12)).scale(V(0.9, 1.04, 1)), '#d9c3a0')
+      if (k.head === 'chignon') put(cloth, new THREE.SphereGeometry(0.058, 14, 10), T(sk.x, sk.y + 0.1, sk.z - 0.1), hair)
+      if (k.head === 'long') put(cloth, new THREE.CapsuleGeometry(0.082, 0.2, 5, 14), T(sk.x, sk.y - 0.12, sk.z - 0.075).scale(V(1.15, 1, 0.6)), hair)
+    }
+    const hand = at('handL'), lamp = V(hand.x, hand.y - 0.25, hand.z)
+    if (k.lamp) {
+      const l = lantern(); l.position.copy(lamp); l.scale.setScalar(1.15); l.updateMatrixWorld(true)
+      l.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) put(o === l.userData.glow ? glow : cloth, m.geometry, o === l.userData.glow ? m.matrixWorld.clone().scale(V(1.35, 1.5, 1.35)) : m.matrixWorld, '#6b5138') })
+    }
+    const g = new THREE.Group(), mats: THREE.ShaderMaterial[] = []
+    const mk = (l: THREE.BufferGeometry[], mat: string, o: Parameters<typeof lit>[1]) => { if (!l.length) return; const m = lit(mat, o); mats.push(m); g.add(new THREE.Mesh(mergeGeometries(l)!, m)) }
+    mk(cloth, 'étoffe', { vertexColors: true, tone: 0.55, side: THREE.DoubleSide, grain: 0.5, grainScale: 16 })
+    mk(skin, 'visage', { grain: 0.15 }); mk(dark, 'barbe', { grain: 0.1 }); mk(glow, 'lampe', { emitBoost: 1.5, grain: 0.05 })
+    mx.stopAllAction(); mx.uncacheRoot(this.model)
+    for (const { b, p, q, s } of keep) { b.position.copy(p); b.quaternion.copy(q); b.scale.copy(s) }
+    this.root.updateMatrixWorld(true)
+    return { g, lamp, show: (x: number) => { for (const m of mats) m.uniforms.uShow.value = x } }
   }
 
   /** Donne le contre-jour du voyageur à tous les matériaux sous `o` (à appeler avant la première image). */

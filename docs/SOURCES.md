@@ -216,3 +216,14 @@ Règle d'écriture : le jour reste collé à son mois à l'affichage (`srcHTML` 
 
 
 Libellés raccourcis le 22 déc. 2026 (le détail reste ici) : « Mon e-mail à l'équipe sur le nouveau blog » = « Nouveau blog : 2 décisions à prendre », 25/11/2026 ; « Mon plan de marquage V2 » = diagnostic déco de Noël, validé par le partenaire le 23/11/2026 ; « Bilan chiffré d'Écho » = `docs/CHIFFRES.md` ; « Mon relevé hebdomadaire dans Brave Search » = `AI_MENTIONS_LOG.md`, 12 puis 18 recherches commerciales.
+
+## Pages projet : récits et choses à manipuler (22 déc. 2026)
+Récits (`src/recits.ts`) : mêmes faits que `dossiers.ts` et `content.ts`, remis en phrases ; chaque chiffre mis en avant porte son renvoi. Choses à manipuler (`src/essais.ts`) :
+| Projet | D'où ça vient |
+|---|---|
+| Padel Snipe | 0,43 s : médiane publiée sur padelsnipe.com (22 oct. 2026). Les terrains, l'heure et la vitesse des autres joueurs sont une mise en scène |
+| Post-it campus | huit annonces de `ia-eval/annonces.json` (entraide-campus) ; « 20 à problème sur 40, toutes repérées » : `docs/ia/evaluation-moderation.md` |
+| Village Vivant | formule et libellés de `VillagerLife.java` (computeMood, moodLabel), bonus de `Personality.java`, répliques de `Lines.java` (simscraft) |
+| Nexta | les 27 sources par origine : inventaire des sources |
+| Orchestre à l'École | paliers, réduction de 66 % et code sonore de `lp-oae/jaugedons.html` |
+| Rhinov | seuils de la grille « KPIs rebranding » ; les valeurs de départ sont des exemples, et c'est écrit |

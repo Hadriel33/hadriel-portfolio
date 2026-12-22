@@ -1,5 +1,5 @@
 // Contrôles automatiques du portfolio (docs/QUALITE.md).
-// Usage : npx vite build && npx vite preview --port 4180 &   puis   node scripts/verifier.mjs [url] [bureau|mobile] [parcours|section|projet]
+// Usage : npx vite build && npx vite preview --port 4180 &   puis   node scripts/verifier.mjs [url] [bureau|mobile] [parcours|section|projet|essai]
 // Les deux filtres servent à lancer plusieurs parties en même temps (voir scripts/tout-verifier.sh).
 // Sans url : contrôles statiques seulement. Code de sortie 1 si une règle casse.
 import { readFileSync, readdirSync } from 'node:fs'
@@ -167,29 +167,43 @@ if (url) {
     for (const e of new Set(erreurs)) faute('erreur console', `${nom} : ${e.slice(0, 160)}`)
     await ctx.close()
   }
-  // le graphique à manipuler des projets : chaque vue remplit sa fiche, rien ne déborde, le réglage agit, pas de série en double
-  if (!ETAPE || ETAPE === 'projet') {
+  // chaque projet : sa chose à manipuler répond, la décision est là, les renvois mènent aux sources, rien ne déborde
+  if (!ETAPE || ETAPE === 'essai') {
     const q = await b.newPage({ viewport: { width: QUOI === 'mobile' ? 390 : 1280, height: 900 }, reducedMotion: 'reduce' })
-    for (const id of ['echo', 'nexta', 'village', 'campus', 'snipe']) {
+    q.on('pageerror', (e) => faute('Erreur dans une page projet', e.message))
+    for (const id of ['snipe', 'smash', 'echo', 'campus', 'village', 'nexta', 'oae', 'rhinov', 'audit']) {
       await q.goto(url + '#projet/' + id, { waitUntil: 'load' }); await q.reload({ waitUntil: 'load' })
-      await q.waitForSelector('#projet .bi .bi-pick .bi-v', { timeout: 20000 }); await q.waitForTimeout(700)
-      const r = await q.evaluate(() => {
-        const pb = [], root = document.querySelector('#projet .bi'), t = (s) => root.querySelector(s).textContent.trim()
-        const vs = [...root.querySelectorAll('.bi-views button')]
-        for (const v of vs.length > 1 ? vs.map((x) => x.dataset.v) : [null]) {
-          if (v) root.querySelector(`.bi-views [data-v="${v}"]`).click()
-          for (const s of ['.bi-h', '.bi-pick .bi-v', '.bi-read', '.bi-src']) if (!t(s)) pb.push(`${v ?? ''} ${s} vide`)
-          for (const e of root.querySelectorAll('.bi-v, .bi-h, .bi-w, .bi-views button')) if (e.scrollWidth > e.clientWidth + 1) pb.push(`« ${e.textContent} » déborde`)
-          if (!root.querySelectorAll('.bi-bars button').length) pb.push('aucune barre')
-        }
-        const l = root.querySelector('.bi-line')
-        if (!l.hidden) { const i = l.querySelector('input'), a = t('.bi-read'); i.value = i.min; i.dispatchEvent(new Event('input')); if (t('.bi-read') === a) pb.push('le réglage ne change rien') }
-        if (!document.querySelector('#projet .dec .kept')) pb.push('pas de décision')
+      await q.waitForSelector('#projet .pj-re p', { timeout: 20000 })
+      if (id !== 'audit') await q.waitForSelector('#projet .es > *', { timeout: 20000 })
+      if (id === 'echo' || id === 'snipe') await q.waitForSelector('#projet .bi-pick .bi-v', { timeout: 20000 })
+      await q.waitForTimeout(400)
+      const r = await q.evaluate(async (id) => {
+        const pb = [], P = document.getElementById('projet'), $ = (s) => P.querySelector(s), t = (s) => $(s)?.textContent.trim().replace(/[\u00a0\u202f]/g, ' ') ?? '', attends = (ms) => new Promise((r) => setTimeout(r, ms))
+        const regle = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })) }
+        if (id === 'snipe') { $('.es-b').click(); $('.co-s[data-c="1"]').click(); if (!/Trop tôt/.test(t('.es-p'))) pb.push('un faux départ n’est pas vu'); $('.es-b').click(); await attends(3900); const x = $('.co-s.on[data-c="1"]'); if (!x) pb.push('les terrains n’ouvrent pas'); else { x.click(); if (!/^Toi : /.test(t('.es-p'))) pb.push('pas de temps affiché') } }
+        if (id === 'smash') { const c = $('.mu'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; if (!d.some((v, i) => i % 4 < 3 && v > 60)) pb.push('l’écran du jeu est vide') }
+        if (id === 'campus') { [1, 3, 5, 7].forEach((i) => P.querySelectorAll('.po-n')[i].click()); $('.es-b').click(); if (!/toutes vues/.test(t('.es-p'))) pb.push('les quatre annonces à décoller ne sont pas reconnues') }
+        if (id === 'village') { P.querySelectorAll('.hu-s input').forEach((e) => regle(e, 100)); if (!/^Radieux/.test(t('.hu-m'))) pb.push('tout va bien et il n’est pas radieux'); P.querySelectorAll('.hu-s input').forEach((e) => regle(e, 0)); if (!/^Déprimé/.test(t('.hu-m'))) pb.push('rien ne va et il n’est pas déprimé') }
+        if (id === 'nexta') { $('.es-b').click(); if (!/Une page/.test(t('.es h2'))) pb.push('les sources ne se rangent pas') }
+        if (id === 'oae') { regle($('.do-r'), 5); if (!/1 500 €/.test(t('.do-a')) || !/510 €/.test(t('.do-p'))) pb.push(`palier haut : ${t('.do-a')} ${t('.do-p')}`) }
+        if (id === 'rhinov') { const v = $('.se-v'), e = t('.se em'); for (let i = 0; i < 12; i++) v.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); if (t('.se em') === e) pb.push('le chiffre ne change pas la décision') }
+        const l = $('.bi-line'); if (l && !l.hidden) { const i = l.querySelector('input'), a = t('.bi-read'); regle(i, i.min); if (t('.bi-read') === a) pb.push('le seuil ne change rien') }
+        if (!['oae', 'audit'].includes(id) && !$('.dec-o.kept')) pb.push('pas de décision')
+        const ref = $('.ref'); if (ref) { ref.click(); if (!$('.pj-x').open || !$(`#src-${ref.dataset.ref}`)?.textContent.trim()) pb.push('un renvoi ne mène à aucune source') }
+        const ch = $('.pj-x .ch'); if (ch) { await attends(500); if (!ch.classList.contains('in') || getComputedStyle(ch).opacity === '0') { ch.scrollIntoView(); await attends(900); if (!ch.classList.contains('in')) pb.push('les graphiques repliés restent invisibles') } }
+        for (const e of P.querySelectorAll('h1, h2, h3, .es-b, .pj-bar > *, .po-n, .bi-v')) if (e.offsetParent && e.scrollWidth > e.clientWidth + 2) pb.push(`« ${e.textContent.trim().slice(0, 40)} » déborde`)
+        for (const e of P.querySelectorAll('.po-n')) if (e.scrollHeight > e.clientHeight + 2) pb.push(`l’annonce « ${e.textContent.slice(0, 24)} » est coupée`)
         return pb
-      })
-      for (const x of r) faute('Graphique de ' + id, x)
+      }, id)
+      for (const x of r) faute('Page ' + id, x)
     }
     await q.close()
+    // la carte s'ouvre, devient la page, et se referme : aucun reste
+    const o = await b.newPage({ viewport: { width: QUOI === 'mobile' ? 390 : 1000, height: 700 } })
+    await o.goto(url, { waitUntil: 'load' }); await o.waitForTimeout(1500); await o.evaluate(() => document.querySelector('[data-p="matrix"]').click()); await o.waitForTimeout(7000)
+    await o.evaluate(() => document.querySelector('.slot.center .card').click()); await o.waitForFunction(() => document.documentElement.classList.contains('pj-open'), null, { timeout: 20000 }).catch(() => faute('Ouverture', 'la page ne finit pas de s’ouvrir'))
+    await o.evaluate(() => document.querySelector('.pj-close').click()); await o.waitForFunction(() => document.getElementById('projet').hidden && !location.hash && !document.documentElement.classList.contains('pj-open'), null, { timeout: 20000 }).catch(() => faute('Fermeture', 'la page ne se referme pas'))
+    await o.close()
   }
   // la section IA : les huit situations se répondent, chacune se range dans sa colonne, chaque projet cité existe
   if (!ETAPE || ETAPE === 'section') {

@@ -74,7 +74,7 @@ uniform vec3 uMoonDir, uMoonCol, uAmb, uFogCol, uFillDir, uFillCol, uFogSun;
 uniform float uRimSun, uFogSunK, uFogK;
 uniform vec2 uFog;
 uniform vec4 uPt[${MAX_PTS}]; uniform vec4 uPtC[${MAX_PTS}];
-uniform float uGrain, uGrainScale, uPatch, uTone, uWave, uWaveZ;
+uniform float uGrain, uGrainScale, uPatch, uTone, uWave, uWaveZ, uShow;
 uniform vec4 uBlob[4]; // ombres au sol : xz, rayon, force
 varying vec3 vW; varying vec3 vN; varying vec3 vNV; varying vec3 vCol; varying float vVD; varying vec3 vO;
 // Un pixel au calcul invalide (racine ou puissance d'un nombre négatif, vecteur nul normalisé) contamine toute la
@@ -90,6 +90,8 @@ float vnoise(vec3 p) {
              mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
 void main() {
+  // une silhouette qui se compose grain par grain, des pieds à la tête (les gens de l'arrêt Marketing)
+  if (uShow < 1.0 && vnoise(vO * 11.0) * 0.5 + clamp(vO.y / 1.9, 0.0, 1.0) * 0.5 > uShow) discard;
   int row = int(uMatId + 0.5);
   vec4 A = texelFetch(uMat, ivec2(12, row), 0);
   float emit = texelFetch(uMat, ivec2(13, row), 0).r * uEmitBoost;
@@ -165,6 +167,7 @@ export function lit(mat: number | string, o: LitOpts = {}): THREE.ShaderMaterial
       uGrain: { value: o.grain ?? MATS[id].grain ?? 0.35 },
       uGrainScale: { value: o.grainScale ?? MATS[id].grainScale ?? 9 },
       uWave: { value: o.wave ? 1 : 0 },
+      uShow: { value: 1 },
       uTone: { value: o.tone ?? 0 }, // 1 : le ton des sommets règle aussi l'éclat (plis d'un tissu, dalles)
       uPatch: { value: o.patch ?? MATS[id].patch ?? 0 },
       uFogK: { value: o.fog ?? 1 }, // 1 : la brume complète ; moins : l'objet reste dessiné au loin (les crêtes)
