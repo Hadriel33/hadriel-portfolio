@@ -112,6 +112,8 @@ export class Cloth {
   geo: THREE.BufferGeometry
   mesh: THREE.Mesh
   ready = false
+  /** le sol : assis, le manteau s'y pose au lieu de passer dessous */
+  floor = -1e9
   /** la frange : deux fils par point du bord bas, en traits fins (pas en glyphes), comme le crin chez Ansenjeo */
   fringe: THREE.LineSegments
   /** `flare` : le tissu s'élargit vers le bas (un manteau ample, pas une bannière) */
@@ -186,6 +188,7 @@ export class Cloth {
           const l = tmp.length()
           if (l < b.r) p.copy(b.c).addScaledVector(tmp.normalize(), b.r)
         }
+        if (p.y < this.floor) { p.y = this.floor; this.prev[k].lerp(p, 0.5) } // il frotte
       }
     }
     const a = this.geo.attributes.position as THREE.BufferAttribute
@@ -400,7 +403,7 @@ export const BELT = { rx: 0.17, rz: 0.15, y: 0.08, z: 0.02 }
 
 type Part = 'peau' | 'haut' | 'bas' | 'pieds'
 /** Quelqu'un d'autre : le même corps, une autre tenue. Couleurs en hexadécimal ; `t` choisit l'instant de la pose. */
-export type Look = { coat: string; legs: string; hair?: string; head: 'capuche' | 'court' | 'chignon' | 'long' | 'bonnet'; robe?: number; scarf?: string; pack?: string; lamp?: boolean; t: number; bow?: number }
+export type Look = { coat: string; legs: string; hair?: string; head: 'capuche' | 'court' | 'chignon' | 'long' | 'bonnet'; robe?: number; scarf?: string; pack?: string; lamp?: boolean; t: number; bow?: number; sit?: boolean }
 
 export class Hero {
   private parts: { m: THREE.SkinnedMesh; part: Part }[] = []
@@ -424,6 +427,13 @@ export class Hero {
   rim: HeroRim = { uHRim: { value: 0.9 }, uHRimCol: { value: new THREE.Color(0.62, 0.6, 0.95) }, uHRimDir: { value: V(-0.25, 0.55, 0.8).normalize() } }
   walk = 0
   speed = 1.25
+  /** assis au bord du feu : 1 ; debout : 0 ; entre les deux, il se lève. Le modèle n'a pas d'animation assise : la pose
+   *  est posée os par os, par-dessus le repos. `armed` : la main droite sur le pommeau de la lame plantée. */
+  sit = 0
+  armed = false
+  breath = 0
+  /** de combien le bassin descend quand il est assis (à appliquer à root.position.y) */
+  drop = 0
   private t = 0
   private now = V()
   private last = V()
@@ -632,6 +642,11 @@ export class Hero {
       if (c) { const a = this.mixer.clipAction(c); a.setEffectiveWeight(0); this.actions[n] = a }
     }
     for (const p of PIECES) this.equip(p, 0)
+    // la hauteur du bassin assis : celle qui pose ses pieds au sol
+    this.actions.idle.setEffectiveWeight(1); this.actions.armIdle.setEffectiveWeight(1)
+    this.mixer.update(0); this.sit = 1; this.pose()
+    this.drop = 0.075 - this.bones['footL'].getWorldPosition(V()).y
+    this.sit = 0; this.mixer.update(0.001)
     this.rimify(this.root)
     this.rimify(this.cloth.mesh)
   }
@@ -645,6 +660,8 @@ export class Hero {
     const play = (n: string, arm: boolean) => { const c = clip(n); mx.clipAction(new THREE.AnimationClip(n + arm, c.duration, c.tracks.filter((t) => ARM.test(t.name) === arm))).play() }
     play('Idle_Loop', false); play(k.lamp ? 'Idle_Torch_Loop' : 'Idle_Loop', true)
     mx.setTime(k.t)
+    const was = { sit: this.sit, armed: this.armed, breath: this.breath }
+    if (k.sit) { this.sit = 1; this.armed = false; this.breath = k.t * 3; this.root.updateMatrixWorld(true); this.pose() }
     if (k.bow) this.bones['head'].rotateX(k.bow)
     this.root.updateMatrixWorld(true)
     const inv = this.root.matrixWorld.clone().invert(), v = V(), C = new THREE.Color()
@@ -685,6 +702,20 @@ export class Hero {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals()
       put(cloth, g, null, k.coat)
     }
+    // assis, un poncho : du cou aux coudes, il couvre les épaules et tombe en plis (sans lui, un corps de mannequin)
+    if (k.sit) {
+      const S = 40, R = 9, pos: number[] = [], idx: number[] = [], sh = at('spine003')
+      for (let r = 0; r <= R; r++) for (let i = 0; i <= S; i++) {
+        const u = r / R, a = (i / S) * Math.PI * 2, c = Math.cos(a), w = 0.085 + 0.27 * Math.sin(Math.min(1, u * 1.25) * 1.45), fold = 1 + 0.09 * u * u * Math.sin(a * 8 + Math.sin(a * 3 + k.t * 4) * 1.4)
+        // devant, il se pose sur les cuisses ; derrière, il descend plus bas
+        const y = neck.y + 0.045 - 0.05 * u - (0.4 - 0.07 * c) * u * u - 0.015 * u * Math.sin(a * 5 + k.t)
+        const z0 = neck.z + (sh.z - 0.03 - neck.z) * Math.min(1, u * 1.6)
+        pos.push(neck.x + Math.sin(a) * w * 1.08 * fold, y, z0 + c * w * (c > 0 ? 1.02 : 0.8) * fold)
+        if (r < R && i < S) { const p = r * (S + 1) + i; idx.push(p, p + S + 1, p + 1, p + 1, p + S + 1, p + S + 2) }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals()
+      put(cloth, g, null, k.coat)
+    }
     const belt = new THREE.TorusGeometry(1, 0.11, 6, 30); put(cloth, belt, T(hips.x, hips.y + 0.1, hips.z + 0.012).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)).scale(V(0.178, 0.16, 0.2)), '#5b3a26')
     if (k.scarf) for (const [y, w] of [[0.02, 0.092], [0.055, 0.082]]) put(cloth, new THREE.TorusGeometry(w, 0.036, 8, 22), T(neck.x, neck.y + y, neck.z + 0.012).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2 + 0.18)), k.scarf)
     if (k.pack) {
@@ -716,10 +747,47 @@ export class Hero {
     const mk = (l: THREE.BufferGeometry[], mat: string, o: Parameters<typeof lit>[1]) => { if (!l.length) return; const m = lit(mat, o); mats.push(m); g.add(new THREE.Mesh(mergeGeometries(l)!, m)) }
     mk(cloth, 'étoffe', { vertexColors: true, tone: 0.55, side: THREE.DoubleSide, grain: 0.5, grainScale: 16 })
     mk(skin, 'visage', { grain: 0.15 }); mk(dark, 'barbe', { grain: 0.1 }); mk(glow, 'lampe', { emitBoost: 1.5, grain: 0.05 })
+    Object.assign(this, was)
     mx.stopAllAction(); mx.uncacheRoot(this.model)
     for (const { b, p, q, s } of keep) { b.position.copy(p); b.quaternion.copy(q); b.scale.copy(s) }
     this.root.updateMatrixWorld(true)
     return { g, lamp, show: (x: number) => { for (const m of mats) m.uniforms.uShow.value = x } }
+  }
+
+  private q1 = new THREE.Quaternion(); private q2 = new THREE.Quaternion(); private q3 = new THREE.Quaternion()
+  private v1 = V(); private v2 = V(); private rest = new Map<string, THREE.Quaternion>()
+  /** tourne un os pour que son axe (vers l'os enfant) pointe dans une direction, dans le repère du voyageur */
+  private aim(name: string, x: number, y: number, z: number) {
+    const b = this.bones[name]
+    if (!b) return
+    let k = this.rest.get(name)
+    if (!k) this.rest.set(name, (k = new THREE.Quaternion()))
+    k.copy(b.quaternion)
+    b.getWorldQuaternion(this.q1)
+    this.v1.set(0, 1, 0).applyQuaternion(this.q1)
+    this.v2.set(x, y, z).normalize().applyQuaternion(this.root.quaternion)
+    this.q2.setFromUnitVectors(this.v1, this.v2).multiply(this.q1)
+    b.parent!.getWorldQuaternion(this.q3)
+    b.quaternion.copy(this.q3.invert().multiply(this.q2))
+    b.updateMatrixWorld(true)
+  }
+  /** La pose assise, mêlée à la pose debout selon `sit`. Chaque membre se détache du corps : on la lit en glyphes. */
+  pose() {
+    if (this.sit <= 0.001) return
+    this.root.updateMatrixWorld(true)
+    const b = Math.sin(this.breath), up = Math.sin(this.sit * Math.PI) // pour se lever, il bascule d'abord vers l'avant
+    const lean = 0.26 + b * 0.025 + up * 0.55
+    this.aim('hips', 0, 1, -0.1 + up * 0.25)
+    this.aim('spine001', 0, 1, lean * 0.4); this.aim('spine002', 0, 1, lean * 0.8); this.aim('spine003', 0, 1, lean * 0.95 - b * 0.02)
+    this.aim('neck', 0, 1, 0.32); this.aim('head', -0.05, 1, 0.42 + b * 0.02) // il regarde le feu
+    this.aim('thighL', 0.38, 0.12, 1); this.aim('shinL', 0.06, -1, 0.08); this.aim('footL', 0.12, -0.45, 1)
+    this.aim('thighR', -0.2, 0.06, 1); this.aim('shinR', -0.08, -1, 0.3); this.aim('footR', -0.08, -0.45, 1)
+    // l'avant-bras gauche sur la cuisse, la main pend au-delà du genou ; le droit pareil, ou sur le pommeau de la lame
+    this.aim('upper_armL', 0.32, -0.8, 0.5 + b * 0.02); this.aim('forearmL', 0.08, -0.32, 1); this.aim('handL', 0.02, -0.9, 0.45)
+    if (this.armed) { this.aim('upper_armR', -0.3, -0.72, 0.62); this.aim('forearmR', -0.05, -0.15, 1); this.aim('handR', 0, -0.45, 1) }
+    else { this.aim('upper_armR', -0.26, -0.8, 0.52 + b * 0.02); this.aim('forearmR', 0.3, -0.34, 1); this.aim('handR', 0.2, -0.85, 0.5) }
+    if (this.sit < 0.999) for (const [n, k] of this.rest) { const q = this.bones[n].quaternion; q.slerpQuaternions(k, this.q1.copy(q), this.sit) }
+    this.root.updateMatrixWorld(true)
   }
 
   /** Donne le contre-jour du voyageur à tous les matériaux sous `o` (à appeler avant la première image). */
@@ -771,6 +839,7 @@ export class Hero {
     this.actions.armTorch.setEffectiveWeight(lan * base)
     this.mixer.update(dt)
     this.root.updateMatrixWorld(true)
+    this.pose()
 
     // ombre au sol sous le voyageur
     const hp = this.bones['hips'].getWorldPosition(V())
@@ -811,8 +880,8 @@ export class Hero {
       const body = [
         { c: sp.clone().addScaledVector(back, 0.02), r: 0.2 },
         { c: hips.clone(), r: 0.21 },
-        { c: hips.clone().add(V(0, -0.35, 0)), r: 0.27 },
-        { c: hips.clone().add(V(0, -0.7, 0)), r: 0.22 },
+        // (assis, ses jambes ne sont plus sous lui)
+        ...(this.sit < 0.5 ? [{ c: hips.clone().add(V(0, -0.35, 0)), r: 0.27 }, { c: hips.clone().add(V(0, -0.7, 0)), r: 0.22 }] : []),
         ...(['forearmL', 'forearmR', 'handL', 'handR'] as const).map((n, i) => ({ c: this.bones[n].getWorldPosition(V()).addScaledVector(back, 0.03), r: i < 2 ? 0.1 : 0.085 })),
       ]
       const wd = wind.clone().addScaledVector(back, this.speed * w * 2.2)

@@ -5,7 +5,7 @@
 // surface devant elle, la lampe choisit son caractère (du creux au plein) et sa couleur, le dos porte des losanges, le
 // ventre des plaques claires. Une lueur douce (le rendu réduit puis agrandi) le fait briller comme les personnages
 // d'Ansenjeo. Il vit sur des perchoirs que main.ts lui donne : jamais sur un texte.
-// L'API reste celle de Zéro (setDock, setTint, say, h) : main.ts n'a pas à changer.
+// L'API reste celle de Zéro (setDock, say, h) : main.ts n'a pas à changer.
 
 // Répliques : courtes, sans consigne de touche (Hadriel n'aime pas les indications de clavier).
 const LINES: Record<string, string[]> = {
@@ -50,11 +50,12 @@ const SCALE_B = [':', ':', '+', '+', 'x', 'x', '+', '+', '+', '+']
 const BELLY = ['-', '-', '=', '=', '=', '═', '═', '═', '═', '═']
 
 // couleurs : nuit du marais (vert profond, sarcelle), reflets citron, ventre crème, langue magenta
-const BACK_STOPS = ['#03110c', '#07291e', '#0d4434', '#17704f', '#2c9c62', '#86c94a', '#d9ef3a', '#f1ffb8']
-const PAT_STOPS = ['#020a0a', '#05201e', '#0a3d3a', '#136460', '#228f86', '#4dbcae', '#a6ecd6', '#efffe8']
+// le vert du serpent du voyage (matière « écailles », #59c96b) : partout le même animal, jamais teinté par un projet
+const BACK_STOPS = ['#0b2618', '#14462d', '#227046', '#3a9a5c', '#59c96b', '#8ee39b', '#c6f6c2', '#f0ffe8']
+const PAT_STOPS = ['#081d13', '#0f3824', '#195a3a', '#287c50', '#42a866', '#78d38c', '#b6efbc', '#eaffe6']
 const BELLY_STOPS = ['#030a06', '#0f2014', '#2a4426', '#5b7a43', '#9db66f', '#d3e09e', '#f1f3cf', '#fffbea']
 const TONGUE = '#ff2bd6'
-const UNDER = '#010302'
+const UNDER = '#0a2117'
 const EYE = '#e9ff6a'
 const RAMP_N = 48
 
@@ -65,16 +66,13 @@ function mix(a: string, b: string, k: number) {
   const c = (i: number) => Math.round(pa[i] + (pb[i] - pa[i]) * k)
   return '#' + ((c(0) << 16) | (c(1) << 8) | c(2)).toString(16).padStart(6, '0')
 }
-/** une rampe de RAMP_N couleurs ; la teinte du projet colore le haut (les reflets), jamais l'ombre */
-function ramp(stops: string[], tint: string | null) {
+/** une rampe de RAMP_N couleurs */
+function ramp(stops: string[]) {
   const out: string[] = []
   for (let i = 0; i < RAMP_N; i++) {
     const t = (i / (RAMP_N - 1)) * (stops.length - 1)
     const j = Math.min(stops.length - 2, Math.floor(t))
-    let c = mix(stops[j], stops[j + 1], t - j)
-    const hi = i / (RAMP_N - 1)
-    if (tint && hi > 0.55) c = mix(c, tint, Math.min(0.55, (hi - 0.55) * 1.6))
-    out.push(c)
+    out.push(mix(stops[j], stops[j + 1], t - j))
   }
   return out
 }
@@ -133,8 +131,7 @@ export function initMascot(layer: HTMLElement) {
 
   const S = { font: '', k: 1, sp: 5, R: 10, Zm: 34, yM: 36, cw: 4.4, ch: 5.6, fs: 7, w: 100, h: 87, cvW: 300, cvH: 300, cols: 1, rows: 1, dpr: 1 }
   let zbuf = new Float32Array(1), nxb = new Float32Array(1), nyb = new Float32Array(1), nzb = new Float32Array(1), sgb = new Float32Array(1)
-  let ramps = { back: ramp(BACK_STOPS, null), pat: ramp(PAT_STOPS, null), belly: ramp(BELLY_STOPS, null) }
-  let tint: string | null = null
+  const ramps = { back: ramp(BACK_STOPS), pat: ramp(PAT_STOPS), belly: ramp(BELLY_STOPS) }
 
   let dock: Dock | null = null // le perchoir (main.ts) ; null : caché
   const measure = () => {
@@ -796,8 +793,8 @@ export function initMascot(layer: HTMLElement) {
     const blink = now > blinkAt && now < blinkAt + 130
     if (eyeIdx >= 0) {
       const c = eyeIdx % cols, r = (eyeIdx / cols) | 0
-      g.fillStyle = blink ? ramps.back[20] : tint ?? EYE
-      g.shadowColor = tint ?? EYE; g.shadowBlur = blink ? 0 : 6
+      g.fillStyle = blink ? ramps.back[20] : EYE
+      g.shadowColor = EYE; g.shadowBlur = blink ? 0 : 6
       g.fillText(blink ? '-' : '•', (c + 0.5) * cw, (r + 0.5) * ch)
       g.shadowBlur = 0
     }
@@ -952,12 +949,6 @@ export function initMascot(layer: HTMLElement) {
       if (!d) bub.classList.remove('show')
       if (reduced) update()
       else if (d) wake()
-    },
-    setTint: (c: string | null) => {
-      if (c === tint) return
-      tint = c
-      ramps = { back: ramp(BACK_STOPS, c), pat: ramp(PAT_STOPS, c), belly: ramp(BELLY_STOPS, c) }
-      dirty = true
     },
     say,
     /** hauteur de la zone qu'il occupe (px), pour les perchoirs */

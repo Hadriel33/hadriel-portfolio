@@ -152,3 +152,7 @@ Fait : voir docs/SUITE.md. Reste : fluidité jamais vue sur ses appareils ; Rhin
 ## Cinquième passe du 22 déc. 2026 : contenu propre
 Retours : CV « un poil tôt », deux serpents dans la section IA, quiz pas convaincant, transition projet « très bien », « produire le contenu clean ».
 Fait : section IA en trois colonnes, un seul serpent ; CV qui s'envole plus tard ; vraies images pour Rhinov, Écho et Post-it campus ; ordre des pages (comprendre, puis jouer) ; chiffres de développeur retirés des récits.
+
+## Sixième passe du 22 déc. 2026 : la boucle
+Demandes : départ de nuit assis au feu, lever au scroll, fin en écho ; un seul serpent partout ; Rhinov en deuxième ; accès direct aux projets.
+Fait : voir SKILL.md (« La boucle »), `src/bassin.ts`, contrôle `boucle`. Corrigé aussi : feuille du CV collée à l'écran en remontant vite, menu arrêté en route sur un appareil lent.

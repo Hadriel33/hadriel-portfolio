@@ -36,7 +36,7 @@ for (const f of fichiers) {
   if (/id="autres"|href="#autres"/.test(html)) faute('section « Et aussi »', 'index.html')
   if (/mx-keys|mx-sub/.test(html)) faute('consignes clavier ou phrase sous la matrice', 'index.html')
   const ordre = readFileSync('src/project.ts', 'utf8').match(/export const ORDER = \[([^\]]*)\]/)?.[1].replace(/[\s']/g, '')
-  if (ordre !== 'snipe,smash,echo,campus,village,nexta,oae,rhinov,audit') faute('ordre des projets', ordre ?? 'ORDER introuvable')
+  if (ordre !== 'snipe,rhinov,echo,smash,nexta,campus,village,oae,audit') faute('ordre des projets', ordre ?? 'ORDER introuvable')
 }
 
 // 2. Contrôles dans le navigateur, à chaque étape du parcours, bureau et mobile
@@ -221,6 +221,23 @@ if (url) {
       return pb
     })
     for (const x of r) faute('Section IA et sac', x)
+    await q.close()
+  }
+  // la boucle : assis dans la nuit au départ ; debout, à l'aube, une fois la lanterne prise ; « Reprendre la route » ramène
+  // au même feu, assis, de nuit ; aucun voile ne reste posé
+  if (!ETAPE || ETAPE === 'boucle') {
+    const q = await b.newPage({ viewport: { width: QUOI === 'mobile' ? 390 : 900, height: 640 } })
+    q.on('pageerror', (e) => faute('Boucle', e.message))
+    await q.goto(url, { waitUntil: 'load' })
+    const etat = () => q.evaluate(() => (document.getElementById('gl').dataset.depart ?? '-1 -1').split(' ').map(Number))
+    const attend = async (f, quoi) => { for (let i = 0; i < 90; i++) { if (f(...(await etat()))) return; await q.waitForTimeout(500) } faute('Boucle', `${quoi} : ${await etat()}`) }
+    await attend((l, n) => l === 0 && n > 0.95, 'au départ il n’est pas assis dans la nuit')
+    await q.evaluate(() => { const s = document.getElementById('stage'); scrollTo(0, 0.231 * (s.offsetHeight - innerHeight)) })
+    await attend((l, n) => l === 1 && n < 0.3, 'à la lanterne il n’est pas debout, à l’aube')
+    await q.evaluate(() => document.querySelector('#nav a[href="#contact"]').click()); await q.waitForTimeout(5000)
+    await q.evaluate(() => document.querySelector('.again').click()); await q.waitForTimeout(2500)
+    if (await q.evaluate(() => scrollY > 2 || !!document.querySelector('.nuit'))) faute('Boucle', '« Reprendre la route » ne ramène pas au départ')
+    await attend((l, n) => l === 0 && n > 0.9, 'de retour, il n’est pas assis dans la nuit')
     await q.close()
   }
   // la feuille du CV en vol : on remonte d'un coup, elle ne reste pas collée à l'écran

@@ -44,7 +44,11 @@ const GATE_X = curve(-74)
 export const pathX = (z: number) => { const k = sss((-62 - z) / 16); return curve(z) * (1 - k) + GATE_X * k }
 const START_Z = 3
 // à l'accueil, il nous tourne le dos, à peine tourné vers son feu : il regarde le couchant et, au bout du sentier, la porte
-const HOME_YAW = Math.PI + 0.42
+// Le départ : il est assis au bord du feu, de trois quarts vers nous, comme à la fin du voyage (campfire.ts). Au scroll il
+// se lève (de SEAT à STAND) et part vers le nord, dans le noir.
+const FACE = V(-0.88, 0, 0.475).normalize()
+const STAND = V(pathX(START_Z), 0, START_Z), SEAT = STAND.clone().addScaledVector(FACE, -0.3), CAMP = SEAT.clone().add(V(-1.0, 0, 0.2))
+const HOME_YAW = Math.atan2(FACE.x, FACE.z)
 const GATE_Z = -96
 const HALL_Z = -112
 
@@ -69,7 +73,7 @@ const PIECE_COL: Record<Piece, THREE.Color> = {
 // Le voyage en « temps de scroll » (dive 0..1) : marche, halte à chaque stèle, marche, ... puis la porte.
 const WALK = 0.105, HOLD = 0.062
 function heroZAt(d: number) {
-  let t = d, z = START_Z - 1
+  let t = d, z = START_Z
   for (let i = 0; i < STATIONS.length; i++) {
     const target = STATIONS[i].z + 1.4
     if (t < WALK) return mix(z, target, sss(t / WALK))
@@ -352,6 +356,23 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     sky.stars = 1 + inHall * 7
   }
 
+  // La nuit du départ : rien que le feu, et des étoiles. La lanterne fait venir l'aube, et la route se découvre. C'est la
+  // nuit du feu de la fin (campfire.ts, mêmes couleurs) : le site commence et finit au même endroit. Idée d'Hadriel, 22 déc.
+  const NUIT = {
+    sky: { zenith: C('#0b0a1a'), upper: C('#0b0a1a'), low: C('#110f27'), ember: C('#15112c'), glow: C('#000000'), shadow: C('#0e0c22'), belt: C('#100e25'), ground: C('#0b0a1a'), silhouette: C('#0b0a1a') },
+    key: new THREE.Color(0.07, 0.09, 0.19), amb: new THREE.Color(0.016, 0.016, 0.036), fill: new THREE.Color(0.03, 0.04, 0.09), fog: new THREE.Color(0.012, 0.01, 0.03), fogSun: new THREE.Color(0.012, 0.01, 0.03),
+  }
+  const JOUR = { zenith: sky.zenith.clone(), shadow: sky.shadow.clone(), ground: sky.ground.clone(), silhouette: sky.silhouette.clone() }
+  const applyNight = (n: number) => {
+    sky.zenith.copy(JOUR.zenith); sky.shadow.copy(JOUR.shadow); sky.ground.copy(JOUR.ground); sky.silhouette.copy(JOUR.silhouette)
+    sky.backdrop = mix(0.5, 1, n); sky.clouds = mix(1, 0.2, n)
+    if (n < 0.002) return
+    for (const k of Object.keys(NUIT.sky) as (keyof typeof NUIT.sky)[]) sky[k].lerp(NUIT.sky[k], n)
+    sky.stars = mix(sky.stars, 3.2, n)
+    LIGHTS.uMoonCol.value.lerp(NUIT.key, n); LIGHTS.uAmb.value.lerp(NUIT.amb, n); LIGHTS.uFillCol.value.lerp(NUIT.fill, n)
+    LIGHTS.uFogCol.value.lerp(NUIT.fog, n); LIGHTS.uFogSun.value.lerp(NUIT.fogSun, n)
+  }
+
   // La mise en route se fait en petites tâches, sous l'écran de chargement : le sol, le sentier, le feu de camp, les
   // crêtes, puis les shaders (compilés en trois fois), puis la première image ; le reste du décor suit (voir `jobs`).
   const boot: (() => void)[] = []
@@ -393,8 +414,10 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   let ford: ReturnType<typeof buildFord> | null = null, thorns: ReturnType<typeof buildThorns> | null = null, folk: ReturnType<typeof buildFolk> | null = null, grille: ReturnType<typeof buildGate> | null = null
   const snake = new Companion(pathX)
   scene.add(snake.root)
+  let rise = 0, night = 1 // il se lève (0 assis, 1 debout) ; la nuit, jusqu'à la lanterne
   let wave = 0, crowd = 0, snakeZ = 0, snakeOff = 0.8 // la lumière qui court sur la route, les gens qui arrivent, le serpent
-  const lampFront = () => mix(STATIONS[0].z + 1.5, GATE_Z - 4, wave)
+  // les bornes : éteintes la nuit, même au bord du feu ; la lanterne les rallume, des plus proches aux plus lointaines
+  const lampFront = () => mix(mix(STATIONS[0].z + 1.5, START_Z + 12, sss(night)), GATE_Z - 4, wave)
   boot.push(() => {
     const cw = buildCauseway(pathX, START_Z + 11, GATE_Z + 4, PLAZAS, FORD)
     deck = cw.group
@@ -512,7 +535,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
 
   // --- le feu de camp du départ : il éclaire le voyageur à l'accueil ---
   boot.push(() => {
-    const fx = pathX(START_Z) - 1.55, fz = START_Z - 0.7
+    const fx = CAMP.x, fz = CAMP.z
     const fy = H(fx, fz)
     const fire = new THREE.Group()
     for (let i = 0; i < 9; i++) {
@@ -534,7 +557,11 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     fire.position.set(fx, fy, fz)
     scene.add(fire)
     fire.updateMatrixWorld(true)
-    torches.unshift({ flame, p: V(fx, fy + 0.55, fz), camp: true })
+    torches.unshift({ flame, p: V(fx, fy + 0.45, fz), camp: true })
+    // la pierre où il est assis
+    const seat = makeRock(0.3, 17)
+    seat.scale.set(1.05, 1, 0.9); seat.position.set(SEAT.x - FACE.x * 0.04, fy + 0.16, SEAT.z - FACE.z * 0.04); seat.rotation.y = 0.7
+    scene.add(seat)
   })
 
   // --- stèles et pièces qui flottent au-dessus ---
@@ -636,7 +663,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     for (const job of fk.jobs) jobs.push(() => { const n = fk.folk.length; job(); for (const f of fk.folk.slice(n)) torches.push({ flame: null, p: f.p, folk: f }) })
     if (booted) startJobs()
     h.addTo(scene, gr.overlay)
-    h.root.position.set(pathX(START_Z), H(pathX(START_Z), START_Z), START_Z)
+    h.sit = 1 - rise; h.cloth.floor = DECK + 0.015
+    h.root.position.copy(SEAT).setY(DECK + h.drop)
     h.root.rotation.y = HOME_YAW
     // l'emblème de la cape : le logo HD
     logoGeometry(0.26, 0.02, 56).then((g) => { if (g) h.emblem.geometry = g })
@@ -727,13 +755,17 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const dt = Math.min(raw, 1 / 20)
     t += dt
     if (t > 2 && level < 3 && !jobs.length) { slow = raw > 1 / 38 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90) { slow = 0; degrade() } }
-    sky.fogNear = mix(15, 21, sss(wave)); sky.fogFar = mix(66, 84, sss(wave)) // la lanterne ouvre la vue
+    // la lanterne ouvre la vue : dans la nuit du départ, au-delà du feu, on ne voit presque rien
+    sky.fogNear = mix(mix(15, 21, sss(wave)), 6, night); sky.fogFar = mix(mix(66, 84, sss(wave)), 21, night)
     applyLights()
     sky.time = reduced ? 0 : t
     const open = sss(S.open), leave = sss(S.leave), d = clamp(S.dive)
 
     // --- le voyageur suit le scroll, à son pas (il ne téléporte pas : il marche ou court pour rattraper) ---
-    const targetZ = heroZAt(d)
+    // il se lève au scroll ; il ne part qu'une fois debout, et revenu au feu, il se rassoit
+    const riseT = heroZ < START_Z - 0.15 ? 1 : sss(clamp(S.open * 0.8 + S.leave * 0.55 - 0.08))
+    rise = reduced ? riseT : rise + clamp(riseT - rise, -1.5 * dt, 1.5 * dt)
+    const targetZ = rise < 0.97 ? START_Z : heroZAt(d)
     const gap = targetZ - heroZ
     const maxV = reduced ? 40 : 4.2 + Math.abs(targetZ - heroZ) * 1.6 // il court pour rattraper un scroll rapide
     const step = clamp(gap, -maxV * dt, maxV * dt)
@@ -742,6 +774,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     if (hero) {
       const hx = pathX(heroZ)
       hero.root.position.set(hx, H(hx, heroZ), heroZ)
+      hero.sit = 1 - rise; hero.breath = reduced ? 0 : t * 1.37
+      if (rise < 1) { const e = 1 - rise; hero.root.position.lerp(sv.copy(SEAT).setY(DECK), e); hero.root.position.y += hero.drop * e }
       // marche : la vitesse réelle règle l'animation ; à l'arrêt devant une stèle, il se tourne vers elle
       const wk = reduced ? 0 : clamp(speed / 1.4)
       hero.walk += (wk - hero.walk) * Math.min(1, dt * 6)
@@ -751,7 +785,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       let near: StopObj | null = null
       for (const o of stationObjs) if (Math.abs(heroZ - (o.s.z + 1.4)) < 0.6) { near = o; break }
       if (near && hero.walk < 0.25) yaw = Math.atan2(near.stele.position.x - hx, near.stele.position.z - heroZ)
-      if (d < 0.01) yaw = HOME_YAW
+      if (rise < 0.8) yaw = HOME_YAW
+      else if (Math.abs(gap) < 0.01 && heroZ > START_Z - 0.2) yaw = Math.PI
       let dy = yaw - heroYaw
       dy = Math.atan2(Math.sin(dy), Math.cos(dy))
       heroYaw += dy * Math.min(1, dt * 5)
@@ -789,6 +824,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       const L = (k: number) => stationObjs.find((o) => o.s === STATIONS[k])?.level ?? 0
       const run = (v: number, to: number, up: number, down: number) => (reduced ? to : v + clamp(to - v, -down * dt, up * dt))
       const emit = reduced ? null : (sparks.emit.bind(sparks) as Parameters<NonNullable<typeof ford>>[3])
+      night = reduced ? (L(0) > 0.3 ? 0 : 1) : night + ((L(0) > 0.3 ? 0 : 1) - night) * Math.min(1, dt * (L(0) > 0.3 ? 0.85 : 2.4))
       wave = run(wave, L(0) > 0.3 ? 1 : 0, 0.32, 1.2) // la lumière court de borne en borne, jusqu'à la porte
       LIGHTS.uWaveZ.value = lampFront()
       crowd = run(crowd, L(3) > 0.3 ? 1 : 0, 0.4, 1)
@@ -812,6 +848,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       const cellM = (2 * Math.abs(camS.z - GATE_Z) * Math.tan((camera.fov * Math.PI) / 360) * gr.p.cell) / h
       grille?.(sss((d - 0.896) / 0.03), cellM)
       if (emblem) { const s = clamp((cellM * 27) / 3.2, 1, 1.75); emblem.scale.set(s, s, 1); emblem.position.y = 8.1 + (s - 1) * 0.35 }
+      // la nuit, un contre-jour froid dessine son contour, comme au feu de la fin
+      hero.rim.uHRim.value = mix(0.9, 1.45, night); hero.rim.uHRimCol.value.setRGB(mix(0.62, 0.42, night), mix(0.6, 0.52, night), 0.98)
       hero.update(dt)
       reeds.mat.uniforms.uPush.value.copy(hero.root.position)
     }
@@ -822,16 +860,18 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // la caméra ne quitte vraiment le portrait qu'une fois le titre parti (sinon le voyageur glisse sous le nom)
     const k = sss(clamp(open * 0.1 + leave * 0.9))
     // angle autour du voyageur, mesuré depuis +z (derrière lui quand il regarde le sentier)
-    const az = mix(nw ? 0.02 : 0.16, nw ? 0.1 : 0.32, k)
-    const dist = mix(nw ? 9.6 : 6.6, nw ? 5.4 : 4.5, k)
-    const camH = mix(1.2, nw ? 2.7 : 2.05, k)
-    cam.set(hp.x + Math.sin(az) * dist, hp.y + camH, hp.z + Math.cos(az) * dist)
+    const low = 1 - rise // assis : la caméra est plus près, à sa hauteur, le feu dans le cadre
+    const az = mix(mix(nw ? 0.02 : 0.16, nw ? -0.02 : 0.1, low), nw ? 0.1 : 0.32, k)
+    const dist = mix(mix(nw ? 9.6 : 6.6, nw ? 6.9 : 5.3, low), nw ? 5.4 : 4.5, k)
+    const camH = mix(mix(1.2, 0.95, low), nw ? 2.7 : 2.05, k)
+    const by = Math.max(hp.y, DECK) // (assis, l'origine du modèle est sous les dalles)
+    cam.set(hp.x + Math.sin(az) * dist, by + camH, hp.z + Math.cos(az) * dist)
     // derrière l'épaule : on regarde loin devant, le sentier s'enfonce vers la lune
     // sur mobile, le voyageur se tient plus bas, entre le titre et l'accroche
     // sur mobile, on regarde moins loin : le voyageur reste au centre de l'écran, pas au bord
-    look.set(hp.x - (nw ? 0 : 0.3) * k, hp.y + mix(nw ? 1.62 : 1.42, nw ? 1.0 : 1.25, k), hp.z - (nw ? 5 : 8) * k)
+    look.set(hp.x - (nw ? 0.42 * low : 0) - (nw ? 0 : 0.3) * k, by + mix(mix(nw ? 1.62 : 1.42, nw ? 1.12 : 0.98, low), nw ? 1.0 : 1.25, k), hp.z - (nw ? 5 : 8) * k)
     // à l'accueil, le voyageur passe dans le tiers droit (le titre occupe la gauche)
-    viewShift = mix(nw ? 0 : -0.2, 0, sss(leave))
+    viewShift = mix(nw ? 0 : -0.2 - 0.035 * low, 0, sss(leave))
     // l'arrêt : la caméra se rapproche et cadre le voyageur avec la stèle (de l'autre côté du sentier)
     let stop: StopObj | null = null, stopK = 0
     for (const o of stationObjs) if (!stop || o.hk > stop.hk) stop = o
@@ -877,14 +917,17 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const duskT = clamp((lv / STATIONS.length) * 0.82 + gate * 0.18)
     dusk = reduced ? duskT : dusk + (duskT - dusk) * Math.min(1, dt * 2.5)
     applyDusk(dusk, hall)
+    applyNight(night)
 
     // --- lumières : la lanterne (0), les torches les plus proches (1..5), l'appoint du voyageur (6), la pièce qui
     // attend (7). Dans la salle, le voyageur est resté à la porte : son appoint va à un sixième brasero, la lumière
     // de la pièce va à la baie ; les torches retenues sont les plus proches de ce que la caméra regarde.
     lightRef.copy(camS).lerp(lookS, hall)
     const front = lampFront()
-    const lighted = (o: Torch) => (o.folk ? o.folk.k > 0.5 : !o.road || o.p.z > front)
-    for (const o of torches) if (o.road && o.flame) o.flame.visible = o.p.z > front
+    // la nuit, seul le feu du camp brûle ; les autres s'allument avec l'aube
+    const lit0 = night < 0.6
+    const lighted = (o: Torch) => o.camp || (lit0 && (o.folk ? o.folk.k > 0.5 : !o.road || o.p.z > front))
+    for (const o of torches) if (!o.camp && o.flame) o.flame.visible = lit0 && (!o.road || o.p.z > front)
     const inHall = hall > 0.5
     // les plus proches, triées par insertion dans deux petits tableaux (pas de tableau ni d'objet par image)
     const nMax = inHall ? 6 : 5
@@ -904,7 +947,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       const camp = o.camp
       // dans la salle, les braseros portent plus loin : des flaques chaudes sur les dalles et les colonnes
       // dans la salle, les braseros des niches font des flaques chaudes serrées : la roche autour reste sombre
-      setPoint(1 + j, o.p, (camp ? 7 : o.folk ? 3.6 : 5.5) * (1 - hallK * 0.18), '#ff9a3c', (camp ? 2.6 : 2.0) * fl * (1 + hallK * 0.25))
+      setPoint(1 + j, o.p, (camp ? mix(7, 5, night) : o.folk ? 3.6 : 5.5) * (1 - hallK * 0.18), '#ff9a3c', (camp ? mix(2.6, 3.1, night) : 2.0) * fl * (1 + hallK * 0.25))
       // de tout près, le cœur de braise deviendrait un gros cône plein : il s'efface, les étincelles font la flamme
       const nk = 0.12 + 0.88 * sss((Math.sqrt(o.p.distanceToSquared(camS)) - 1.6) / 3.2)
       if (o.flame) o.flame.scale.set(nk, fl * 1.1 * nk, nk)
@@ -918,7 +961,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // à mi-hauteur : le buste et les jambes ; à la prise d'une pièce, un éclair de sa couleur l'enveloppe
     const fk = reduced ? 0 : Math.max(0, 1 - (t - flashT) / 1.4)
     const fill = fillC.copy(FILL).lerp(flashCol, fk * 0.85)
-    if (!inHall) setPoint(6, sv.set(hp.x + 0.45, hp.y + 1.75, hp.z + 1.35), 3.1 + fk * 0.8, fill, 1.7 + fk * 0.7) // serrée sur lui : elle n'éclaire presque pas les dalles
+    if (!inHall) setPoint(6, sv.set(hp.x + 0.45, hp.y + 1.75, hp.z + 1.35), 3.1 + fk * 0.8, fill, mix(1.7, 0.16 + 0.34 * rise, night) + fk * 0.7) // serrée sur lui : elle n'éclaire presque pas les dalles
     // la prochaine pièce flotte au-dessus de sa stèle, dans sa lumière
     let next: StopObj | null = null
     for (const o of stationObjs) if (!o.done) { next = o; break }
@@ -1003,6 +1046,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       return
     }
     gr.render()
+    host.dataset.depart = `${rise.toFixed(2)} ${night.toFixed(2)}` // (contrôles : assis ou debout, nuit ou aube)
     if (!shownOnce) { shownOnce = true; host.classList.add('on') }
   }
   // les shaders, chacun dans sa tâche (la scène dans le tampon de la grille, la couche fine, la passe de glyphes) : la

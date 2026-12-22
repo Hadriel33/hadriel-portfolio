@@ -5,12 +5,12 @@
 // la nuit. Il est parti du feu, il y revient.
 // Une petite scène à part, rendue par le même moteur de glyphes que le voyage, avec sa
 // propre lumière (celle du feu). Elle ne se dessine que lorsqu'elle est à l'écran, se libère quand on s'en éloigne.
-// Le modèle n'a pas d'animation assise : la pose est posée os par os sur le repos du modèle, avec une respiration lente.
+// C'est l'image du départ (journey.ts : assis au même feu, sans rien, seul), en miroir : il a tout, et on l'a rejoint.
 import * as THREE from 'three'
 import { GlyphRenderer, type SkyParams } from './engine/renderer'
 import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
 import { makeRock, makeGround, Sparks, Grass, rng, logoGeometry } from './engine/props'
-import { Hero, Cloth, PIECES } from './engine/hero'
+import { Hero, Cloth, PIECES, type Look } from './engine/hero'
 import { canRender3D } from './journey'
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
@@ -22,6 +22,13 @@ const FIRE = V(0, 0, 0)
 const SEAT = V(0.74, 0, -0.16)
 const FACE = new THREE.Vector3().subVectors(FIRE, SEAT).setY(0).add(V(0, 0, 0.24)).normalize() // de trois quarts vers nous : la pose assise se lit, le feu éclaire sa face
 const SNAKE = V(0.34, 0, 0.54)
+
+// les gens autour du feu, assis eux aussi, tournés vers lui (yaw : 0 face à nous)
+const FRIENDS: (Look & { x: number; z: number; yaw: number; h: number })[] = [
+  { x: -1.16, z: -0.34, yaw: 1.2, h: 0.94, coat: '#c07a42', legs: '#4a3d57', head: 'chignon', hair: '#4a2a1c', scarf: '#ead7b2', t: 0.3, sit: true },
+  { x: -0.72, z: -1.0, yaw: 0.62, h: 0.7, coat: '#d0aa5e', legs: '#55496a', head: 'bonnet', scarf: '#b2452f', t: 1.1, sit: true },
+  { x: 0.12, z: -1.34, yaw: -0.12, h: 1.0, coat: '#6c7a50', legs: '#463a4c', head: 'court', hair: '#1f1714', scarf: '#c9653f', pack: '#8a5a34', t: 1.7, sit: true },
+]
 
 /** Le serpent couché au sol, en S, la tête levée. */
 function groundSnake() {
@@ -117,52 +124,7 @@ export function initCampfire(sec: HTMLElement) {
     setPoint(1, V(FIRE.x, 0.4, FIRE.z), 3.4, '#ff9446', 2.7 * flick)
   }
 
-  // ---------- la pose assise ----------
-  const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), v1 = V(), v2 = V()
-  /** tourne l'os pour que son axe (+y, vers l'os enfant) pointe dans la direction `local` (repère du voyageur) */
-  function aim(name: string, local: THREE.Vector3) {
-    const b = hero!.bones[name]
-    if (!b) return
-    b.getWorldQuaternion(q1)
-    v1.set(0, 1, 0).applyQuaternion(q1)
-    v2.copy(local).normalize().applyQuaternion(hero!.root.quaternion)
-    q2.setFromUnitVectors(v1, v2).multiply(q1)
-    b.parent!.getWorldQuaternion(q3)
-    b.quaternion.copy(q3.invert().multiply(q2))
-    b.updateMatrixWorld(true)
-  }
-  let breath = 0
-  // Chaque membre a sa place et se détache du corps (lisible en glyphes) : les genoux écartés, l'avant-bras gauche
-  // (de notre côté) posé sur le genou, la main pendante ; le bras droit tendu vers le pommeau de la lame, plantée à sa
-  // droite. Le buste reste presque droit : la tête et la capuche se découpent sur la nuit, au-dessus du feu.
-  function pose() {
-    const h = hero!
-    h.root.updateMatrixWorld(true)
-    const b = Math.sin(breath) // la respiration : le buste se soulève et se penche à peine
-    const lean = 0.26 + b * 0.025
-    aim('hips', V(0, 1, -0.1))
-    aim('spine001', V(0, 1, lean * 0.4))
-    aim('spine002', V(0, 1, lean * 0.8))
-    aim('spine003', V(0, 1, lean * 0.95 - b * 0.02))
-    aim('neck', V(0, 1, 0.32))
-    aim('head', V(-0.05, 1, 0.42 + b * 0.02)) // il regarde le feu, devant lui
-    // jambe gauche (de notre côté) : le genou ouvert vers nous ; jambe droite : le pied plus en avant
-    aim('thighL', V(0.38, 0.12, 1))
-    aim('shinL', V(0.06, -1, 0.08))
-    aim('footL', V(0.12, -0.45, 1))
-    aim('thighR', V(-0.2, 0.06, 1))
-    aim('shinR', V(-0.08, -1, 0.3))
-    aim('footR', V(-0.08, -0.45, 1))
-    // bras gauche : l'avant-bras sur la cuisse, la main pend au-delà du genou
-    aim('upper_armL', V(0.32, -0.8, 0.5 + b * 0.02))
-    aim('forearmL', V(0.08, -0.32, 1))
-    aim('handL', V(0.02, -0.9, 0.45))
-    // bras droit : tendu vers le pommeau, devant sa hanche droite
-    aim('upper_armR', V(-0.3, -0.72, 0.62))
-    aim('forearmR', V(-0.05, -0.15, 1))
-    aim('handR', V(0, -0.45, 1))
-  }
-
+  const q3 = new THREE.Quaternion()
   async function build() {
     const cv = document.createElement('canvas')
     cv.className = 'cf-cv'
@@ -233,16 +195,13 @@ export function initCampfire(sec: HTMLElement) {
       h.actions.idle.setEffectiveWeight(1); h.actions.walk.setEffectiveWeight(0)
       h.actions.armIdle.setEffectiveWeight(1); h.actions.armWalk.setEffectiveWeight(0); h.actions.armTorch.setEffectiveWeight(0)
       mu(d)
-      pose()
       return h.mixer
     }
     hero = h
     // assis : on descend le voyageur pour que ses pieds touchent le sol, puis on glisse la bûche sous lui
-    h.root.position.y = 0
-    h.mixer.update(0)
-    const ankle = h.bones['footL'].getWorldPosition(V()).y
-    h.root.position.y = 0.075 - ankle
-    h.mixer.update(0)
+    h.sit = 1; h.armed = true
+    h.root.position.y = h.drop
+    h.mixer.update(0); h.root.updateMatrixWorld(true); h.pose()
     const hips = h.bones['hips'].getWorldPosition(V())
     const side = V(FACE.z, 0, -FACE.x) // sa gauche, de notre côté
     // il s'assoit sur une pierre plate (grise : elle ne se confond pas avec ses jambes)
@@ -272,6 +231,14 @@ export function initCampfire(sec: HTMLElement) {
     sc.add(sn)
     snake = sn
 
+    // Au départ il était seul. Ceux qu'il a croisés sur la route sont venus : ils se sont assis de l'autre côté du feu.
+    for (const w of FRIENDS) {
+      const { g: pg } = h.person(w)
+      pg.scale.setScalar(w.h); pg.position.set(w.x, h.drop * w.h, w.z); pg.rotation.y = w.yaw
+      const st = makeRock(0.27 * w.h, 60 + Math.round(w.t * 10)); st.scale.set(1.1, 0.95, 1); st.position.set(w.x, 0.17 * w.h, w.z)
+      sc.add(pg, st)
+    }
+
     canvas = cv; scene = sc; gr = g; sparks = sp; grass = gs
     pending = null
     host.appendChild(cv)
@@ -295,9 +262,9 @@ export function initCampfire(sec: HTMLElement) {
     const a = w / h
     const vf = THREE.MathUtils.degToRad(camera.fov) / 2
     const hf = Math.atan(Math.tan(vf) * a)
-    const dist = Math.max(0.9 / Math.tan(hf), 0.92 / Math.tan(vf))
+    const dist = Math.max(1.36 / Math.tan(hf), 0.98 / Math.tan(vf))
     const dir = V(0.1, 0.1, 1).normalize() // assez bas : la tête et la capuche se découpent sur la nuit
-    const look = V(0.38, a > 1.15 ? 0.5 : 0.56, 0)
+    const look = V(-0.08, a > 1.15 ? 0.54 : 0.6, 0)
     camera.position.copy(look).addScaledVector(dir, dist)
     camera.lookAt(look)
     camera.updateProjectionMatrix()
@@ -330,7 +297,7 @@ export function initCampfire(sec: HTMLElement) {
     const flick = reduced ? 1 : 0.86 + Math.sin(t * 11.3) * 0.06 + Math.sin(t * 6.7 + 1) * 0.06 + Math.sin(t * 23.1) * 0.03
     lights(flick)
     sky.time = reduced ? 0 : t
-    breath = reduced ? 0 : t * ((Math.PI * 2) / 4.6) // une respiration toutes les 4,6 s
+    hero.breath = reduced ? 0 : t * ((Math.PI * 2) / 4.6) // une respiration toutes les 4,6 s
     // le contre-jour : la nuit froide derrière lui dessine son contour (capuche, épaules, genoux), le feu chauffe sa face
     hero.rim.uHRim.value = 1.5
     hero.rim.uHRimCol.value.setRGB(0.42, 0.52, 1.0)

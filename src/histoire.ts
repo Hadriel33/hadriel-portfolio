@@ -172,6 +172,8 @@ export class Companion {
   private head = new THREE.Group()
   private tongue: THREE.Mesh
   private dir = -1
+  /** l'ampleur de l'onde (1 : à terre ; plus : il nage) */
+  amp = 1
   private c = V(); private a = V(); private b = V(); private u = V(); private w = V()
   constructor(private pathX: PathX) {
     const n = (this.N + 1) * (this.RAD + 1), idx: number[] = []
@@ -192,7 +194,7 @@ export class Companion {
   /** un point du corps : `s` de 0 (la tête) à 1 (la queue) */
   private at(s: number, zH: number, off: number, t: number, still: number, out: THREE.Vector3, y0: number) {
     const z = zH - this.dir * s * this.L
-    const env = Math.min(1, s * 5) * (1 - s * 0.35), A = 0.13 + 0.03 * still
+    const env = Math.min(1, s * 5) * (1 - s * 0.35), A = (0.13 + 0.03 * still) * this.amp
     const x = this.pathX(z) + off + Math.sin(z * 6.4 + still * Math.sin(t * 0.8) * 0.25) * A * env
     const up = ss((0.2 - s) / 0.2) // le cou se dresse
     return out.set(x, y0 + 0.055 + up * (0.17 + 0.05 * still + Math.sin(t * 1.7) * 0.012), z - this.dir * up * -0.1)

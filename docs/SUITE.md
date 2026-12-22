@@ -33,6 +33,9 @@ Porte refaite avec le vocabulaire de la salle, pont froid et voyageur clair, pas
 ## Fait le 22 déc. (quatrième passe : gens, projets, CV en 3D, marron)
 Gens refaits (`hero.ts`, person), grille et logo lisibles de loin, cartes en affiches de couleur, ouverture carte vers page (`matrix.ts`), pages projet réécrites (`recits.ts`, `essais.ts`), CV qui sort du sac en 3D (`feuille3d.ts`), fond cuir et passage bleu, prune, cuir, phrases d'explication retirées.
 
+## Fait le 22 déc. (sixième passe : la boucle)
+Départ de nuit au feu, aube à la lanterne, fin au même feu avec les gens de la route, « Reprendre la route », serpent unique, Rhinov en deuxième, « Voir les projets » à l'accueil.
+
 ## Il manque, côté Hadriel
 - Relire les neuf récits (`src/recits.ts`) : ils parlent à la première personne.
 - La date de début possible pour le CDI (le CV dit « diplôme 2027 »).

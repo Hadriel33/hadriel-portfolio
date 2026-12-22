@@ -54,7 +54,7 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 
 ## Le monde et le voyageur (src/journey.ts, src/engine/)
 - Un seul moteur de rendu pour tout le site (`src/engine/`) : la scène est rendue en vrais volumes, puis chaque case de la grille reçoit le glyphe de sa **matière** selon la lumière (rampe par matière dans `materials.ts` : sol, pierre, bois, eau, tissu, cuir, acier, braise, cape, écailles...). Contours orientés, tramage, éclat propre à chaque matière : le décor reste en retrait, le personnage ressort. Herbe, rameaux, braises et lucioles en couche fine par-dessus. Réglages à l'œil dans `studio.html` (hors publication), jamais à la valeur par défaut.
-- L'histoire : un voyageur part d'un feu de camp au bord du marais. À l'accueil, il nous tourne le dos, face au couchant ; la première stèle et la porte HD se voient au bout du sentier (le but est là dès la première seconde). Puis il suit le sentier au rythme du scroll.
+- **La boucle** (idée d'Hadriel, 22 déc.) : au départ, la nuit ; il est assis au feu, seul, sans rien, et seul le feu éclaire. Au scroll il se lève (`hero.ts`, `sit`) et part dans le noir. La lanterne de l'arrêt Data fait venir l'aube : la route se découvre. À la fin, au Contact, la même nuit, le même feu, la même place : il a tout son équipement, le serpent, et les gens de la route sont assis avec lui. « Reprendre la route » ramène au départ, sur la même image. Ne jamais éclairer le départ autrement que par le feu.
 - **La chaussée** (`src/chaussee.ts`, 22 déc.) : une route de dalles posée sur l'eau, bordures et petites bornes lumineuses, qui file vers la porte HD. C'est elle qui fait la perspective : la courbe reste ample (`pathX`), le cadre s'ouvre en marche (47°) et se resserre à l'arrêt (36°). Elle s'élargit en place ronde à chaque stèle. Des piles en ruine, loin de la route, répètent la fuite.
 - **L'eau** est un miroir (`REFL_F` dans `renderer.ts`, option `refl`) : le couchant et le décor s'y reflètent, à la taille de la grille. Ne pas la recouvrir.
 - **Pas d'herbe en brins semés au hasard** (« pas fan de l'herbe ») : des touffes de joncs serrées, des nénuphars à plat, de l'eau nue entre elles.
@@ -70,7 +70,7 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 - Le sac (`src/toolbox.ts`) : 22 outils, une couleur chacun (choix d'Hadriel), le nom en vrai texte net, un motif au grain fin qui montre l'usage. Quatre tuiles larges pour le poste visé (Figma, Redmine, GA4, Claude Code), les autres rangées par métier, puis une ligne « Aussi dans le sac ». N'oublier aucun outil. Aucun logo copié.
 - Le visage : la capuche couvre le crâne et le front, son fond est dans l'ombre ; deux yeux, des sourcils, un nez, une bouche, posés sur la peau.
 - Le CV : une seule feuille (`src/cvfeuille.ts`), pour l'imprimable (`cv.html`) et pour la section du site (`src/cvsection.ts`, shadow DOM). Hadriel aime l'imprimable : c'est elle qu'on montre, blanche, posée sur la nuit, l'essentiel à gauche. Plus de portrait ni d'onglets. Une seule page A4, cinq corps de texte, une échelle d'espaces.
-- La section IA (`src/partage.ts`) : « Ce que je confie à l'IA ». Une image pleine largeur (le serpent nage libre, puis à côté d'une lanterne, puis bute sur la grille) et trois colonnes lisibles sans rien cliquer : elle le fait seule, elle prépare et quelqu'un valide, elle n'y touche pas. Plus de quiz (« pas sûr du jeu interactif »). Un seul serpent à l'écran, toujours : celui du site se retire partout où il y en a un autre, et des pages projet.
+- La section IA (`src/partage.ts`, `src/bassin.ts`) : « Ce que je confie à l'IA ». Une scène du moteur, pleine largeur : le serpent du voyage nage dans l'eau libre, puis à côté d'une lanterne, puis bute sur la grille ; trois colonnes lisibles sans rien cliquer. **Le serpent est partout le même modèle 3D, le même vert** (`Companion`, matière « écailles ») : jamais un serpent dessiné à plat. Un seul à l'écran à la fois.
 - La porte et la salle sont le même lieu (`src/sanctuaire.ts`) : même roche, même arche de claveaux, mêmes niches allumées dehors et dedans ; la baie se voit à travers la grille. La route finit droit dans l'axe.
 - Le pont est froid et sombre (violet), le voyageur clair : ils ne sont jamais de la même famille.
 - Le corps du voyageur : mannequin animé CC0 de Quaternius (voir `docs/SOURCES.md`), habillé d'enveloppes moulées sur le corps.
@@ -85,7 +85,7 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 
 ## La salle des projets
 - On n'impose pas de faire défiler les neuf cartes au scroll : la salle est un temps de scroll, on parcourt les cartes au clic, au glissé, aux deux flèches ou au clavier.
-- Neuf projets : Padel Snipe (projet phare, au centre en arrivant), Padel Snipe Smash, Écho, Post-it campus, Village Vivant, Nexta, Orchestre à l'École, Rhinov, Audit MaCoque. Pas de numéro.
+- Neuf projets, dans cet ordre : Padel Snipe, Rhinov (son poste de product owner), Écho, Padel Snipe Smash, Nexta, Post-it campus, Village Vivant, Orchestre à l'École, Audit MaCoque. L'accueil a un accès direct : « Voir les projets ».
 - Les cartes sont des affiches : la couleur du projet (`src/recits.ts`), sa scène en glyphes (src/dioramas.ts ; seule celle du centre tourne), son titre, une ligne. Ni équerres, ni filets, ni étiquettes.
 
 ## Page projet

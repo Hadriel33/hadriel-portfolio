@@ -11,7 +11,7 @@ import { HIDDEN } from './iadata'
 import './projet.css'
 import './essais.css'
 
-export const ORDER = ['snipe', 'smash', 'echo', 'campus', 'village', 'nexta', 'oae', 'rhinov', 'audit']
+export const ORDER = ['snipe', 'rhinov', 'echo', 'smash', 'nexta', 'campus', 'village', 'oae', 'audit']
 export const proj = (id: string) => PROJECTS.find((p) => p.id === id)!
 export const accOf = (id: string) => RECITS[id].hi
 export const bgOf = (id: string) => RECITS[id].bg

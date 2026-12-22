@@ -153,7 +153,6 @@ function frame() {
   hall?.update(mk > 0.001 && !openId && !diveBusy(), Math.abs(wrap(u - nearest)) < 0.35 ? nearest : -1)
   // Zéro : un perchoir sans texte autour (voir mascot.ts)
   mascot.setDock(dockFor(W, H, narrow, leave, mk, nearest))
-  mascot.setTint(openId ? accOf(openId) : matrixOn ? P.accent : null)
   navTone()
   const cr = cvSec.getBoundingClientRect(); nav.classList.toggle('solid', cr.top < 60 && cr.bottom > 60)
   setAct(openId ? 'projet:' + openId : p < T.leave[1] ? 'rise' : p < T.matrix[0] ? 'dive' : p < 0.995 ? 'matrix' : '')
@@ -470,7 +469,7 @@ const lazy = (el: HTMLElement, load: () => Promise<unknown>) =>
 // (sinon « Contact » s'arrêtait trois mille pixels trop haut). Elles se construisent aussi d'elles-mêmes au repos.
 const SECTIONS: [HTMLElement, () => Promise<unknown>][] = [
   [$('#outils'), once(() => import('./toolbox').then((m) => m.initToolbox($('#outils'))))],
-  [$('#ia'), once(() => import('./partage').then((m) => m.initPartage($('#ia'), { typo: frTypo })))],
+  [$('#ia'), once(() => import('./partage').then((m) => m.initPartage($('#ia'), { typo: frTypo, reduced })))],
   [$('#cv'), once(() => import('./cvsection').then((m) => m.initCv($('#cv'), { typo: frTypo, reduced })))],
 ]
 for (const [el, load] of SECTIONS) lazy(el, load)
@@ -530,7 +529,18 @@ async function goTo(target: number | HTMLElement) {
   if (lenis) lenis.scrollTo(target, { duration: 1.6, onComplete: () => { moving = false; aim() } })
   else { target.scrollIntoView(); moving = false }
 }
-$$<HTMLAnchorElement>('a[href^="#"]:not(.pj-next)').forEach((a) => a.addEventListener('click', (e) => {
+// La boucle : à la fin, il est assis au feu, équipé et entouré ; au début, au même feu, seul et sans rien. « Reprendre la
+// route » passe par la nuit et retombe sur la même image. On ne remonte pas tout le site à l'envers.
+$('.again').addEventListener('click', (e) => {
+  e.preventDefault(); e.stopImmediatePropagation()
+  goStop?.()
+  const n = document.createElement('div'); n.className = 'nuit'; document.body.append(n); void n.offsetWidth; n.classList.add('on')
+  setTimeout(() => {
+    if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else scrollTo(0, 0)
+    setTimeout(() => { n.classList.remove('on'); setTimeout(() => n.remove(), 700) }, 420)
+  }, 520)
+})
+$$<HTMLAnchorElement>('a[href^="#"]:not(.pj-next, .again)').forEach((a) => a.addEventListener('click', (e) => {
   const pAttr = a.dataset.p
   const el = document.querySelector<HTMLElement>(a.getAttribute('href')!)
   const pv = pAttr === 'matrix' ? pOfCard() : pAttr != null ? parseFloat(pAttr) : null
