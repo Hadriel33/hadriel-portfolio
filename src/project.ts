@@ -1,6 +1,6 @@
 // Page projet. La carte s'ouvre et devient la page (src/matrix.ts, morph) : sa scène en grand, son titre, puis, dans
-// l'ordre, ce qu'on peut essayer (src/essais.ts), le produit en images, l'histoire écrite (src/recits.ts), une décision
-// (src/decisions.ts), et le projet suivant. Les tableaux de chiffres et leurs sources sont repliés en bas : ils servent
+// l'ordre : le produit en grand, l'histoire écrite (src/recits.ts), d'autres images, ce qu'on peut essayer (src/essais.ts),
+// une décision (src/decisions.ts), et le projet suivant. On comprend d'abord, on joue ensuite. Les tableaux de chiffres et leurs sources sont repliés en bas : ils servent
 // à vérifier. Aucune carte de chiffre, aucune pastille, aucun onglet.
 import { PROJECTS, type Project } from './content'
 import { DOSSIERS, type Dossier } from './dossiers'
@@ -25,12 +25,13 @@ class Refs {
 /** « [59 %|source] » : le chiffre ressort, le renvoi le suit. */
 const rich = (s: string, r: Refs) => s.split(/(\[[^\]]+\])/).map((x) => { const m = x.match(/^\[([^|]+)\|(.+)\]$/); if (!m) return esc(x)
   // le renvoi ne se sépare jamais du dernier mot
-  const w = m[1].split(' '), end = w.pop()!
+  const w = m[1].replace(/ (?=[%€$])/g, '\u00a0').split(' '), end = w.pop()!
   return `<span class="nb"><b>${esc(w.length ? w.join(' ') + ' ' : '')}</b><span class="nw"><b>${esc(end)}</b>${r.add(m[2])}</span></span>` }).join('')
 
-function images(p: Project, d: Dossier) {
-  const wide = d.gallery.filter((g) => !g.mobile), tall = d.gallery.filter((g) => g.mobile)
-  if (!d.gallery.length) return ''
+/** `part` : 'une', la première image, pleine largeur, juste après l'ouverture ; 'reste', les autres, après l'histoire. */
+function images(p: Project, d: Dossier, part: 'une' | 'reste') {
+  const all = d.gallery.filter((g) => !g.mobile), wide = part === 'une' ? all.slice(0, 1) : all.slice(1), tall = part === 'une' ? [] : d.gallery.filter((g) => g.mobile)
+  if (!wide.length && !tall.length) return ''
   const im = (g: Dossier['gallery'][number]) => `<button class="im${g.mobile ? ' m' : ''}" type="button" data-i="${d.gallery.indexOf(g)}" aria-label="Agrandir : ${esc(g.alt)}"><img src="${g.src}" alt="${esc(g.alt)}" loading="lazy" decoding="async"></button>`
   // les écrans larges en quinconce, les téléphones debout sur une rangée
   return `<section class="pj-im" aria-label="${esc(p.title)} en images">
@@ -66,23 +67,21 @@ function annexe(id: string, d: Dossier, r: Refs) {
 export function projectHTML(id: string) {
   const p = proj(id), d = DOSSIERS[id], R = RECITS[id], r = new Refs()
   const next = proj(ORDER[(ORDER.indexOf(id) + 1) % ORDER.length]), N = RECITS[next.id]
-  // une seule image, debout : elle se tient à côté de l'histoire
-  const solo = d.gallery.length === 1 && d.gallery[0].mobile
-  const recit = `<section class="pj-re${solo ? ' avec' : ''}" aria-label="L’histoire du projet">${solo ? images(p, d) : ''}${R.p.map((x) => `<p>${rich(x, r)}</p>`).join('')}</section>`
+  const recit = `<section class="pj-re" aria-label="L’histoire du projet">${R.p.map((x) => `<p>${rich(x, r)}</p>`).join('')}</section>`
   const dec = decision(id, r)
   return `<div class="pj-in" style="--bg:${R.bg};--acc:${R.hi}">
     <div class="pj-bar">
       <button class="pj-close" type="button"><span aria-hidden="true">←</span> Projets</button>
-      ${p.link ? `<a class="pj-link" href="${p.link.href}" target="_blank" rel="noopener">${esc(p.link.label)}</a>` : ''}
     </div>
     <header class="pj-hero">
       <div class="pj-media"><div class="pj-win" aria-hidden="true"><span class="pj-art" data-scene="${p.id}"></span></div></div>
       <h1 class="pj-title">${esc(p.title)}</h1>
-      <div class="pj-intro"><p class="pj-pitch">${esc(p.pitch)}</p><p class="pj-credit">${esc(R.credit)}</p></div>
+      <div class="pj-intro"><p class="pj-pitch">${esc(p.pitch)}</p><p class="pj-credit">${esc(R.credit)}${p.link ? `<a class="pj-link" href="${p.link.href}" target="_blank" rel="noopener">${esc(p.link.label)}</a>` : ''}</p></div>
     </header>
-    ${R.essai ? `<section class="es es-${R.essai}" data-essai="${R.essai}"></section>` : ''}
-    ${solo ? '' : images(p, d)}
+    ${images(p, d, 'une')}
     ${recit}
+    ${images(p, d, 'reste')}
+    ${R.essai ? `<section class="es es-${R.essai}" data-essai="${R.essai}"></section>` : ''}
     ${R.graphe && R.essai !== 'graphe' ? '<section class="es es-graphe" data-essai="graphe"></section>' : ''}
     ${dec}
     ${annexe(id, d, r)}

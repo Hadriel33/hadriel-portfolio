@@ -94,6 +94,7 @@ const mur: Mount = (el, { scroller, reduced, typo }, l) => {
     if (flash > 0) { g.globalAlpha = flash; px(X + 6, y - 12, 2, 18, '#ffffff'); g.globalAlpha = 1 }
   }
   let boot = false
+  draw(0) // l'écran n'est jamais noir, même avant d'arriver dessus
   l.loop(c, scroller, (dt, t) => {
     if (reduced && auto) { if (!boot) { boot = true; draw(0) } return }
     if (auto) ty = clamp(b.y + Math.sin(t * 3) * 3, 30, F - 8)

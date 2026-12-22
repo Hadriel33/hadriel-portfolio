@@ -119,7 +119,7 @@ export function voler(sec: HTMLElement, box: HTMLElement, page: HTMLElement) {
     raf = near && !dead ? requestAnimationFrame(frame) : 0
     if (!r || !ready || !rt || document.hidden) return
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt
-    const W = innerWidth, H = innerHeight, b = box.getBoundingClientRect(), goal = Math.min(1, Math.max(0, (H * 1.02 - b.top) / (H * 0.8)))
+    const W = innerWidth, H = innerHeight, b = box.getBoundingClientRect(), goal = Math.min(1, Math.max(0, (H * 0.84 - b.top) / (H * 0.64)))
     k += (goal - k) * (1 - Math.exp(-dt * 5)); if (Math.abs(goal - k) < 0.002) k = goal
     // posée, ou pas encore sortie du sac : la feuille HTML suffit
     if (k >= 1 || (k <= 0.01 && goal <= 0.01) || b.bottom < 0) { show(k < 1 && b.bottom > 0); r.setRenderTarget(null); r.clear(); return }

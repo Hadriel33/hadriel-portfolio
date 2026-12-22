@@ -13,6 +13,7 @@ uniform sampler2D uAtlas; uniform vec2 uRes, uCell; uniform float uT, uIdx[10]; 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+vec3 gTint = vec3(0.0); float gT = 0.0; // le motif peut donner sa propre couleur à une case
 float ring(float d, float w) { return 1.0 - smoothstep(0.0, w, abs(d)); }
 `
 const TAIL = /* glsl */ `
@@ -23,7 +24,7 @@ void main() {
   float lum = max(m.x * 0.9, m.y); int lv = int(clamp(floor(lum * 10.0 + (h2(c) - 0.5) * 1.1), 0.0, 9.0));
   float gi = uIdx[lv]; vec2 ac = vec2(mod(gi, ${ACOLS}.0), floor(gi / ${ACOLS}.0));
   float g = textureLod(uAtlas, (ac + f * 0.86 + 0.07) / vec2(${ACOLS}.0, ${AROWS}.0), max(0.0, log2(48.0 / cs.y) - 0.6)).r;
-  vec3 col = mix(uInk, uHi, smoothstep(0.25, 0.7, m.y)), base = mix(uBg, col, lum * 0.26);
+  vec3 col = mix(uInk, uHi, smoothstep(0.25, 0.7, m.y)); col = mix(col, gTint, gT); vec3 base = mix(uBg, col, lum * 0.26);
   outC = vec4(mix(base, col, min(1.0, g * 1.2) * smoothstep(0.02, 0.2, lum)), 1.0);
 }`
 

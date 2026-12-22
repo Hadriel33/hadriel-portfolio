@@ -37,7 +37,7 @@ Gens refaits (`hero.ts`, person), grille et logo lisibles de loin, cartes en aff
 - Relire les neuf récits (`src/recits.ts`) : ils parlent à la première personne.
 - L'usage exact de Dialog Insight chez Rhinov (pour l'instant : « les e-mails CRM de Rhinov »).
 - La date de début possible pour le CDI (le CV dit « diplôme 2027 »).
-- Trois ou quatre captures de Rhinov, floutées si besoin.
+- L'accord de Rhinov pour montrer les captures de rhinov.fr.
 - Une relecture des sept décisions (`src/decisions.ts`), et une décision pour Orchestre à l'École : rien n'est écrit dans ses dépôts.
 - Révoquer la clé Google présente dans deux fichiers du dépôt privé Nexta (`data/queue/b2b-2026-05-21-*` et `b2b-2026-05-22-*`).
 - Son accord pour citer « Maisons du Monde » (page Rhinov).

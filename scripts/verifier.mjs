@@ -200,27 +200,24 @@ if (url) {
     await q.close()
     // la carte s'ouvre, devient la page, et se referme : aucun reste
     const o = await b.newPage({ viewport: { width: QUOI === 'mobile' ? 390 : 1000, height: 700 } })
-    await o.goto(url, { waitUntil: 'load' }); await o.waitForTimeout(1500); await o.evaluate(() => document.querySelector('[data-p="matrix"]').click()); await o.waitForTimeout(7000)
+    await o.goto(url, { waitUntil: 'load' }); await o.waitForTimeout(1500); await o.evaluate(() => document.querySelector('[data-p="matrix"]').click()); await o.waitForSelector('.slot.center .card', { state: 'attached', timeout: 40000 }); await o.waitForTimeout(4000)
     await o.evaluate(() => document.querySelector('.slot.center .card').click()); await o.waitForFunction(() => document.documentElement.classList.contains('pj-open'), null, { timeout: 20000 }).catch(() => faute('Ouverture', 'la page ne finit pas de s’ouvrir'))
     await o.evaluate(() => document.querySelector('.pj-close').click()); await o.waitForFunction(() => document.getElementById('projet').hidden && !location.hash && !document.documentElement.classList.contains('pj-open'), null, { timeout: 20000 }).catch(() => faute('Fermeture', 'la page ne se referme pas'))
     await o.close()
   }
-  // la section IA : les huit situations se répondent, chacune se range dans sa colonne, chaque projet cité existe
+  // la section IA : trois colonnes, huit cas, une raison et un projet pour chacun ; un seul serpent ; la feuille du CV est remplie
   if (!ETAPE || ETAPE === 'section') {
     const q = await b.newPage({ viewport: { width: QUOI === 'mobile' ? 390 : 1280, height: 900 }, reducedMotion: 'reduce' })
     await q.goto(url, { waitUntil: 'load' }); await q.evaluate(() => document.querySelector('#nav a[href="#ia"]').click())
-    await q.waitForSelector('.pt-q button', { timeout: 20000 }); await q.waitForTimeout(600)
+    await q.waitForSelector('.pt-l dt', { timeout: 20000 }); await q.waitForTimeout(1500)
     const r = await q.evaluate(() => {
-      const pb = [], $ = (s) => document.querySelector(s), t = (s) => $(s).textContent.trim()
-      for (let i = 0; i < 8; i++) {
-        const c = t('.pt-t'); $('.pt-q button').click()
-        if (!t('.pt-v') || t('.pt-w').length < 40) pb.push(`« ${c} » sans raison`)
-        if (document.querySelectorAll('.pt-l li.on').length !== i + 1) pb.push(`« ${c} » ne se range pas`)
-        if (i < 7) $('.pt-next').click()
-      }
-      if (!$('.pt-next').hidden || !$('.pt-all').hidden) pb.push('la fin ne se ferme pas')
-      if ($('.cvp-sheet > div')?.shadowRoot?.querySelectorAll('.job').length < 3) pb.push('la feuille du CV est vide')
-      for (const e of document.querySelectorAll('.pt-q button, .pt-t, .tb-grid b, .tb-grid span')) if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) pb.push(`« ${e.textContent} » déborde`)
+      const pb = [], cas = [...document.querySelectorAll('.pt-l dl > div')]
+      if (document.querySelectorAll('.pt-l').length !== 3 || cas.length !== 8) pb.push(`${cas.length} cas au lieu de 8`)
+      for (const c of cas) if (c.querySelector('dd').textContent.length < 40 || !/^#projet\/\w+$/.test(c.querySelector('a')?.getAttribute('href') ?? '')) pb.push(`« ${c.querySelector('dt').textContent} » sans raison ou sans projet`)
+      const z = document.querySelector('.zero'), zr = z?.getBoundingClientRect(), zs = z && getComputedStyle(z)
+      if (zr && zr.width && zs.visibility !== 'hidden' && zs.display !== 'none' && +zs.opacity > 0.05 && zr.bottom > 0 && zr.top < innerHeight) pb.push('deux serpents à l’écran')
+      if ((document.querySelector('.cvp-sheet > div')?.shadowRoot?.querySelectorAll('.job').length ?? 0) < 3) pb.push('la feuille du CV est vide')
+      for (const e of document.querySelectorAll('.pt-l h3, .tb-grid b, .tb-grid span')) if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) pb.push(`« ${e.textContent} » déborde`)
       return pb
     })
     for (const x of r) faute('Section IA et sac', x)

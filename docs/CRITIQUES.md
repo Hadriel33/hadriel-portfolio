@@ -148,3 +148,7 @@ Reste : fluidité jamais vue sur ses appareils ; usage de Dialog Insight à conf
 Constat d'Hadriel : gens « trop moches », transition au clic et contenu des projets à refaire, « pas de patterns IA », fond marron regretté, CV voulu en 3D, phrases qui expliquent.
 Constat de relecture : neuf pages identiques, faites de cartes de chiffres, de puces, de pastilles et d'onglets.
 Fait : voir docs/SUITE.md. Reste : fluidité jamais vue sur ses appareils ; Rhinov toujours sans image ; pas de décision écrite pour Orchestre à l'École.
+
+## Cinquième passe du 22 déc. 2026 : contenu propre
+Retours : CV « un poil tôt », deux serpents dans la section IA, quiz pas convaincant, transition projet « très bien », « produire le contenu clean ».
+Fait : section IA en trois colonnes, un seul serpent ; CV qui s'envole plus tard ; vraies images pour Rhinov, Écho et Post-it campus ; ordre des pages (comprendre, puis jouer) ; chiffres de développeur retirés des récits.

@@ -227,3 +227,8 @@ Récits (`src/recits.ts`) : mêmes faits que `dossiers.ts` et `content.ts`, remi
 | Nexta | les 27 sources par origine : inventaire des sources |
 | Orchestre à l'École | paliers, réduction de 66 % et code sonore de `lp-oae/jaugedons.html` |
 | Rhinov | seuils de la grille « KPIs rebranding » ; les valeurs de départ sont des exemples, et c'est écrit |
+
+## Images des pages projet (22 déc. 2026)
+- Rhinov : pages publiques de rhinov.fr (accueil, Notre offre, Nos réalisations), photographiées le 22 déc. 2026, fenêtre de newsletter et bulle de rendez-vous fermées. **Accord de Rhinov à confirmer par Hadriel avant de rendre le site public.** Les pages de l'opération avec Maisons du Monde ne sont pas montrées (accord non confirmé).
+- Écho : captures du dépôt ia-week-biped (`docs/etapes/finales`), noms fictifs (règle de `docs/DEMO.md`). Le nombre de clients de Biped est coupé ; les écrans de prix et de réglages ne sont pas montrés (données internes).
+- Post-it campus : pages publiques de entraide-campus.vercel.app, 22 déc. 2026.

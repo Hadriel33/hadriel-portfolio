@@ -8,7 +8,7 @@ export type Essai = 'course' | 'mur' | 'graphe' | 'annonces' | 'humeur' | 'lundi
 export type Recit = { bg: string; hi: string; credit: string; essai?: Essai; p: string[]; graphe?: boolean }
 
 const src = (id: string, v: string) => DOSSIERS[id].kpis.find((k) => k.v === v)!.src
-const ECHO = src('echo', '471'), CAMPUS = 'Deck Post-it campus', NEXTA = 'Feuille de route de Nexta, mai 2026'
+const ECHO = src('echo', '471'), CAMPUS = 'Deck Post-it campus', JEU = DOSSIERS.smash.tabs[1].charts[2].src, NEXTA = 'Feuille de route de Nexta, mai 2026'
 
 export const RECITS: Record<string, Recit> = {
   snipe: {
@@ -16,7 +16,7 @@ export const RECITS: Record<string, Recit> = {
     credit: 'Je l’ai fondé seul, en mars 2026.',
     p: [
       'J’ai relié Playtomic, Anybuddy et Playbypoint, et relevé les règles d’ouverture de 60 clubs. Le joueur choisit son créneau une fois. Le programme guette l’ouverture et réserve.',
-      `Environ 190 comptes ont été créés. Le code tient en [2 992 commits|${src('snipe', '2 992')}]. Pour être trouvé, j’ai publié 81 articles en quatre langues, et les impressions Google ont été [multipliées par 11|${src('snipe', '×11')}] en cinq mois, de 604 à 6 898.`,
+      `Environ 190 comptes ont été créés. Pour être trouvé, j’ai publié 81 articles en quatre langues, et les impressions Google ont été [multipliées par 11|${src('snipe', '×11')}] en cinq mois, de 604 à 6 898.`,
       'Un inscrit qui n’a choisi aucun créneau au bout de sept jours reçoit un e-mail. La ligne Instagram s’appelle « L’heure H ».',
     ],
   },
@@ -24,8 +24,8 @@ export const RECITS: Record<string, Recit> = {
     bg: '#6b2a0c', hi: '#ffd23e', essai: 'mur',
     credit: 'Jeu, moteur, dessin, animation, son et boutique, depuis septembre 2026.',
     p: [
-      `La balle suit les règles du padel, vitres comprises. Un serveur arbitre chaque point 60 fois par seconde, pour bloquer la triche. Le jeu compte [55 000 lignes de code|${src('smash', '55 000')}].`,
-      `Au début, un joueur mettait 0,97 seconde à s’arrêter. Il en met maintenant [0,19|${DOSSIERS.smash.tabs[1].charts[2].src}].`,
+      `La balle suit les règles du padel, vitres comprises. Un serveur arbitre chaque point 60 fois par seconde, pour bloquer la triche.`,
+      `Au début, la raquette ne touchait la balle là où on la voit que dans 59 % des cas. C’est maintenant [99 %|${JEU}]. Et un joueur s’arrête en [0,19 seconde|${JEU}], au lieu de 0,97.`,
       'Il y a 20 coups avec trois boutons, 10 terrains, des saisons de quatre semaines, des clans et des tournois. Il est prévu sur Google Play, iOS et Steam.',
     ],
   },
@@ -53,7 +53,7 @@ export const RECITS: Record<string, Recit> = {
     p: [
       'Chaque villageois a un âge, un caractère parmi dix et une affinité de -100 à +100 avec chacun des autres. Ils se marient, et leurs enfants portent leur nom.',
       `Le village vit sans le joueur : un marché le mercredi et le samedi, des salaires, des loyers, des livreurs qui portent la marchandise à pied. Le joueur, lui, a un téléphone en pixel art avec [15 applis|${src('village', '15')}].`,
-      `Avec une clé, Claude écrit leurs dialogues, dans la limite de 3 $ par jour. Sans clé, ils gardent des centaines de répliques écrites. Le mod fait [117 820 lignes|${src('village', '117 820')}] de Java.`,
+      `Avec une clé, Claude écrit leurs dialogues, dans la limite de 3 $ par jour. Sans clé, ils gardent des centaines de répliques écrites.`,
     ],
   },
   nexta: {

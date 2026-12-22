@@ -70,7 +70,7 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 - Le sac (`src/toolbox.ts`) : 22 outils, une couleur chacun (choix d'Hadriel), le nom en vrai texte net, un motif au grain fin qui montre l'usage. Quatre tuiles larges pour le poste visé (Figma, Redmine, GA4, Claude Code), les autres rangées par métier, puis une ligne « Aussi dans le sac ». N'oublier aucun outil. Aucun logo copié.
 - Le visage : la capuche couvre le crâne et le front, son fond est dans l'ombre ; deux yeux, des sourcils, un nez, une bouche, posés sur la peau.
 - Le CV : une seule feuille (`src/cvfeuille.ts`), pour l'imprimable (`cv.html`) et pour la section du site (`src/cvsection.ts`, shadow DOM). Hadriel aime l'imprimable : c'est elle qu'on montre, blanche, posée sur la nuit, l'essentiel à gauche. Plus de portrait ni d'onglets. Une seule page A4, cinq corps de texte, une échelle d'espaces.
-- La section IA (`src/partage.ts`) : « Ce que je confie à l'IA ». Huit situations de ses projets, le visiteur tranche (elle seule, avec un humain, jamais), puis lit la réponse. Le serpent joue la réponse : il file, il avance à côté d'une lanterne, il bute sur la grille.
+- La section IA (`src/partage.ts`) : « Ce que je confie à l'IA ». Une image pleine largeur (le serpent nage libre, puis à côté d'une lanterne, puis bute sur la grille) et trois colonnes lisibles sans rien cliquer : elle le fait seule, elle prépare et quelqu'un valide, elle n'y touche pas. Plus de quiz (« pas sûr du jeu interactif »). Un seul serpent à l'écran, toujours : celui du site se retire partout où il y en a un autre, et des pages projet.
 - La porte et la salle sont le même lieu (`src/sanctuaire.ts`) : même roche, même arche de claveaux, mêmes niches allumées dehors et dedans ; la baie se voit à travers la grille. La route finit droit dans l'axe.
 - Le pont est froid et sombre (violet), le voyageur clair : ils ne sont jamais de la même famille.
 - Le corps du voyageur : mannequin animé CC0 de Quaternius (voir `docs/SOURCES.md`), habillé d'enveloppes moulées sur le corps.
@@ -90,7 +90,8 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 
 ## Page projet
 Chaque projet est un lieu, pas une fiche. Hadriel, 22 déc. : « ne pas avoir des patterns IA ».
-- Ordre : l'ouverture plein écran, la chose à essayer (`src/essais.ts`), les images, l'histoire écrite (`src/recits.ts`), la décision (piste rayée, piste gardée en grand), les chiffres repliés, le projet suivant.
+- Ordre : l'ouverture plein écran, la première image en grand, l'histoire écrite (`src/recits.ts`), les autres images, la chose à essayer (`src/essais.ts`), la décision (piste rayée, piste gardée en grand), les chiffres repliés, le projet suivant. On comprend d'abord, on joue ensuite.
+- Les images montrent le produit, jamais une page de connexion. Pas de chiffre de développeur dans l'histoire (lignes de code, commits) : des preuves produit.
 - Une chose à manipuler par projet, faite avec ses vraies règles : la course à l'ouverture (Padel Snipe), la balle contre la vitre (Smash), le seuil (Écho), huit annonces du jeu de test (Post-it campus), la formule d'humeur du mod (Village Vivant), les 27 sources (Nexta), la jauge et son code sonore (Orchestre à l'École), la grille de KPI (Rhinov).
 - **Interdits, parce qu'ils sentent le gabarit d'IA** : cartes de chiffres alignées, étiquette à petit carré au-dessus d'un titre, pastilles de compétences, onglets « Tableau de bord », listes à puces, « Source : » sous chaque bloc, équerres d'interface, titres passe-partout (« Ce que j'ai fait », « À quoi ça ressemble »). Un chiffre se met dans une phrase, son renvoi mène à la liste des sources en bas.
 

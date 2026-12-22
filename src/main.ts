@@ -161,13 +161,12 @@ function frame() {
 // ---------- les perchoirs de Zéro ----------
 const nav = $('#nav')
 // (une section absente est ignorée : la liste survit aux sections qu'on retire)
-const SECS = ['ia', 'contact'].flatMap((id) => {
+const SECS = ['contact'].flatMap((id) => {
   const sec = document.getElementById(id)
   const wrap = sec?.querySelector<HTMLElement>('.wrap')
   return sec && wrap ? [{ id, idTop: id + '-haut', idBot: id + '-bas', sec, wrap, head: sec.querySelector<HTMLElement>('h2') }] : []
 })
 const heroFoot = $('.foot', aHero), heroSpec = $('.spec', aHero), heroRole = $('.role', aHero), mxHead = $('.mx-head')
-let pjBar: { bar: HTMLElement; close: HTMLElement; path: HTMLElement | null; link: HTMLElement | null } | null = null
 let secDock = ''
 const rng = document.createRange()
 const B = { id: '', x1: 0, x2: 0, y: 0, top: 0 }
@@ -180,17 +179,7 @@ const shown = (e: HTMLElement | null) => !!e && e.getClientRects().length > 0
 function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: number, ci: number): Dock | null {
   const gut = Math.max(W * 0.05, 16)
   const zh = mascot.h()
-  // page projet : dans la barre du haut, entre « Retour » et le chemin (ou le lien), bulle à côté de lui ; seulement
-  // sur grand écran (sur mobile, la barre n'a pas la place : il y ressemblait à une erreur d'affichage)
-  if (openId && pjBar && !narrow) {
-    const b = pjBar.bar.getBoundingClientRect(), c = pjBar.close.getBoundingClientRect()
-    // le lien (ou le chemin) peut suivre « Retour » de près : on mesure son texte (la case de grille s'étire) et on
-    // prend le plus grand espace libre de la barre
-    let x1 = c.right + 16, x2 = W - gut
-    const o = shown(pjBar.path) ? pjBar.path : shown(pjBar.link) ? pjBar.link : null
-    if (o) { rng.selectNodeContents(o); const r = rng.getBoundingClientRect(); if (r.left - 16 - x1 >= x2 - r.right - 16) x2 = r.left - 16; else x1 = r.right + 16 }
-    return set('pj', x1, x2, b.bottom - 7, b.top + 2, 'side')
-  }
+  // dans une page projet, il n'y est pas : la page appartient au projet
   if (openId) return null
   // pendant l'entrée dans une carte ou la sortie, les glyphes de la carte couvrent tout : il attend dessous
   if (diveBusy()) return null
@@ -316,7 +305,6 @@ function render(id: string) {
   frTypo(pj)
   wirePage(id)
   mountHero(id)
-  pjBar = { bar: $('.pj-bar', pj), close: $('.pj-close', pj), path: null, link: pj.querySelector<HTMLElement>('.pj-link') }
 }
 
 // l'en-tête : le diorama du projet, rendu par le moteur de la salle (src/dioramas.ts) ; sans WebGL 2, ou si le
@@ -422,6 +410,10 @@ function wirePage(id: string) {
     if (el.dataset.essai === 'graphe') import('./ia').then((x) => { if (!gone && el.isConnected) keep(x.mountReport(el, { id, accent: accOf(id), scroller: pj, reduced, typo: frTypo })) })
     else import('./essais').then((x) => { if (!gone && el.isConnected) keep(x.mountEssai(el, { scroller: pj, reduced, typo: frTypo })) })
   })
+  // « Projets » s'efface quand on descend, revient dès qu'on remonte
+  let y0 = 0
+  const hide = () => { const y = pj.scrollTop, d = y - y0; if (Math.abs(d) < 6) return; pj.classList.toggle('lit', d > 0 && y > 120); y0 = y }
+  pj.classList.remove('lit'); pj.addEventListener('scroll', hide, { passive: true }); undo.push(() => pj.removeEventListener('scroll', hide))
   // un renvoi ouvre la liste des sources et y descend
   $$<HTMLButtonElement>('.ref', pj).forEach((b) => b.addEventListener('click', () => {
     const d = $<HTMLDetailsElement>('.pj-x', pj), li = $(`#src-${b.dataset.ref}`, pj); d.open = true
