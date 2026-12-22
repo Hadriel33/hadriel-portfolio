@@ -223,6 +223,23 @@ if (url) {
     for (const x of r) faute('Section IA et sac', x)
     await q.close()
   }
+  // la feuille du CV en vol : on remonte d'un coup, elle ne reste pas collée à l'écran
+  if (!ETAPE || ETAPE === 'section') {
+    const q = await b.newPage({ viewport: { width: QUOI === 'mobile' ? 390 : 1000, height: 700 } })
+    await q.goto(url, { waitUntil: 'load' }); await q.waitForTimeout(1500)
+    const vol = () => q.evaluate(() => { const c = document.querySelector('.cvp-vol'); return c ? getComputedStyle(c).visibility : 'absente' })
+    let vu = false
+    for (const [k, ms] of [[0.6, 1500], [0.5, 900], [0.55, 400]]) {
+      await q.evaluate((k) => { const e = document.querySelector('.cvp-sheet'); scrollTo(0, e.getBoundingClientRect().top + scrollY - innerHeight * k) }, k)
+      for (let i = 0; i < 40 && !vu; i++) { await q.waitForTimeout(250); vu = (await vol()) === 'visible' }
+      await q.waitForTimeout(ms)
+      await q.evaluate(() => scrollTo(0, 0)); await q.waitForTimeout(1800)
+      if ((await vol()) === 'visible') faute('CV en vol', 'la feuille reste à l’écran quand on remonte vite')
+      if (await q.evaluate(() => document.querySelector('.cvp-sheet').classList.contains('vole'))) faute('CV en vol', 'la feuille du document reste cachée')
+    }
+    if (!vu) faute('CV en vol', 'la feuille ne s’envole jamais')
+    await q.close()
+  }
   // le CV A4 : une seule page, rien ne dépasse, aucune ligne de date cassée
   if (!ETAPE || ETAPE === 'section') {
     const q = await b.newPage({ viewport: { width: 900, height: 1200 } })

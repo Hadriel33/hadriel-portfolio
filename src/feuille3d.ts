@@ -118,6 +118,10 @@ export function voler(sec: HTMLElement, box: HTMLElement, page: HTMLElement) {
   const frame = (now: number) => {
     raf = near && !dead ? requestAnimationFrame(frame) : 0
     if (!r || !ready || !rt || document.hidden) return
+    // La section n'est plus à l'écran (ou pas encore) : la feuille non plus, tout de suite. La toile est fixe : une dernière
+    // image dessinée après être sorti restait sinon collée par-dessus l'accueil (capture d'Hadriel, 22 déc.).
+    const sr = sec.getBoundingClientRect()
+    if (!near || sr.top > innerHeight * 0.96 || sr.bottom < 0) { k = sr.bottom < 0 ? 1 : 0; show(false); return }
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt
     const W = innerWidth, H = innerHeight, b = box.getBoundingClientRect(), goal = Math.min(1, Math.max(0, (H * 0.84 - b.top) / (H * 0.64)))
     k += (goal - k) * (1 - Math.exp(-dt * 5)); if (Math.abs(goal - k) < 0.002) k = goal
