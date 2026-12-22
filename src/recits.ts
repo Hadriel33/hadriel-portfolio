@@ -69,8 +69,9 @@ export const RECITS: Record<string, Recit> = {
     bg: '#7a1620', hi: '#ffc46b', essai: 'don',
     credit: 'Maquettes et prototypes codés, 2026.',
     p: [
-      'L’association accompagne des élèves du CE2 au CM2. La page de campagne suit l’un d’eux en cinq étapes, de la découverte de l’instrument au grand concert.',
-      'J’ai aussi refait le menu, pour que la campagne et le bouton de don restent toujours à portée.',
+      'La campagne s’appelle « Apprendre à s’accorder » : accorder son instrument, et s’accorder avec les autres. La page suit un élève du CE2 au CM2, du premier instrument au grand concert.',
+      'On l’a aussi imaginée dans la rue. Sur une place, un orchestre joue complètement désaccordé. À chaque don, par un QR code géant, un pupitre s’accorde, jusqu’à ce que le bruit devienne de la musique.',
+      'Dans le menu, refait lui aussi, la campagne et le bouton de don restent toujours à portée.',
     ],
   },
   rhinov: {
@@ -79,7 +80,7 @@ export const RECITS: Record<string, Recit> = {
     p: [
       `Le nouveau site est en ligne depuis juin 2026. J’ai écrit les cahiers des charges de l’accueil, de « Notre offre » et de « Nos réalisations », puis suivi [127 tickets|${src('rhinov', '127')}] de recette, page par page.`,
       `Le blog est passé de WordPress à Strapi. Avant la mise en ligne, j’ai testé [2 109 anciennes adresses|${src('rhinov', '2 109')}], une par une.`,
-      `Pour Maisons du Monde, j’ai piloté Mon Salon de Noël et écrit son plan de marquage : [25 actions|${src('rhinov', '25')}], en trois langues. J’ai aussi analysé [64 388 conversations|${src('rhinov', '64 388')}] du Compagnon IA.`,
+      `Pour Maisons du Monde, j’ai piloté l’opération de Noël et écrit son plan de marquage : [25 actions|${src('rhinov', '25')}], en trois langues. J’ai aussi analysé [64 388 conversations|${src('rhinov', '64 388')}] du Compagnon IA.`,
     ],
   },
   audit: {

@@ -231,8 +231,9 @@ export const DOSSIERS: Record<string, Dossier> = {
       { src: './shots/rhinov/accueil.webp', alt: 'L’accueil de rhinov.fr, décembre 2026' },
       { src: './shots/rhinov/offre.webp', alt: 'La page « Notre offre » de rhinov.fr' },
       { src: './shots/rhinov/realisations.webp', alt: 'La page « Nos réalisations » de rhinov.fr' },
-      { src: './shots/rhinov/pieces.webp', alt: 'L’avant et l’après, pièce par pièce, sur l’accueil de rhinov.fr' },
+      { src: './shots/rhinov/noel.webp', alt: 'L’opération de Noël avec Maisons du Monde' },
       { src: './shots/rhinov/m-accueil.webp', alt: 'L’accueil sur téléphone', mobile: true },
+      { src: './shots/rhinov/m-noel.webp', alt: 'L’opération de Noël sur téléphone', mobile: true },
       { src: './shots/rhinov/m-realisations.webp', alt: '« Nos réalisations » sur téléphone', mobile: true },
     ],
     kpis: [

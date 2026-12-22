@@ -156,7 +156,7 @@ Huit situations, chacune tirée d'une règle écrite dans un dépôt. Les raison
 
 ## Le sac (`TOOLS` et `TOOLS_MORE`, `src/content.ts`)
 
-22 outils avec leur projet, 13 autres cités sans usage précis. Ajouts demandés par Hadriel le 22 déc. : Redmine (tickets et sprints ; il est l'auteur de tickets du blog, e-mails de nov. 2026), Trello (cité dans ses points hebdomadaires de 2025), Dialog Insight (« les e-mails CRM de Rhinov » : **usage exact à confirmer par lui**). Power BI, Tag Manager, Clarity, Strapi, Shopify, Google Ads, Meta Ads : pile des projets Rhinov et Nexta (`dossiers.ts`, `content.ts`). « Aussi dans le sac » : son CV d'origine et les piles des projets.
+22 outils avec leur projet, 13 autres cités sans usage précis. Ajouts demandés par Hadriel le 22 déc. : Redmine (tickets et sprints ; il est l'auteur de tickets du blog, e-mails de nov. 2026), Trello (cité dans ses points hebdomadaires de 2025), Dialog Insight (« les e-mails CRM de Rhinov » : usage confirmé par lui le 22 déc. : scénarios automatisés selon des paramètres et des conditions, modifications d'e-mails, « rien de spé »). Power BI, Tag Manager, Clarity, Strapi, Shopify, Google Ads, Meta Ads : pile des projets Rhinov et Nexta (`dossiers.ts`, `content.ts`). « Aussi dans le sac » : son CV d'origine et les piles des projets.
 
 ## Le voyageur (v6)
 
@@ -229,6 +229,8 @@ Récits (`src/recits.ts`) : mêmes faits que `dossiers.ts` et `content.ts`, remi
 | Rhinov | seuils de la grille « KPIs rebranding » ; les valeurs de départ sont des exemples, et c'est écrit |
 
 ## Images des pages projet (22 déc. 2026)
-- Rhinov : pages publiques de rhinov.fr (accueil, Notre offre, Nos réalisations), photographiées le 22 déc. 2026, fenêtre de newsletter et bulle de rendez-vous fermées. **Accord de Rhinov à confirmer par Hadriel avant de rendre le site public.** Les pages de l'opération avec Maisons du Monde ne sont pas montrées (accord non confirmé).
+- Rhinov : pages publiques de rhinov.fr (accueil, Notre offre, Nos réalisations), photographiées le 22 déc. 2026, fenêtre de newsletter et bulle de rendez-vous fermées. Opération de Noël avec Maisons du Monde : noel-chez-moi.rhinov.fr, même jour. **Hadriel confirme avoir l'accord et tous les droits (22 déc. 2026).**
 - Écho : captures du dépôt ia-week-biped (`docs/etapes/finales`), noms fictifs (règle de `docs/DEMO.md`). Le nombre de clients de Biped est coupé ; les écrans de prix et de réglages ne sont pas montrés (données internes).
 - Post-it campus : pages publiques de entraide-campus.vercel.app, 22 déc. 2026.
+
+Orchestre à l'École : récit tiré de la page de campagne (`lp-oae/index.html`, sections « Deux mots, un double accord », parcours, activations). Brief introuvable le 22 déc. dans le Drive et les mails reliés (compte Rhinov) : pas de décision racontée tant qu'il n'est pas retrouvé.

@@ -254,8 +254,7 @@ function goCard(i: number) {
   // hors de la salle (lien du menu, retour d'une page projet), on y descend d'abord
   const y = stage.offsetTop + pOfCard() * (stage.offsetHeight - innerHeight)
   if (!matrixOn && Math.abs(scrollY - y) > innerHeight * 0.5) {
-    if (lenis) lenis.scrollTo(y, { duration: 1.1 })
-    else scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' })
+    travel(y, 1.1)
   }
 }
 
@@ -496,9 +495,18 @@ const lenis = reduced ? null : new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 })
 /** Va à une section ou à un point de la page, et y arrive vraiment : les sections se construisent d'abord, puis on
  *  revérifie à l'arrivée (une image ou une police peut encore avoir déplacé la page). */
 let goStop: (() => void) | null = null
+/** Un trajet demandé (menu, flèches de la salle) va jusqu'au bout : l'aimant des arrêts se tait tant qu'il dure. Sur un
+ *  appareil lent, deux images espacées de plus de 220 ms passaient pour un arrêt, et le trajet s'échouait en route. */
+let going = false
+function travel(y: number, duration: number) {
+  if (!lenis) { scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' }); return }
+  going = true
+  lenis.scrollTo(y, { duration, onComplete: () => { going = false } })
+}
+for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) addEventListener(e, () => { going = false }, { passive: true, capture: true })
 async function goTo(target: number | HTMLElement) {
   goStop?.()
-  if (typeof target === 'number') { if (lenis) lenis.scrollTo(target, { duration: 1.6 }); else scrollTo(0, target); return }
+  if (typeof target === 'number') { travel(target, 1.6); return }
   await Promise.race([buildAll(), new Promise((ok) => setTimeout(ok, 1500))])
   await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
   // tant que la page bouge encore (une section finit de se construire, une image arrive), on reste calé sur la cible ;
@@ -538,7 +546,7 @@ if (lenis) {
   lenis.on('scroll', () => {
     clearTimeout(idle)
     idle = window.setTimeout(() => {
-      if (openId) return
+      if (openId || going || goStop) return
       const p = stageP(), d = seg(p, 'dive')
       if (p <= T.dive[0] || p >= T.dive[1]) return
       const { WALK, HOLD, STATIONS } = JOURNEY
