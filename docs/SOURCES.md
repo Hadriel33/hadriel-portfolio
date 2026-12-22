@@ -140,11 +140,23 @@ Une décision par projet, tirée d'un document daté. Quand aucun résultat n'es
 
 ## Arrêts de la marche (`STATIONS`, `src/journey.ts`)
 
-Data : décision d'Écho ci-dessus. UX/UI : `PARCOURS_ACTIVATION.md` (relier son compte dans le parcours, 15/10/2026). Tech : `TOURNOIS.md`. Marketing : `L5-b2b-praticiens.md`. IA : pas de fait chiffré, une position.
+Data : décision d'Écho ci-dessus. UX/UI : `PARCOURS_ACTIVATION.md` (relier son compte dans le parcours, 15/10/2026). Tech : `TOURNOIS.md`. Marketing : `L5-b2b-praticiens.md`. IA : pas de fait chiffré, une position. Textes revus le 22 déc. (deuxième passe).
 
-## Boîte à outils (`TOOLS` dans `src/content.ts`)
+## Ce que je confie à l'IA (`src/partage.ts`, 22 déc. 2026)
 
-Chaque outil et son usage reprennent une mention déjà présente dans `src/content.ts` ou `src/dossiers.ts` (piles des projets, `AI_SYSTEMS`, l'ancienne liste `AI_STACK`, CV). Aucun chiffre n'y figure.
+Huit situations, chacune tirée d'une règle écrite dans un dépôt. Les raisons sont des règles, pas des résultats.
+
+| Situation | Règle d'origine |
+|---|---|
+| Relance à un client ; remise | ia-week-biped, `CLAUDE.md` (« Un envoi sans validation humaine », jamais) et `docs/METHODE.md` (5 interdits vérifiés en code avant l'appel au modèle, dont prix et remise) |
+| Annonces « Pour moi » ; annonce suspecte | entraide-campus, `docs/ia/evaluation-matching.md` (repli sur le classement par règles) et `docs/IA-DEFENSE.md` (masquée, jamais supprimée par l'IA) |
+| Bug en production ; cause d'un échec | padel-snipe, `CLAUDE.md`, « Avant de livrer un correctif », règles 2 et 6, et « jamais merger une PR dont la CI est rouge » |
+| Villageois | simscraft, guide d'installation (plafond de dépense) |
+| Synthèse du lundi | Nexta, `CLAUDE.md` (routines, digest du lundi) |
+
+## Le sac (`TOOLS` et `TOOLS_MORE`, `src/content.ts`)
+
+22 outils avec leur projet, 13 autres cités sans usage précis. Ajouts demandés par Hadriel le 22 déc. : Redmine (tickets et sprints ; il est l'auteur de tickets du blog, e-mails de nov. 2026), Trello (cité dans ses points hebdomadaires de 2025), Dialog Insight (« les e-mails CRM de Rhinov » : **usage exact à confirmer par lui**). Power BI, Tag Manager, Clarity, Strapi, Shopify, Google Ads, Meta Ads : pile des projets Rhinov et Nexta (`dossiers.ts`, `content.ts`). « Aussi dans le sac » : son CV d'origine et les piles des projets.
 
 ## Le voyageur (v6)
 

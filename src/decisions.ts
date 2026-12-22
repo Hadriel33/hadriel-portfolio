@@ -28,17 +28,17 @@ export const DECISIONS: Record<string, Decision> = {
   },
   echo: {
     title: 'Jeter ma première conclusion',
-    situation: 'Ma première analyse disait : propose la suite avant la fin du challenge, le client reviendra plus souvent. Mon score de risque reposait en partie là-dessus. Puis Biped m’a donné sa propre liste de clients revenus. L’effet s’inversait, et mon score ne faisait pas mieux que le hasard (AUC de 0,51).',
+    situation: 'Ma première analyse disait : propose la suite avant la fin du challenge, le client reviendra plus souvent. Mon score de risque reposait en partie là-dessus. Puis Biped m’a donné sa propre liste de clients revenus. L’effet s’inversait, et mon score ne faisait pas mieux que le hasard : 0,51, quand 0,5 revient à tirer à pile ou face.',
     options: [
       { t: 'Garder mon score', why: 'Il collait à mes données. Celles du client disaient l’inverse.' },
       { t: 'Repartir de zéro, avec cinq signaux simples', why: 'Chacun est vérifié sur la liste du client.', kept: true },
     ],
-    after: 'Le nouveau score monte à 0,84 sur 92 clients. Ses signaux ont été choisis sur ces mêmes clients : il reste à le confirmer sur les prochains.',
+    after: 'Le nouveau score atteint 0,84 sur 92 clients (1 serait parfait). Ses signaux ont été choisis sur ces mêmes clients : il reste à le confirmer sur les prochains.',
     src: 'Analyse de la base clients de Biped, 1er déc. 2026',
   },
   campus: {
     title: 'L’IA signale, elle ne supprime jamais',
-    situation: 'Un mur d’annonces public attire des arnaques, des numéros de téléphone et des mots durs. Un étudiant ne peut pas tout relire. Une IA peut, mais elle se trompe parfois, et un refus sec fait partir les gens.',
+    situation: 'Un mur d’annonces public attire des arnaques, des numéros de téléphone et des propos agressifs. Un étudiant ne peut pas tout relire. Une IA le peut, mais elle se trompe parfois, et un refus sans explication fait fuir ceux qui n’ont rien fait de mal.',
     options: [
       { t: 'Laisser l’IA refuser les annonces', why: 'Rapide, mais personne pour rattraper ses erreurs.' },
       { t: 'L’IA masque et propose une correction, un humain tranche', why: 'L’auteur applique la correction ou réécrit. Pour une arnaque, un administrateur décide.', kept: true },
@@ -70,7 +70,7 @@ export const DECISIONS: Record<string, Decision> = {
     title: 'Un blog pour les particuliers, un autre pour les pros',
     situation: 'En préparant le nouveau blog, j’ai vu que 87 articles s’adressaient aux professionnels, au milieu de ceux qui parlent aux particuliers. Deux publics, deux façons de lire, et des chiffres mélangés.',
     options: [
-      { t: 'Tout migrer au même endroit', why: 'Plus rapide, mais impossible de savoir ce qui marche pour qui.' },
+      { t: 'Tout migrer au même endroit', why: 'Plus rapide, mais on ne saurait plus ce qui marche, ni pour qui.' },
       { t: 'Sortir les articles pros sur leur propre site', why: 'Chaque public a sa porte d’entrée, et je suis ses chiffres à part.', kept: true },
     ],
     after: 'Proposition envoyée le 25 novembre 2026, validée par l’équipe le 3 décembre.',

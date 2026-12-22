@@ -27,7 +27,11 @@ Chaussée de dalles sur l'eau avec reflets, herbe retirée, voyageur en manteau 
 ## Fait le 22 déc. (suite) : l'histoire, les décisions, zéro redite
 Marche racontée en cinq obstacles (`src/histoire.ts`), serpent à côté du voyageur, section IA retirée de l'accueil et son graphique rangé dans les projets, une décision par projet (`src/decisions.ts`), captures en premier dans les pages projet, fiche CV lisible sans attendre.
 
+## Fait le 22 déc. (troisième passe)
+Porte refaite avec le vocabulaire de la salle, pont froid et voyageur clair, passages sans coupure, section IA nouvelle (`src/partage.ts`), CV du site = la feuille imprimable, sac de 22 outils, tous les textes relus.
+
 ## Il manque, côté Hadriel
+- L'usage exact de Dialog Insight chez Rhinov (pour l'instant : « les e-mails CRM de Rhinov »).
 - La date de début possible pour le CDI (le CV dit « diplôme 2027 »).
 - Trois ou quatre captures de Rhinov, floutées si besoin.
 - Une relecture des sept décisions (`src/decisions.ts`), et une décision pour Orchestre à l'École : rien n'est écrit dans ses dépôts.

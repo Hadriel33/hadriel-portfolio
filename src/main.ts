@@ -155,12 +155,13 @@ function frame() {
   mascot.setDock(dockFor(W, H, narrow, leave, mk, nearest))
   mascot.setTint(openId ? accOf(openId) : matrixOn ? P.accent : null)
   navTone()
+  const cr = cvSec.getBoundingClientRect(); nav.classList.toggle('solid', cr.top < 60 && cr.bottom > 60)
   setAct(openId ? 'projet:' + openId : p < T.leave[1] ? 'rise' : p < T.matrix[0] ? 'dive' : p < 0.995 ? 'matrix' : '')
 }
 // ---------- les perchoirs de Zéro ----------
 const nav = $('#nav')
 // (une section absente est ignorée : la liste survit aux sections qu'on retire)
-const SECS = ['cv', 'contact'].flatMap((id) => {
+const SECS = ['ia', 'contact'].flatMap((id) => {
   const sec = document.getElementById(id)
   const wrap = sec?.querySelector<HTMLElement>('.wrap')
   return sec && wrap ? [{ id, idTop: id + '-haut', idBot: id + '-bas', sec, wrap, head: sec.querySelector<HTMLElement>('h2') }] : []
@@ -217,11 +218,9 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
     const dd = id === secDock ? -1 : Math.abs(y - H * 0.6)
     if (dd < bestD) { bestD = dd; B.id = id; B.x1 = x1; B.x2 = x2; B.y = y; B.top = top }
   }
-  // dans le CV, le serpent est sur l'épaule du voyageur (le portrait 3D) : il ne se montre pas deux fois
-  // (on regarde le portrait lui-même : le bas vide de la section CV peut rester à l'écran au-dessus du contact)
-  const emb = cvSec.querySelector('.cvs-emb')
-  const cvR = (emb ?? cvSec).getBoundingClientRect()
-  if (cvR.top < H && cvR.bottom > 0 && emb) return null
+  // sur la feuille du CV, rien ne passe : elle se lit comme un document
+  const cvR = cvSec.getBoundingClientRect()
+  if (cvR.top < H * 0.8 && cvR.bottom > H * 0.2) return null
   // au contact, le serpent est enroulé près du feu de camp (src/campfire.ts) : même règle
   const fire = document.querySelector<HTMLElement>('#contact .cf[data-snake]')
   const fR = fire?.getBoundingClientRect()
@@ -245,7 +244,7 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
 }
 
 // ---------- le menu reste lisible sur chaque fond ----------
-const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], [$('#cv'), 'dark'], [$('#contact'), 'dark']]
+const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#ia'), 'dark'], [$('#outils'), 'dark'], [$('#cv'), 'dark'], [$('#contact'), 'dark']]
 let tone = ''
 function navTone() {
   let t = 'dark', sec: HTMLElement | null = null
@@ -473,7 +472,7 @@ addEventListener('keydown', (e) => {
 })
 
 // ---------- sections du bas : leur code se charge quand on s'en approche (un écran et demi avant) ----------
-// L'accueil ne télécharge que le voyage ; la boîte à outils, l'IA et le CV arrivent pendant qu'on marche.
+// L'accueil ne télécharge que le voyage ; la suite arrive pendant qu'on marche.
 const once = (f: () => Promise<unknown>) => { let p: Promise<unknown> | null = null; return () => (p ??= f().catch((e) => console.error(e))) }
 const lazy = (el: HTMLElement, load: () => Promise<unknown>) =>
   new IntersectionObserver(([en], o) => { if (en.isIntersecting) { o.disconnect(); load() } }, { rootMargin: '150% 0px' }).observe(el)
@@ -481,7 +480,8 @@ const lazy = (el: HTMLElement, load: () => Promise<unknown>) =>
 // (sinon « Contact » s'arrêtait trois mille pixels trop haut). Elles se construisent aussi d'elles-mêmes au repos.
 const SECTIONS: [HTMLElement, () => Promise<unknown>][] = [
   [$('#outils'), once(() => import('./toolbox').then((m) => m.initToolbox($('#outils'))))],
-  [$('#cv'), once(() => import('./cvsheet').then((m) => m.initCvSheet($('#cv'))))],
+  [$('#ia'), once(() => import('./partage').then((m) => m.initPartage($('#ia'), { typo: frTypo })))],
+  [$('#cv'), once(() => import('./cvsection').then((m) => m.initCv($('#cv'), { typo: frTypo, reduced })))],
 ]
 for (const [el, load] of SECTIONS) lazy(el, load)
 const buildAll = () => Promise.all(SECTIONS.map(([, load]) => load()))
@@ -494,11 +494,11 @@ $$('.up').forEach((el) => upIO.observe(el))
 // transitions d'immersion : chaque partie se défait en caractères dans la suivante
 const sid = (id: string) => document.getElementById(id)
 // (pas de rideau entre le CV et le contact : deux nuits voisines, la bande ne se lisait que comme des glyphes coupés)
-initCurtains([['stage', 'outils'], ['outils', 'cv']].flatMap(([a, b]) => { const x = sid(a), y = sid(b); return x && y ? [[x, y] as [HTMLElement, HTMLElement]] : [] }), reduced)
+initCurtains([['stage', 'ia'], ['ia', 'outils'], ['outils', 'cv']].flatMap(([a, b]) => { const x = sid(a), y = sid(b); return x && y ? [[x, y] as [HTMLElement, HTMLElement]] : [] }), reduced)
 // titres de section : ils entrent en se resserrant (voir .tt dans styles.css)
 // le clip-path du titre le rend invisible à l'IntersectionObserver : on observe son parent
 const ttIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.querySelector('.tt')?.classList.add('in'); ttIO.unobserve(en.target) } }), { threshold: 0.15 })
-$$('#outils h2, #cv h2, #contact h2').forEach((h) => { h.classList.add('tt'); if (h.parentElement) ttIO.observe(h.parentElement) })
+$$('#ia h2, #outils h2, #cv h2, #contact h2').forEach((h) => { h.classList.add('tt'); if (h.parentElement) ttIO.observe(h.parentElement) })
 
 // ---------- scroll fluide, liens vers une position de la scène ----------
 const lenis = reduced ? null : new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 })

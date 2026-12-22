@@ -3,7 +3,7 @@
 // et regarde le feu ; il porte bottes, baudrier et cape à
 // l'emblème, la lanterne est posée à côté de lui, le serpent est enroulé près des pierres, les étincelles montent dans
 // la nuit. Il est parti du feu, il y revient.
-// Une petite scène à part, rendue par le même moteur de glyphes que le voyage et la fiche du CV (cvhero.ts), avec sa
+// Une petite scène à part, rendue par le même moteur de glyphes que le voyage, avec sa
 // propre lumière (celle du feu). Elle ne se dessine que lorsqu'elle est à l'écran, se libère quand on s'en éloigne.
 // Le modèle n'a pas d'animation assise : la pose est posée os par os sur le repos du modèle, avec une respiration lente.
 import * as THREE from 'three'
@@ -345,12 +345,7 @@ export function initCampfire(sec: HTMLElement) {
     L.updateMatrixWorld(true)
     ;(L.userData.glow as THREE.Object3D).getWorldPosition(hero.lanternLight)
     setPoint(0, hero.lanternLight, 2.6, '#ffb35c', 1.35 * (reduced ? 1 : 0.94 + Math.sin(t * 9.1) * 0.06)) // elle éclaire ses jambes par en bas, de notre côté
-    // un seul serpent à l'écran : si le portrait du CV (le serpent sur son épaule) est encore visible, il attend
-    const emb = document.querySelector('.cvs-emb')
-    const er = emb?.getBoundingClientRect()
-    const twin = !!er && er.bottom > 0 && er.top < innerHeight && er.height > 0
-    snake!.visible = !twin
-    host.toggleAttribute('data-snake', !twin)
+    host.toggleAttribute('data-snake', true) // le serpent du site se cache tant que celui-ci est à l'écran (main.ts)
     if (!reduced) {
       const neck = snake!.userData.neck as THREE.Object3D
       neck.rotation.set(Math.sin(t * 0.9) * 0.08, Math.sin(t * 0.6) * 0.22, 0)

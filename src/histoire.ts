@@ -141,16 +141,18 @@ export function buildFolk(pathX: PathX, parent: THREE.Object3D) {
 }
 
 // ---------- 5. la grille de la porte ----------
-export function buildGate(x: number, z: number, parent: THREE.Object3D) {
-  const g = new THREE.Group()
-  for (let i = -5; i <= 5; i++) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(0.09, 6.0, 0.09), lit('fer')); b.position.set(i * 0.375, 3.05, 0)
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 4), lit('fer')); tip.position.set(i * 0.375, 0.05, 0); tip.rotation.x = Math.PI
-    g.add(b, tip)
+export function buildGate(x: number, z: number, hw: number, spring: number, parent: THREE.Object3D) {
+  const g = new THREE.Group(), n = 6, bar = (w: number, h: number, bx: number, by: number) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.09), lit('fer')); b.position.set(bx, by, 0); g.add(b) }
+  // les barreaux suivent l'arche de la porte
+  for (let i = -n + 1; i < n; i++) {
+    const bx = (i * hw) / n, h = spring + Math.sqrt(hw * hw - bx * bx) + 0.1
+    bar(0.085, h - 0.1, bx, h / 2 + 0.05)
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 4), lit('fer')); tip.position.set(bx, 0.04, 0); tip.rotation.x = Math.PI; g.add(tip)
   }
-  for (const y of [0.95, 2.5, 4.05, 5.6]) { const b = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.1, 0.12), lit('fer')); b.position.y = y; g.add(b) }
+  for (const y of [0.9, 2.2, spring]) bar(hw * 2, 0.1, 0, y)
   bake(g); g.position.set(x, 0, z); parent.add(g)
-  return (k: number) => { g.position.y = ss(k) * 6.3; g.visible = k < 0.995 }
+  // elle monte dans l'épaisseur du mur : la façade la cache
+  return (k: number) => { g.position.y = ss(k) * (spring + hw + 0.3); g.visible = k < 0.995 }
 }
 
 // ---------- 5. le serpent, au sol, à côté de lui ----------

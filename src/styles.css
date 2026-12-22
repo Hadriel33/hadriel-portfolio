@@ -133,7 +133,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .spec a:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 @media (hover: hover) { .spec a:hover { color: var(--hot); } }
 .foot { position: absolute; left: var(--gut); bottom: clamp(var(--s5), 6vh, var(--s8)); max-width: min(520px, 60vw); opacity: calc(1 - var(--open) * 2.2); display: grid; gap: var(--s4); }
-.pitch { font-size: var(--t5); line-height: 1.45; }
+.pitch { font-size: var(--t5); line-height: 1.45; text-wrap: balance; }
 /* repère de défilement : un trait de 1 px où descend un segment citron, et un mot */
 .hint { display: flex; align-items: center; gap: var(--s3); font: 400 11px/1 var(--mono); color: #b9b6c4; }
 .hint .k { position: relative; width: 1px; height: 24px; background: var(--line2); overflow: hidden; }
@@ -302,9 +302,10 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 
 
 
-/* transitions d'immersion (curtain.ts) : la bande de glyphes de la partie précédente, posée en haut de la suivante */
-#outils, #cv, #contact { position: relative; }
-.curtain { position: absolute; left: 0; right: 0; top: -1px; height: 55vh; pointer-events: none; z-index: 4; overflow: hidden; }
+/* les passages (curtain.ts) : la partie suivante grignote le bas de celle qui part */
+#outils, #ia, #cv, #contact { position: relative; }
+#ia { background: #100e26 linear-gradient(#100e26, #0e0c21); }
+.curtain { position: absolute; left: 0; right: 0; bottom: -1px; height: 62vh; pointer-events: none; z-index: 30; overflow: hidden; }
 .curtain canvas { display: block; max-width: none; }
 
 /* texte pour les lecteurs d'écran seulement */
@@ -322,3 +323,11 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 /* pied de page : « Attrape le serpent » s’efface tant que le serpent visible est celui du feu de camp */
 html.fire-snake .catch { opacity: 0; transition: opacity .4s; }
 .catch { transition: opacity .4s; }
+
+/* sous la grille du sac : le reste des outils, en une ligne */
+.tb-more { margin: 0 auto; padding-top: var(--s6); padding-bottom: 14vh; font: 400 var(--t6)/1.6 var(--text); color: #c3bfd0; }
+.tb-more b { color: var(--ink); font-weight: 600; margin-right: var(--s2); }
+
+/* au-dessus de la feuille blanche du CV, la barre du menu devient pleine */
+.nav::before { transition: background-color .3s; }
+.nav.solid::before { background: rgba(var(--night-rgb), .94); -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }

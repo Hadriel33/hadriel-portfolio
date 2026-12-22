@@ -20,7 +20,7 @@ export const NOTES: Record<string, Note[]> = {
   'Lighthouse sur bureau': [{ at: 'Performance', t: ['54 sur mobile, 4G simulée'] }],
   // Écho
   'Réussite sur le jeu de test séparé, passage par passage': [{ at: 'v12', t: ['v12 : 77 %, régression', 'attrapée avant la mise en ligne'], short: ['v12 : 77 %', 'régression attrapée'], dir: 'down' }],
-  'Qualité du score de risque (AUC × 100)': [{ at: 'Hasard', t: ['0,5 = hasard'], ref: true }],
+  'Qualité du score de risque, sur 100': [{ at: 'Hasard', t: ['50 = le hasard'], ref: true }],
   // Rhinov
   'Tickets de recette par page': [{ at: 'Accueil', t: ['la page la plus reprise'] }],
   'Coach Cadeaux : 32 retours de recette triés': [{ at: 'MVP', t: ['bugs, textes, petits réglages'] }],

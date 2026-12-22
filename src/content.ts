@@ -37,22 +37,22 @@ export const PROJECTS: Project[] = [
     id: 'echo',
    
     title: 'Écho pour Biped',
-    kind: 'Agent IA de fidélisation · AI Week ESD',
-    pitch: 'Le prochain challenge de chaque client, prêt avant que son budget parte ailleurs. L’agent prépare, le commercial valide.',
+    kind: 'Agent IA pour garder ses clients · AI Week ESD',
+    pitch: 'Biped organise des défis sportifs en entreprise. Écho repère les clients qui risquent de ne pas revenir et prépare la relance. Un commercial la valide.',
     role: 'Seul, de la stratégie au déploiement, pour Biped (challenges sportifs en entreprise).',
     did: [
-      'Score de risque de 0 à 100 sur 5 signaux, plus un indice d’opportunité',
-      'Récap chaque lundi à 7 h sur Slack ou par e-mail, brouillons validés par un humain',
-      '10 temps forts de l’année (QVCT, Octobre Rose, Movember…) pour caler la relance',
-      'Connecteur Claude avec 31 outils : Gmail, Google Agenda, HubSpot',
+      'Un score de risque de 0 à 100, calculé sur 5 signaux',
+      'Chaque lundi à 7 h, un récapitulatif sur Slack ou par e-mail, avec les brouillons à valider',
+      '10 temps forts de l’année (Octobre Rose, Movember…) qui donnent une bonne raison d’écrire',
+      'Un connecteur pour utiliser Écho depuis Claude, relié à Gmail, Google Agenda et HubSpot',
     ],
     stack: ['Next.js', 'TypeScript', 'Supabase', 'Claude Haiku', 'Vercel', 'HubSpot'],
     figures: [
-      { v: '0,84', l: 'AUC du score de risque' },
+      { v: '0,84', l: 'qualité du score de risque (0,5 = hasard)' },
       { v: '93 %', l: 'cas réussis sur un jeu de test séparé (28 sur 30)' },
-      { v: '59 vs 18 %', l: 'retour client, suivi ou non' },
+      { v: '59 vs 18 %', l: 'de clients qui reviennent, suivis ou non' },
     ],
-    line: '93 % de cas réussis sur un jeu de test séparé',
+    line: 'Repère les clients sur le départ',
     link: { href: 'https://snipe-biped.vercel.app', label: 'snipe-biped.vercel.app' },
     bg: '#471ec6', ink: '#f7f5fc', accent: '#d9ef3a', visual: 'echo', shot: './shots/echo.webp',
   },
@@ -60,14 +60,14 @@ export const PROJECTS: Project[] = [
     id: 'campus',
    
     title: 'Post-it campus',
-    kind: 'Appel d’offres ESD & ESP Bordeaux · 4 000+ étudiants',
-    pitch: 'Trouver de l’aide sur le campus, et avoir envie d’y revenir.',
-    role: 'Produit, DA, mascotte, code et IA : toute la chaîne.',
+    kind: 'Appel d’offres ESD et ESP Bordeaux · 4 000 étudiants et plus',
+    pitch: 'Un mur de post-its où les étudiants se demandent et se rendent service.',
+    role: 'Produit, direction artistique, mascotte, code et IA.',
     did: [
-      'Post-its « je propose / je cherche » sur 13 catégories, messages et salons',
-      'Suivi de l’entraide jusqu’au « Bien reçu », points, 9 badges, classement des classes',
-      '4 IA : lecture du CV, modération, tri « Pour moi », aide à la rédaction',
-      'Mascotte Colette, espace admin, plafond de coût des IA',
+      'Des post-its « je propose » ou « je cherche », dans 13 catégories, avec messages et salons',
+      'L’entraide suivie jusqu’au « Bien reçu », puis des points, 9 badges et un classement des classes',
+      '4 IA : elles lisent le CV, modèrent, trient l’onglet « Pour moi » et aident à rédiger',
+      'Une mascotte, Colette, un espace d’administration et un plafond sur le coût des IA',
     ],
     stack: ['Next.js', 'Supabase', 'Claude', 'Vercel'],
     figures: [
@@ -75,7 +75,7 @@ export const PROJECTS: Project[] = [
       { v: '94 %', l: 'de bonnes décisions de modération' },
       { v: '10 / 10', l: 'arnaques bloquées en test' },
     ],
-    line: 'Tri « Pour moi » juste à 97 % (73 % par mots-clés)',
+    line: 'L’entraide entre étudiants, sur un mur de post-its',
     link: { href: 'https://entraide-campus.vercel.app', label: 'entraide-campus.vercel.app' },
     bg: '#f3e54a', ink: '#111111', accent: '#d7141a', visual: 'campus', shot: './shots/campus.webp',
   },
@@ -84,13 +84,13 @@ export const PROJECTS: Project[] = [
    
     title: 'Padel Snipe',
     kind: 'SaaS perso · en production',
-    pitch: 'Le premier sur le créneau, à la seconde où il s’ouvre. Un bot qui réserve les terrains de padel à ta place.',
-    role: 'Fondateur : produit, code, growth et marque.',
+    pitch: 'Les bons créneaux de padel partent en quelques secondes. Padel Snipe surveille leur ouverture et réserve à ta place.',
+    role: 'Fondateur : produit, code, acquisition et marque.',
     did: [
-      'Connecteurs Playtomic, Anybuddy et Playbypoint, règles d’ouverture de 60 clubs',
-      'Worker temps réel (BullMQ, Redis), offres Free / Pro / Elite avec Stripe',
-      'E-mails de cycle de vie, dont une relance J+7 pour les inscrits qui n’arment aucun créneau',
-      'Site en 5 langues, 81 articles SEO, stratégie Instagram « L’heure H »',
+      'Trois plateformes reliées (Playtomic, Anybuddy, Playbypoint) et les règles d’ouverture de 60 clubs',
+      'Un programme qui guette l’ouverture des créneaux et réserve seul ; trois offres, dont deux payantes',
+      'Des e-mails qui suivent le joueur, dont une relance au bout de 7 jours s’il n’a choisi aucun créneau',
+      'Un site en 5 langues, 81 articles pour se faire trouver sur Google, une ligne Instagram, « L’heure H »',
     ],
     stack: ['Next.js', 'Supabase', 'BullMQ', 'Railway', 'Stripe', 'Capacitor'],
     figures: [
@@ -98,7 +98,7 @@ export const PROJECTS: Project[] = [
       { v: '5', l: 'langues' },
       { v: '81', l: 'articles SEO' },
     ],
-    line: '×11 impressions Google en 5 mois',
+    line: 'Réserve ton terrain de padel à ta place',
     link: { href: 'https://padelsnipe.com', label: 'padelsnipe.com' },
     bg: '#0e1130', ink: '#f5f0e8', accent: '#6edaff', visual: 'snipe', shot: './shots/snipe.webp',
   },
@@ -107,14 +107,14 @@ export const PROJECTS: Project[] = [
    
     title: 'Padel Snipe Smash',
     kind: 'Jeu vidéo · pixel art 3D',
-    pitch: 'Un jeu de padel en pixel art, filmé comme à la télé. Aucun jeu de padel en pixel art n’existait.',
-    role: 'Game design, moteur, DA, animation, son et monétisation.',
+    pitch: 'Un jeu de padel en pixel art, filmé comme à la télé. On y joue seul ou en ligne, à deux ou à quatre.',
+    role: 'Conception du jeu, moteur, direction artistique, animation, son et boutique.',
     did: [
-      'Physique de balle, rebonds sur les vitres, règles officielles du padel',
-      'Serveur temps réel autoritaire : moteur à 60 i/s, classement Glicko-2, 1v1 et 2v2',
-      'Saisons classées de 4 semaines, clans, tournois, boutique, anti-triche',
-      'Jeu de jambes, plongeon, célébrations, skins, mix sonore',
-      'Sorties prévues : Google Play, iOS, Steam',
+      'Une balle qui rebondit sur les vitres, et les règles officielles du padel',
+      'Un serveur qui arbitre chaque point, 60 fois par seconde, pour bloquer la triche',
+      'Des saisons classées de 4 semaines, des clans, des tournois et une boutique',
+      'Jeu de jambes, plongeons, célébrations, tenues et bande-son',
+      'Sorties prévues sur Google Play, iOS et Steam',
     ],
     stack: ['WebGL', 'Canvas', 'WebSocket', 'PWA', 'Stripe'],
     figures: [
@@ -122,7 +122,7 @@ export const PROJECTS: Project[] = [
       { v: '60 i/s', l: 'moteur serveur' },
       { v: 'Glicko-2', l: 'classement' },
     ],
-    line: '55 000 lignes de code, moteur serveur à 60 i/s',
+    line: 'Un jeu de padel en pixel art',
     bg: '#0b1430', ink: '#fdfcf6', accent: '#fff200', visual: 'smash', shot: './shots/smash.webp', wide: true,
   },
   {
@@ -130,7 +130,7 @@ export const PROJECTS: Project[] = [
    
     title: 'Rhinov',
     kind: 'Alternance · product owner, data et tracking',
-    pitch: 'Déco d’intérieur en ligne, partenaire de Maisons du Monde. En alternance aux côtés du Product Owner, j’écris les cahiers des charges et je tiens la recette jusqu’à la mise en ligne.',
+    pitch: 'La déco d’intérieur en ligne, partenaire de Maisons du Monde. En alternance aux côtés du Product Owner, j’écris les cahiers des charges, je rédige les tickets et je teste jusqu’à la mise en ligne.',
     role: 'Product owner en alternance : cahiers des charges, recette, tracking et data.',
     did: [
       'Analyse des 64 388 conversations du Compagnon IA',
@@ -144,7 +144,7 @@ export const PROJECTS: Project[] = [
       { v: '7,06 %', l: 'conversion du Compagnon IA' },
       { v: '4,8 fois', l: 'plus d’achats chez un visiteur récurrent' },
     ],
-    line: 'Refonte du site : 127 tickets de recette suivis',
+    line: 'La refonte d’un site, du cahier des charges à la mise en ligne',
     bg: '#e9e3d6', ink: '#1b1a17', accent: '#c4472d', visual: 'rhinov',
   },
   {
@@ -152,12 +152,12 @@ export const PROJECTS: Project[] = [
    
     title: 'Audit MaCoque',
     kind: 'Transformation digitale · ESD',
-    pitch: 'Un e-commerçant de coques à 15 000 commandes par mois : 6 constats, 8 axes notés, une recommandation.',
+    pitch: 'Un vendeur de coques en ligne, 15 000 commandes par mois. J’ai noté 8 axes, tiré 6 constats et défendu une seule recommandation.',
     role: 'Audit, notation, feuille de route et KPI.',
     did: [
       'Audit sur 8 axes, du tunnel d’achat au SAV',
-      'Recommandation « Promesse tenue » : post-achat et SAV augmentés par l’IA',
-      'KPI de suivi pour chaque action',
+      'Une recommandation, « Promesse tenue » : mieux accompagner le client après l’achat, avec l’aide de l’IA',
+      'Un indicateur de suivi pour chaque action',
     ],
     stack: ['Audit', 'UX', 'CRM', 'IA'],
     figures: [
@@ -165,7 +165,7 @@ export const PROJECTS: Project[] = [
       { v: '8', l: 'axes notés' },
       { v: '6', l: 'constats' },
     ],
-    line: '8 axes notés, du tunnel d’achat au SAV',
+    line: 'Un e-commerce passé au crible, de l’achat au SAV',
     bg: '#d9dde6', ink: '#14161c', accent: '#2a2f8f', visual: 'audit',
   },
   {
@@ -187,21 +187,21 @@ export const PROJECTS: Project[] = [
       { v: '15', l: 'applis dans le téléphone du jeu' },
       { v: '10', l: 'caractères de villageois' },
     ],
-    line: '117 820 lignes de Java, dans 471 fichiers',
+    line: 'Des villageois Minecraft qui ont une vie à eux',
     bg: '#1e3519', ink: '#f4efdf', accent: '#ff8fb8', visual: 'village',
   },
   {
     id: 'nexta',
     title: 'Nexta',
-    kind: 'Cockpit marketing pour un DG · Marketing Process Automation',
-    pitch: 'Une jeune marque de santé vendait en ligne sans savoir quoi couper. J’ai croisé ses données, écrit le plan des 90 jours et livré un cockpit que le DG lit en quatre minutes le lundi.',
+    kind: 'Pilotage marketing pour un dirigeant · ESD',
+    pitch: 'Une jeune marque de santé vendait en ligne, avec des chiffres éparpillés partout. Je les ai croisés, j’ai écrit le plan des 90 jours et livré un tableau de bord que le DG lit en quatre minutes le lundi.',
     role: 'Seul : audit, plan d’acquisition, CRM, dashboards, IA et pitch, livrés au DG.',
     did: [
       'Audit sur 27 sources croisées : commandes, GA4, Google Ads, Meta, enquête client, CRM',
       'Plan d’acquisition sur 90 jours : 28 actions en 3 phases, chacune liée à un indicateur',
-      'CRM et 3 workflows d’e-mails, une piste B2B vers les praticiens',
-      'Un cockpit de 13 pages, dont les dashboards du DG et de la croissance',
-      '12 Skills Claude, 3 Projects et 3 routines qui tournent seules, pour 20 € par mois',
+      'Le CRM, 3 séries d’e-mails automatiques et une piste de vente vers les kinés',
+      'Un cockpit de 13 pages : la vue du DG, la vue croissance, et les actions à lancer',
+      '3 routines d’IA qui tournent seules, avec 12 consignes réutilisables, pour 20 € par mois',
     ],
     stack: ['Claude Code', 'GA4', 'Shopify', 'Google Ads', 'Meta Ads', 'Vercel', 'HTML et JS'],
     figures: [
@@ -209,7 +209,7 @@ export const PROJECTS: Project[] = [
       { v: '12', l: 'Skills Claude' },
       { v: '28', l: 'actions sur 90 jours' },
     ],
-    line: 'Un cockpit que le DG lit en quatre minutes le lundi',
+    line: 'Tout le marketing, lu en 4 minutes',
     bg: '#123f3a', ink: '#f5f1ec', accent: '#ff6b4a', visual: 'nexta',
   },
   {
@@ -217,12 +217,12 @@ export const PROJECTS: Project[] = [
     title: 'Orchestre à l’École',
     kind: 'Campagne de dons « Apprendre à s’accorder » · ESD × ESP',
     pitch: 'Une campagne de dons pour une association qui met un instrument dans les mains des enfants. Ma jauge de don fait entendre l’orchestre grandir à chaque palier.',
-    role: 'UX/UI et prototypes codés : jauge de don, menu, landing de campagne.',
+    role: 'UX/UI et prototypes codés : jauge de don, menu, page de campagne.',
     did: [
       'Jauge de don à 6 paliers, de 30 € à 1 500 €, avec le coût réel après réduction d’impôt',
       'Chaque palier ajoute un instrument à la musique, jouée dans le navigateur',
       'Menu refait : la campagne et le bouton de don restent en tête',
-      'Landing de campagne : parcours d’un élève en 5 étapes, 6 activations, formulaire de don',
+      'Une page de campagne : le parcours d’un élève en 5 étapes, 6 événements et le formulaire de don',
     ],
     stack: ['React', 'Web Audio', 'HTML', 'CSS'],
     figures: [
@@ -230,21 +230,19 @@ export const PROJECTS: Project[] = [
       { v: '34 €', l: 'coût réel d’un don de 100 €' },
       { v: '6', l: 'instruments qui entrent un à un' },
     ],
-    line: '6 paliers de don, chaque palier ajoute un instrument',
+    line: 'Chaque don ajoute un instrument',
     bg: '#363532', ink: '#fffde6', accent: '#ffc108', visual: 'oae',
   },
 ]
 
-// Le CV : section #cv (fiche de personnage, src/cvsheet.ts), cv.html (CV A4) et tables du monde (world.ts).
-// `d` relie une ligne à un domaine de la fiche (src/player.ts, DOMAINS). Rien n'y figure qui ne soit dans le CV
+// Le CV : la feuille (src/cvfeuille.ts), dans la section #cv et dans cv.html. Rien n'y figure qui ne soit dans le CV
 // fourni par Hadriel ou ailleurs dans ce fichier (piles des projets, section IA).
 export const CV = {
   title: 'Product owner / manager',
-  about: 'Étudiant en M2 Data Marketing à l’ESD Bordeaux (diplômé en 2027), en alternance product owner chez Rhinov depuis 2024. Profil 360 : je cadre le produit, je le maquette, je le lance et je le mesure. Je cherche un CDI de product owner ou product manager.',
-  // CV A4 : le poste visé, les domaines, et le paragraphe « À propos »
+    // CV A4 : le poste visé, les domaines, et le paragraphe « À propos »
   target: 'Product owner / Product manager',
   headline: 'Data · UX/UI · Marketing · IA',
-  aboutA4: 'Product owner en alternance chez Rhinov et en M2 Data Marketing à l’ESD Bordeaux. Profil 360 : je cadre le produit, je le maquette dans Figma, je le lance et je le mesure. À côté, j’ai conçu, codé et mis en ligne Padel Snipe, seul. Je cherche un CDI de product owner ou product manager.',
+  aboutA4: 'Product owner en alternance chez Rhinov, en M2 Data Marketing à l’ESD Bordeaux. Je cadre un produit, je le maquette, je le fais construire, puis je mesure ce qu’il change. À côté, j’ai créé et lancé Padel Snipe, seul. Je cherche un CDI de product owner ou product manager.',
   // le statut en quatre lignes courtes (fiche et CV A4)
   status: [
     { k: 'Poste', v: 'Product owner en alternance chez Rhinov' },
@@ -259,14 +257,14 @@ export const CV = {
   work: [
     { when: 'sept. 2024 – auj.', what: 'Product owner / manager, alternance', where: 'Rhinov · Bordeaux', text: 'Cahiers des charges et recette de la refonte du site, en ligne en juin 2026 (127 tickets suivis), puis une grille de KPI où chaque seuil déclenche une décision. Plan de marquage GA4 d’une opération de Noël pour un partenaire (25 actions, 3 langues). Migration du blog vers Strapi, 2 109 anciennes adresses testées. Analyse des 64 388 conversations du Compagnon IA.', now: true,
       a4: 'Septembre 2024 – aujourd’hui', pts: [
-        'Refonte du site, en ligne en juin 2026 : maquettes Figma, cahiers des charges, recette (127 tickets suivis).',
-        'Pilotage par les chiffres : une grille de KPI où chaque seuil déclenche une décision, un plan de marquage GA4 de 25 actions en 3 langues.',
-        'Compagnon IA : 64 388 conversations analysées. Blog migré vers Strapi, 2 109 anciennes adresses testées.',
+        'Refonte du site, en ligne en juin 2026 : maquettes Figma, cahiers des charges, tickets Redmine, recette (127 retours suivis).',
+        'Mesure : une grille de KPI où chaque seuil déclenche une décision, un plan de marquage GA4 de 25 actions en 3 langues.',
+        'Assistant IA : 64 388 conversations analysées. Blog : passage à Strapi, 2 109 anciennes adresses testées.',
       ] },
     { when: 'mai 2024 · 4 mois', what: 'Product owner / manager, stage', where: 'Rhinov', text: 'Parrainage, parcours B2B, fiche produit, formulaires co-brandés partenaires.', a4: 'Mai 2024, 4 mois', pts: ['Parrainage, parcours B2B, fiche produit, formulaires co-brandés.'] },
     { when: '2026 – auj.', what: 'Fondateur', where: 'Padel Snipe', text: 'SaaS en production qui réserve les terrains de padel à la seconde où ils s’ouvrent : produit, code, SEO et marque, seul (2 992 commits, ×11 impressions Google en 5 mois, ~190 comptes). Et le jeu vidéo Padel Snipe Smash.', now: true,
       a4: 'Mars 2026 – aujourd’hui', pts: [
-        'Un SaaS qui réserve les terrains de padel à la seconde où ils s’ouvrent. En production, environ 190 comptes créés.',
+        'Un service en ligne qui réserve les terrains de padel dès qu’ils s’ouvrent. Environ 190 comptes créés.',
         'Produit, code, SEO et marque, seul : 2 992 commits, impressions Google multipliées par 11 en 5 mois (604 à 6 898).',
       ] },
     { when: 'avr. 2023 · 2 mois', what: 'Community manager, stage', where: 'Espace Santé Étudiant', text: 'Supports visuels, cahier des charges, campagne promotionnelle estivale.', a4: 'Avril 2023, 2 mois', pts: ['Supports visuels, cahier des charges, campagne promotionnelle.'] },
@@ -280,39 +278,48 @@ export const CV = {
   ],
   skills: [
     { d: 'produit', k: 'Produit', v: 'Specs, cahier des charges, recette, roadmap · Agile (Scrum, Kanban) · Redmine, Trello', a4: 'Cahier des charges, specs, recette, roadmap, Agile (Scrum, Kanban), Redmine, Trello' },
-    { d: 'ux', k: 'UX / UI', v: 'Figma, wireframes, design system, prototypes codés, Suite Adobe, Canva, DA et mascottes · motion : animations et monde 3D de ce site en three.js', a4: 'Figma, wireframes, design system, prototypes codés, motion, Suite Adobe, Canva' },
+    { d: 'ux', k: 'UX / UI', v: 'Figma, wireframes, design system, prototypes codés, Suite Adobe, Canva, DA et mascottes · motion : animations et monde 3D de ce site en three.js', a4: 'Figma, design system, prototypes codés, motion, Suite Adobe, Canva' },
     { d: 'data', k: 'Data', v: 'SQL, Python, Power BI, Tableau, GA4, GTM, Excel · scoring, analyse de conversion, plans de marquage · dashboards et cockpit de pilotage', a4: 'GA4, GTM, SQL, Python, Power BI, Tableau, plans de marquage, dashboards' },
-    { d: 'marketing', k: 'Marketing', v: 'CRM, HubSpot, e-mails de cycle de vie, paid, SEO, réseaux sociaux, PAO', a4: 'SEO, CRM, HubSpot, e-mails de cycle de vie, paid, réseaux sociaux, PAO' },
-    { d: 'ia', k: 'IA', v: 'Claude Code au quotidien, API Claude (Haiku), Vercel AI SDK, MCP, n8n · bancs d’évaluation, humain dans la boucle', a4: 'Claude Code, API Claude, MCP, n8n, bancs d’évaluation, validation humaine' },
+    { d: 'marketing', k: 'Marketing', v: 'CRM, HubSpot, e-mails de cycle de vie, paid, SEO, réseaux sociaux, PAO', a4: 'SEO, publicité en ligne, CRM (HubSpot, Dialog Insight), e-mails automatiques, réseaux sociaux, PAO' },
+    { d: 'ia', k: 'IA', v: 'Claude Code au quotidien, API Claude (Haiku), Vercel AI SDK, MCP, n8n · bancs d’évaluation, humain dans la boucle', a4: 'Claude Code, API Claude, MCP, n8n, tests de fiabilité, validation humaine' },
     { d: 'jeu', k: 'Sport et gaming', v: 'Padel (Padel Snipe), jeu vidéo en WebGL (Padel Snipe Smash), mod Minecraft en Java (Village Vivant)' },
   ],
   certs: [
     { v: 'B2', l: 'Anglais' },
     { v: '304', l: 'PIX' },
-    { v: 'ANSSI', l: 'MOOC cybersécurité' },
+    { v: 'ANSSI', l: 'Cybersécurité' },
     { v: 'B', l: 'Permis' },
   ],
   interests: ['Padel', 'Jeu vidéo'],
 }
 
-// Boîte à outils (section #outils) : seulement des outils cités ailleurs dans ce fichier ou dans dossiers.ts,
-// avec le projet où chacun a servi. `use` sur bureau, `short` (24 caractères au plus) quand la tuile est étroite.
-// Les quatre premiers (tuiles larges) sont les outils du poste visé : maquetter, mesurer, suivre les clients, l'IA.
+// Le sac (section #outils) : tous les outils, chacun avec le projet où il a servi. `use` sur bureau, `short` (24 signes au
+// plus) quand la tuile est étroite. Les quatre premiers (tuiles larges) sont ceux du poste visé : maquetter, mesurer,
+// piloter les tickets, construire avec l'IA. Puis, dans l'ordre : piloter, parler aux clients, mesurer, publier, faire venir,
+// construire. Redmine, Trello et Dialog Insight : demandés par Hadriel le 22 déc. (Redmine et Trello vérifiés dans ses mails).
 export const TOOLS: { name: string; use: string; short: string }[] = [
-  { name: 'Figma', use: 'maquettes et specs chez Rhinov', short: 'maquettes chez Rhinov' },
+  { name: 'Figma', use: 'les maquettes et les specs chez Rhinov', short: 'maquettes chez Rhinov' },
+  { name: 'Redmine', use: 'les tickets et les sprints chez Rhinov', short: 'tickets et sprints' },
   { name: 'GA4', use: 'la mesure chez Rhinov et sur Padel Snipe', short: 'mesure Rhinov et Snipe' },
-  { name: 'HubSpot', use: 'les tâches que prépare Écho', short: 'les tâches d’Écho' },
   { name: 'Claude Code', use: 'j’y code Padel Snipe, Écho et ce site', short: 'Snipe, Écho, ce site' },
-  { name: 'Search Console', use: 'le suivi SEO de Padel Snipe', short: 'SEO de Padel Snipe' },
-  { name: 'Meta', use: 'le plan de pub de Padel Snipe, prêt', short: 'plan de pub de Snipe' },
-  { name: 'Python', use: 'le padel-bot et les cours de data', short: 'padel-bot, cours data' },
-  { name: 'MCP', use: 'le connecteur Claude d’Écho, 31 outils', short: 'connecteur d’Écho' },
-  { name: 'three.js', use: 'le monde en glyphes de ce site, et ses animations', short: 'ce site, en glyphes' },
+  { name: 'Trello', use: 'le suivi de mes sujets chez Rhinov', short: 'mes sujets chez Rhinov' },
+  { name: 'Dialog Insight', use: 'les e-mails CRM de Rhinov', short: 'e-mails CRM de Rhinov' },
+  { name: 'HubSpot', use: 'les relances que prépare Écho', short: 'les relances d’Écho' },
+  { name: 'Power BI', use: 'les analyses chez Rhinov', short: 'analyses chez Rhinov' },
+  { name: 'Tag Manager', use: 'les plans de marquage de Rhinov', short: 'marquage chez Rhinov' },
+  { name: 'Clarity', use: 'le parcours des visiteurs de Rhinov', short: 'visiteurs de Rhinov' },
+  { name: 'Search Console', use: 'le référencement de Padel Snipe', short: 'SEO de Padel Snipe' },
+  { name: 'Strapi', use: 'le nouveau blog de Rhinov', short: 'nouveau blog Rhinov' },
+  { name: 'Shopify', use: 'les commandes de Nexta, pour l’audit', short: 'l’audit de Nexta' },
+  { name: 'Meta Ads', use: 'l’audit de Nexta, les pubs de Padel Snipe', short: 'Nexta, Padel Snipe' },
+  { name: 'Google Ads', use: 'les campagnes de Nexta, pour l’audit', short: 'l’audit de Nexta' },
+  { name: 'Python', use: 'mon premier bot de padel, les cours de data', short: 'bot de padel, cours' },
+  { name: 'MCP', use: 'Écho, branché dans Claude avec 31 outils', short: 'Écho, dans Claude' },
+  { name: 'Supabase', use: 'les comptes de Padel Snipe et d’Écho', short: 'comptes Snipe et Écho' },
   { name: 'Next.js', use: 'Padel Snipe, Écho et Post-it campus', short: 'Snipe, Écho, Post-it' },
-  { name: 'Supabase', use: 'les comptes et réservations de Padel Snipe, les clients d’Écho', short: 'comptes de Snipe et d’Écho' },
-  { name: 'Stripe', use: 'les offres Pro et Elite de Padel Snipe', short: 'offres Pro et Elite' },
-  { name: 'Railway', use: 'le worker temps réel de Padel Snipe', short: 'le worker de Snipe' },
-  { name: 'Vercel', use: 'Écho et Post-it campus, en ligne', short: 'Écho et Post-it en ligne' },
-  { name: 'BullMQ', use: 'les 41 tâches de fond de Padel Snipe', short: '41 tâches de fond de Snipe' },
-  { name: 'Playwright', use: 'les tests, et le padel-bot avant Snipe', short: 'tests et padel-bot' },
+  { name: 'Stripe', use: 'les abonnements de Padel Snipe', short: 'abonnements de Snipe' },
+  { name: 'Vercel', use: 'la mise en ligne d’Écho et de Post-it campus', short: 'Écho, Post-it en ligne' },
+  { name: 'three.js', use: 'le monde de ce site', short: 'le monde de ce site' },
 ]
+/** Sous la grille : le reste du sac, sans projet précis à citer. Tout est dans son CV ou dans la pile d'un projet. */
+export const TOOLS_MORE = ['Canva', 'Suite Adobe', 'Excel', 'Tableau', 'Looker Studio', 'n8n', 'WordPress', 'SEObserver', 'GitHub', 'React', 'BullMQ', 'Railway', 'Playwright']

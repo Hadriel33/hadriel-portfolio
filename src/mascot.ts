@@ -10,11 +10,11 @@
 // Répliques : courtes, sans consigne de touche (Hadriel n'aime pas les indications de clavier).
 const LINES: Record<string, string[]> = {
   rise: ['Attrape-moi, pour voir.', 'Mes écailles sont des caractères.', 'Lance-moi !'],
-  dive: ['Suis le chemin, il mène à la porte.', 'Au bout du chemin, la salle des projets.'],
-  matrix: ['Je descends de son épaule : je te fais visiter.', 'Celle du milieu, on entre dedans.', 'Chaque carte est un vrai projet.'],
-  projet: ['Ici, chaque chiffre a sa source.', 'Le tableau de bord, c’est en dessous.'],
-  ia: ['Tu vois les influx ? C’est Écho qui travaille.', 'L’IA propose, un humain valide.'],
-  cv: ['Chaque chiffre a sa source.'],
+  dive: ['Suis la route, elle mène à la porte.'],
+  matrix: ['Entre, je te fais visiter.', 'Celle du milieu s’ouvre.', 'Chaque carte est un vrai projet.'],
+  projet: ['Ici, chaque chiffre a sa source.', 'Descends : il y a une décision à lire.'],
+  ia: ['À toi de choisir.', 'Moi, je marche à côté.'],
+  cv: ['Tout est sur une page.'],
   contact: ['Un e-mail suffit.', 'Écris-lui !'],
   thrown: ['Hop !', 'Encore !', 'Doucement…', 'Je vole !'],
   dodge: ['Raté.', 'Trop lent.', 'Presque !'],
@@ -429,7 +429,7 @@ export function initMascot(layer: HTMLElement) {
   const io = new IntersectionObserver((ents) => {
     for (const en of ents) if (en.isIntersecting) setAct((en.target as HTMLElement).id)
   }, { threshold: 0.35 })
-  document.querySelectorAll('#cv, #contact').forEach((s) => io.observe(s))
+  document.querySelectorAll('#ia, #cv, #contact').forEach((s) => io.observe(s))
   setTimeout(() => say(LINES.rise[0], 2600), 2400)
 
   // ---------- simulation ----------

@@ -74,7 +74,7 @@ if (url) {
     for (const h of new Set(mx.halo)) faute('halo coloré sur une carte', `${nom} : ${h}`)
 
     // les liens du menu arrivent au bon endroit, même quand les sections du bas ne sont pas encore construites
-    if (!ETAPE || ETAPE === 'section') for (const id of ['contact', 'cv', 'outils']) {
+    if (!ETAPE || ETAPE === 'section') for (const id of ['contact', 'cv', 'outils', 'ia']) {
       const q = await ctx.newPage()
       await q.goto(url, { waitUntil: 'load' }); await q.waitForTimeout(800)
       await q.evaluate(id => document.querySelector(`#nav a[href="#${id}"]`).click(), id); 
@@ -189,6 +189,27 @@ if (url) {
       })
       for (const x of r) faute('Graphique de ' + id, x)
     }
+    await q.close()
+  }
+  // la section IA : les huit situations se répondent, chacune se range dans sa colonne, chaque projet cité existe
+  if (!ETAPE || ETAPE === 'section') {
+    const q = await b.newPage({ viewport: { width: QUOI === 'mobile' ? 390 : 1280, height: 900 }, reducedMotion: 'reduce' })
+    await q.goto(url, { waitUntil: 'load' }); await q.evaluate(() => document.querySelector('#nav a[href="#ia"]').click())
+    await q.waitForSelector('.pt-q button', { timeout: 20000 }); await q.waitForTimeout(600)
+    const r = await q.evaluate(() => {
+      const pb = [], $ = (s) => document.querySelector(s), t = (s) => $(s).textContent.trim()
+      for (let i = 0; i < 8; i++) {
+        const c = t('.pt-t'); $('.pt-q button').click()
+        if (!t('.pt-v') || t('.pt-w').length < 40) pb.push(`« ${c} » sans raison`)
+        if (document.querySelectorAll('.pt-l li.on').length !== i + 1) pb.push(`« ${c} » ne se range pas`)
+        if (i < 7) $('.pt-next').click()
+      }
+      if (!$('.pt-next').hidden || !$('.pt-all').hidden) pb.push('la fin ne se ferme pas')
+      if ($('.cvp-sheet > div')?.shadowRoot?.querySelectorAll('.job').length < 3) pb.push('la feuille du CV est vide')
+      for (const e of document.querySelectorAll('.pt-q button, .pt-t, .tb-grid b, .tb-grid span')) if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) pb.push(`« ${e.textContent} » déborde`)
+      return pb
+    })
+    for (const x of r) faute('Section IA et sac', x)
     await q.close()
   }
   // le CV A4 : une seule page, rien ne dépasse, aucune ligne de date cassée

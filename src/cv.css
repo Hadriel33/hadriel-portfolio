@@ -7,7 +7,7 @@
 @font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Regular.woff2') format('woff2'); font-weight: 400; }
 @font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Medium.woff2') format('woff2'); font-weight: 500; }
 @font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Bold.woff2') format('woff2'); font-weight: 700; }
-:root { --ink: #15131a; --mut: #5d5a66; --rule: #dcd9e3; --indigo: #2b2c72; --ember: #d9622e; --night: #0b0a1a;
+:root, :host { --ink: #15131a; --mut: #5d5a66; --rule: #dcd9e3; --indigo: #2b2c72; --ember: #d9622e; --night: #0b0a1a;
   --mono: 'Departure Mono', ui-monospace, monospace; --title: 'Anybody Variable', 'Arial Narrow', sans-serif; --text: 'Ronzino', system-ui, sans-serif; }
 * { box-sizing: border-box; min-width: 0; margin: 0; padding: 0; }
 html { background: var(--night); }
@@ -20,7 +20,7 @@ ul { list-style: none; }
 @media (hover: hover) { .btn:hover { background: #fff; } }
 .btn:focus-visible, .bar a:focus-visible, .page a:focus-visible { outline: 2px solid #ff2bd6; outline-offset: 3px; }
 
-.page { width: 210mm; min-height: 297mm; margin: 0 auto 32px; background: #fff; padding: 14mm 16mm 12mm; box-shadow: 0 30px 80px -30px #000; display: flex; flex-direction: column; }
+.page { width: 210mm; min-height: 297mm; margin: 0 auto 32px; background: #fff; padding: 14mm 16mm 12mm; box-shadow: 0 30px 80px -30px #000; display: flex; flex-direction: column; color: var(--ink); font: 400 9pt/1.5 var(--text); text-align: left; }
 h1, h2 { font-family: var(--title); font-style: italic; font-weight: 900; font-stretch: 62%; word-spacing: .12em; }
 h2 { font-size: 14pt; line-height: 1; color: var(--indigo); margin-bottom: 4mm; }
 h3 { font: 700 10.5pt/1.25 var(--text); }
@@ -74,7 +74,7 @@ h1 { font-size: 36pt; line-height: .9; letter-spacing: -.01em; }
 
 @media screen and (max-width: 820px) {
   body { font-size: 16px; }
-  .page { width: auto; min-height: 0; margin: 0 12px 24px; padding: 32px 20px; }
+  .page { width: auto; min-height: 0; margin: 0 12px 24px; padding: 32px 20px; font-size: 16px; }
   .head, .about, .cols { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .about { gap: 8px; padding: 16px; }
   .reach { justify-items: start; text-align: left; }
@@ -85,6 +85,12 @@ h1 { font-size: 36pt; line-height: .9; letter-spacing: -.01em; }
   .meta .ps { height: 18px; }
   .projs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 }
+/* dans le site (cvsection.ts) : la feuille est posée sur la nuit, les noms de projet s'ouvrent */
+:host .page { margin: 0; box-shadow: none; }
+.go { text-decoration: underline; text-decoration-color: var(--ember); text-decoration-thickness: 1.5px; text-underline-offset: 2pt; }
+.go::after { content: ' →'; color: var(--ember); }
+.go:hover { background: var(--ember); color: #fff; box-shadow: 0 0 0 3px var(--ember); text-decoration: none; } .go:hover::after { color: #fff; }
+.go:focus-visible { outline: 2px solid #ff2bd6; outline-offset: 3px; }
 @page { size: A4; margin: 0; }
 @media print {
   html, body { background: #fff; }

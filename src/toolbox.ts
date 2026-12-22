@@ -7,7 +7,7 @@
 // hors de l'écran ; le contexte est rendu quand la section est loin. Sans WebGL 2 : les tuiles en aplat, tout se lit.
 import * as THREE from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
-import { TOOLS } from './content'
+import { TOOLS, TOOLS_MORE } from './content'
 import { esc } from './charts'
 import { canRender3D } from './journey'
 import { engineAtlas, ai, ACOLS, AROWS } from './engine/atlas'
@@ -16,21 +16,27 @@ import { engineAtlas, ai, ACOLS, AROWS } from './engine/atlas'
 type Look = { bg: string; ink: string; hi: string; fg: string; k: number }
 const LOOK: Record<string, Look> = {
   Figma: { bg: '#dfe5ec', ink: '#7d93ad', hi: '#d4472f', fg: '#141218', k: 0 },
+  Redmine: { bg: '#a3172b', ink: '#e2565f', hi: '#ffd9c2', fg: '#fff3ec', k: 14 },
   GA4: { bg: '#efb63c', ink: '#a45d12', hi: '#5b2208', fg: '#1c1206', k: 1 },
-  HubSpot: { bg: '#141030', ink: '#3f7fa8', hi: '#ff7a59', fg: '#f2efe8', k: 2 },
   'Claude Code': { bg: '#15110f', ink: '#7a5a46', hi: '#ff8a4c', fg: '#f3e9da', k: 3 },
+  Trello: { bg: '#0b4bd6', ink: '#6f9bff', hi: '#ffffff', fg: '#ffffff', k: 16 },
+  'Dialog Insight': { bg: '#e8e0ff', ink: '#9b84de', hi: '#4a1fb8', fg: '#1b0f3d', k: 17 },
+  HubSpot: { bg: '#141030', ink: '#3f7fa8', hi: '#ff7a59', fg: '#f2efe8', k: 2 },
+  'Power BI': { bg: '#f5d53a', ink: '#b98c08', hi: '#3a2a00', fg: '#1a1400', k: 18 },
+  'Tag Manager': { bg: '#0d5b63', ink: '#4fa9ad', hi: '#d6fff4', fg: '#f0fffb', k: 7 },
+  Clarity: { bg: '#d9562b', ink: '#ff9b6e', hi: '#fff0c9', fg: '#fff6ee', k: 19 },
   'Search Console': { bg: '#1a5f42', ink: '#4fae74', hi: '#e2f55c', fg: '#ffffff', k: 4 },
-  Meta: { bg: '#e9e1d2', ink: '#d08a72', hi: '#b8371d', fg: '#17120e', k: 5 },
+  Strapi: { bg: '#2a1a6e', ink: '#7a66e0', hi: '#e5dcff', fg: '#ffffff', k: 10 },
+  Shopify: { bg: '#cfe29a', ink: '#7f9a3c', hi: '#23340a', fg: '#141d06', k: 20 },
+  'Meta Ads': { bg: '#e9e1d2', ink: '#d08a72', hi: '#b8371d', fg: '#17120e', k: 5 },
+  'Google Ads': { bg: '#101c4a', ink: '#4a69c8', hi: '#ffd84d', fg: '#ffffff', k: 15 },
   Python: { bg: '#101440', ink: '#3f8fd0', hi: '#ffe14d', fg: '#f5f0e8', k: 6 },
-  MCP: { bg: '#d3ea38', ink: '#8aa016', hi: '#2f3a02', fg: '#0d0f02', k: 7 },
-  'three.js': { bg: '#d8322f', ink: '#ff8674', hi: '#ffe9dc', fg: '#fff7ec', k: 8 },
+  MCP: { bg: '#d3ea38', ink: '#8aa016', hi: '#2f3a02', fg: '#0d0f02', k: 21 },
+  Supabase: { bg: '#0b3d2e', ink: '#2f8a68', hi: '#7df5c1', fg: '#eafff6', k: 12 },
   'Next.js': { bg: '#c4126f', ink: '#ff62b0', hi: '#ffe0f0', fg: '#ffffff', k: 9 },
-  Supabase: { bg: '#841b1a', ink: '#cf4a3d', hi: '#57e0c0', fg: '#fdebe6', k: 10 },
-  Stripe: { bg: '#4d5a37', ink: '#93a26a', hi: '#eef3c4', fg: '#f6f4e6', k: 11 },
-  Railway: { bg: '#0a36c8', ink: '#5d85ff', hi: '#ffffff', fg: '#ffffff', k: 12 },
+  Stripe: { bg: '#4b3fd6', ink: '#968dff', hi: '#ffffff', fg: '#ffffff', k: 11 },
   Vercel: { bg: '#0a0910', ink: '#5e5a70', hi: '#ffffff', fg: '#f2efe8', k: 13 },
-  BullMQ: { bg: '#eddc42', ink: '#b08c0c', hi: '#c01a1a', fg: '#17140a', k: 14 },
-  Playwright: { bg: '#421ab8', ink: '#8566f0', hi: '#d9ef3a', fg: '#ffffff', k: 15 },
+  'three.js': { bg: '#d8322f', ink: '#ff8674', hi: '#ffe9dc', fg: '#fff7ec', k: 8 },
 }
 const N = TOOLS.length
 const RAMP = ' .:-=+*#%@'
@@ -117,6 +123,26 @@ vec2 motif(int k, vec2 p, float a, float t) {
   } else if (k == 14) {                           // la file : des tâches qui avancent, une à la fois
     float r = floor((0.5 - p.y) * 5.0), fy = fract((0.5 - p.y) * 5.0); float x = (p.x / a + 0.5) * 7.0 + t * (0.25 + 0.2 * h1(r)); float i = floor(x), f = fract(x);
     float in1 = step(0.22, fy) * step(fy, 0.86) * step(0.1, f) * step(0.3, h2(vec2(i, r))); v = in1 * (0.4 + 0.35 * h2(vec2(r, i))); s = in1 * step(0.88, h2(vec2(i + 4.0, r)));
+  } else if (k == 16) {                           // le tableau : trois colonnes de cartes, une qui passe à la suivante
+    vec2 u = vec2(p.x / a + 0.5, 0.5 - p.y); float cx = u.x * 3.2 - 0.1, col = floor(cx), fx = fract(cx), n = 3.0 - col + 1.0 * h1(col + 2.0), ry = (u.y - 0.08) * 6.4, row = floor(ry), fy = fract(ry);
+    float in1 = step(0.08, fx) * step(fx, 0.9) * step(0.0, col) * step(col, 2.5); v = in1 * (0.12 + step(0.14, fy) * step(row, n) * step(0.0, ry) * (0.4 + 0.2 * h2(vec2(col, row))));
+    float e = smoothstep(0.15, 0.85, fract(t * 0.16)), mx = mix(0.5, 1.5, e) + floor(mod(t * 0.16, 2.0)); s = step(box(vec2(cx - mx, ry - 1.55 + 0.5 * sin(e * 3.14)), vec2(0.4, 0.42)), 0.0);
+  } else if (k == 17) {                           // l'e-mail : des enveloppes qui partent
+    vec2 q = vec2(p.x * 2.6 - t * 0.28, p.y * 3.4 + 0.12), i = floor(q); q.x += mod(i.y, 2.0) * 0.5; i = floor(q); vec2 f = fract(q) - 0.5; float d = box(f, vec2(0.36, 0.26));
+    float o = step(d, 0.0), l = max(ring(d, 0.035), o * ring(f.y - 0.02 - 0.26 + abs(f.x) * 0.72 + 0.26 - 0.06, 0.05) * step(-0.02, f.y)); v = o * 0.34 + l * 0.4; s = l * step(0.62, h2(i + 3.0));
+  } else if (k == 18) {                           // le rapport : un anneau de parts, et ses barres
+    vec2 q = p - vec2(-0.17 * a, 0.08); float d = length(q), an = fract(atan(q.x, q.y) / 6.2832 + 0.02), ringA = smoothstep(0.31, 0.3, d) * smoothstep(0.15, 0.16, d), part = an < 0.45 ? 0.85 : an < 0.72 ? 0.5 : 0.28;
+    v = ringA * part * step(0.012, abs(fract(an * 1.0) - 0.45)) * step(0.012, abs(an - 0.72)); s = ringA * step(an, 0.45) * (0.4 + 0.4 * sin(t * 0.8));
+    float bx = (p.x / a - 0.12) * 11.0, bi = floor(bx), h = 0.14 + 0.34 * h1(bi + 4.0) + 0.03 * sin(t + bi); v = max(v, step(0.0, bi) * step(bi, 3.0) * step(0.2, fract(bx)) * step(p.y + 0.22, h) * step(-0.22, p.y) * 0.6);
+  } else if (k == 19) {                           // le comportement : un curseur, et la chaleur là où il s'arrête
+    for (int i = 0; i < 5; i++) { float fi = float(i); vec2 c = vec2((h1(fi + 1.0) - 0.5) * 0.8 * a, (h1(fi + 7.0) - 0.5) * 0.6 + 0.08); v += exp(-dot(p - c, p - c) * 34.0) * (0.45 + 0.3 * sin(t * 0.7 + fi * 2.0)); }
+    vec2 cu = vec2(sin(t * 0.5) * 0.3 * a, 0.1 + 0.2 * sin(t * 0.83)), q = p - cu; s = step(0.0, q.x) * step(q.x, 0.13) * step(q.y, -q.x * 0.5) * step(-q.x * 1.15 - 0.17 + q.x * 0.6, q.y); v = min(v, 0.85);
+  } else if (k == 20) {                           // la caisse : un ticket qui défile
+    vec2 q = vec2(p.x + 0.08 * a, p.y); float w = 0.2, y = (q.y + t * 0.05) * 13.0, r = floor(y), in1 = step(abs(q.x), w); v = in1 * 0.22 + in1 * step(0.35, fract(y)) * step(abs(q.x + w * (1.0 - h1(r)) * 0.4), w * (0.3 + 0.5 * h1(r))) * 0.5;
+    s = in1 * step(0.35, fract(y)) * step(w * 0.5, q.x) * step(q.x, w * 0.86) * step(0.5, h1(r + 3.0)); v = max(v, ring(abs(q.x) - w, 0.014) * 0.6);
+  } else if (k == 21) {                           // le connecteur : deux blocs qui s'emboîtent, un message passe
+    float e = 0.05 + 0.05 * sin(t * 0.7); float l1 = box(p - vec2(-0.21 * a - e, 0.06), vec2(0.14 * a, 0.2)), l2 = box(p - vec2(0.21 * a + e, 0.06), vec2(0.14 * a, 0.2)), n1 = box(p - vec2(-0.06 * a - e, 0.06), vec2(0.05 * a, 0.07));
+    v = max(step(min(l1, n1), 0.0) * 0.75, step(l2, 0.0) * step(0.0, box(p - vec2(0.09 * a + e, 0.06), vec2(0.045 * a, 0.09))) * 0.45); s = max(ring(min(l1, n1), 0.018), step(length(p - vec2((fract(t * 0.25) - 0.5) * 0.8 * a, 0.06)), 0.035));
   } else {                                        // les tests : une grille de points qui passent au vert
     vec2 c = vec2(floor(9.0 * a / 1.4), 7.0), i = floor((p / vec2(a, 1.0) + 0.5) * c), f = fract((p / vec2(a, 1.0) + 0.5) * c) - 0.5; float o = i.x + (c.y - 1.0 - i.y) * c.x, n = c.x * c.y;
     float done = step(o, mod(t * 5.0, n * 1.25)); float dot1 = step(length(f * vec2(1.0, 0.9)), 0.3); v = dot1 * 0.4 * (1.0 - done); s = dot1 * done;
@@ -164,6 +190,7 @@ export function initToolbox(root: HTMLElement) {
     const L = LOOK[t.name]
     return `<li${i < 4 ? ' class="big"' : ''} style="--fg:${L.fg};--bg:${L.bg}"><p><b>${esc(t.name)}</b><span class="u">${esc(t.use)}</span><span class="s" aria-hidden="true">${esc(t.short)}</span></p></li>`
   }).join('')
+  const more = root.querySelector('.tb-more span'); if (more) more.textContent = TOOLS_MORE.join(', ') + '.'
   if (!canRender3D()) { cv.remove(); return }
   const lis = [...grid.children] as HTMLElement[]
   const lin = (h: string) => { const v = parseInt(h.slice(1), 16); return new THREE.Vector3((v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255) } // couleurs telles quelles : pas de conversion à la sortie

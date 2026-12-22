@@ -6,7 +6,7 @@ description: Règles de direction artistique du portfolio d'Hadriel Dié (v6, «
 # Le voyage de nuit
 
 ## L'idée en une phrase
-Un MMORPG en ASCII, de nuit : un voyageur traverse le marais, chaque compétence devient une pièce de son équipement, il passe la porte de pierre et entre dans la salle où les projets sont exposés ; au clic, on entre dans une carte jusqu'à la page du projet..  Le CV montre le voyageur équipé, sobre : pas de carte de joueur, pas de liste d'outils, pas d'emplacements de jeu.
+Un MMORPG en ASCII, de nuit : un voyageur traverse le marais, chaque compétence devient une pièce de son équipement, il passe la porte de pierre et entre dans la salle où les projets sont exposés ; au clic, on entre dans une carte jusqu'à la page du projet..  Le CV est une vraie feuille.
 
 Référence principale : le jeu ASCII d'Ansenjeo (décor peint puis converti en caractères, personnages en glyphes éclairés, interface en panneaux sombres à filets gris). Secondaire : les ouvertures ASCII d'Omalauncher (caractères brouillés qui se fixent). On reprend la méthode, jamais l'image.
 
@@ -60,7 +60,6 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 - **Pas d'herbe en brins semés au hasard** (« pas fan de l'herbe ») : des touffes de joncs serrées, des nénuphars à plat, de l'eau nue entre elles.
 - **Le grain** : cases de 7 px (6 sur téléphone, 5 à 6 dans les cartes, le CV et le feu de camp), un échantillon par case. Jamais au-dessus : à 12 px, le personnage et les arbres redeviennent des blocs, et l'image fait bon marché.
 - **Le manteau** : sable clair, à plis et galon terre cuite, avec une tunique prune ; jamais bleu (« pas fan du voyageur couleur bleu »). Il le porte depuis le départ (matière « manteau »), les bras passent dessous ; à la stèle Marketing, il prend la couleur « cape » et l'emblème HD. Le tissu est attaché au corps (`Cloth.carry`) : il ne traîne jamais, même sur un appareil lent. Cinq stèles, dans l'ordre du titre : Data = la lanterne (vraie lumière), UX/UI = les bottes, Tech = la lame, Marketing = la cape à l'emblème, IA = le serpent (son compagnon). Une ligne sourcée par stèle, rien d'autre. Pas de dialogue, pas de points de vie, pas de quête.
-- Les couleurs des domaines (CV, `player.ts`) suivent les pièces : ambre, cuir, lime, magenta, vert.
 - La fin, au Contact (`src/campfire.ts`) : il est revenu au feu de camp, assis sur une pierre, les mains sur le pommeau de la lame plantée devant lui, la lanterne posée à côté, la cape sur le dos, le serpent enroulé au bord du feu, les étincelles qui montent. Il est parti du feu, il y revient. La scène est à côté des liens (au-dessus sur téléphone), jamais sous un texte.
 - **L'histoire (`src/histoire.ts`, 22 déc.)** : la route est la vie d'un produit. On part dans le flou ; à chaque arrêt quelque chose bloque, et la pièce débloque la suite sous nos yeux. Data : la route est dans le noir, la lanterne allume les bornes une à une. UX/UI : la route s'arrête dans l'eau, des pierres montent sous ses pas. Tech : des ronces, la lame les coupe. Marketing : la route est vide, des gens arrivent, une lanterne à la main. IA : la grille est fermée, le serpent marche à côté du voyageur, se glisse entre les barreaux, la grille se lève. Un arrêt sans obstacle n'a pas de raison d'être.
 - L'arrêt : le voyageur s'arrête, se tourne, ramasse la pièce ; l'étiquette dit d'abord ce qui bloque, puis (pièce ramassée) la compétence et comment il s'y prend. Un aimant doux cale la page sur l'arrêt.
@@ -68,14 +67,17 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 - Une décision par projet (`src/decisions.ts`) : ce qui bloquait, les pistes, celle gardée et pourquoi, ce que ça a donné. S'il n'y a pas de résultat mesuré, on l'écrit.
 - Aucun contenu ne dépend d'une animation pour être lisible (la fiche du CV restait vide sur un appareil lent).
 - Graphique à manipuler (`src/ia.ts`, données `src/iadata.ts`) : dans la page du projet, en tête du tableau de bord, jamais sur l'accueil (c'était une redite). Les barres sont des tours de glyphes au couchant, reflétées dans l'eau ; on choisit une barre, on déplace un seuil. Axes et étiquettes en vrai texte, accent du projet, axe depuis zéro.
-- Boîte à outils (`src/toolbox.ts`) : une couleur par outil (choix d'Hadriel), le nom en vrai texte net, et derrière un motif animé au grain fin qui montre l'usage (barres pour la mesure, file pour les tâches de fond, cadres pour la maquette). Quatre tuiles larges pour les outils du poste visé, douze petites. Aucun logo copié, aucun nom en gros pixels.
+- Le sac (`src/toolbox.ts`) : 22 outils, une couleur chacun (choix d'Hadriel), le nom en vrai texte net, un motif au grain fin qui montre l'usage. Quatre tuiles larges pour le poste visé (Figma, Redmine, GA4, Claude Code), les autres rangées par métier, puis une ligne « Aussi dans le sac ». N'oublier aucun outil. Aucun logo copié.
 - Le visage : la capuche couvre le crâne et le front, son fond est dans l'ombre ; deux yeux, des sourcils, un nez, une bouche, posés sur la peau.
-- Le CV A4 (`cv.html`) : la structure du CV d'origine d'Hadriel (en-tête aéré, « À propos » encadré, Expériences en grand à gauche, colonne étroite à droite). Cinq corps de texte, une échelle d'espaces (1, 2, 4, 6, 8, 12 mm), aucune date sur deux lignes, une seule page. Poste visé : product owner / product manager, en CDI.
+- Le CV : une seule feuille (`src/cvfeuille.ts`), pour l'imprimable (`cv.html`) et pour la section du site (`src/cvsection.ts`, shadow DOM). Hadriel aime l'imprimable : c'est elle qu'on montre, blanche, posée sur la nuit, l'essentiel à gauche. Plus de portrait ni d'onglets. Une seule page A4, cinq corps de texte, une échelle d'espaces.
+- La section IA (`src/partage.ts`) : « L'IA avance, je garde la main ». Huit situations vraies, le visiteur tranche (elle seule, avec un humain, jamais), puis lit la réponse. Le serpent joue la réponse : il file, il avance à côté d'une lanterne, il bute sur la grille.
+- La porte et la salle sont le même lieu (`src/sanctuaire.ts`) : même roche, même arche de claveaux, mêmes niches allumées dehors et dedans ; la baie se voit à travers la grille. La route finit droit dans l'axe.
+- Le pont est froid et sombre (violet), le voyageur clair : ils ne sont jamais de la même famille.
 - Le corps du voyageur : mannequin animé CC0 de Quaternius (voir `docs/SOURCES.md`), habillé d'enveloppes moulées sur le corps.
 - Perf : le monde ne se dessine pas hors de l'écran, densité de pixels plafonnée à 1,5, qualité qui baisse d'elle-même si les images ralentissent. Aucune allocation lourde par image.
 
 ## Les transitions
-- Entre deux parties de la page, la précédente se défait en caractères dans la suivante, au rythme du scroll (`src/curtain.ts`). Rien ne joue tout seul.
+- Entre deux parties, la suivante grignote le bas de celle qui part, à sa couleur exacte (`src/curtain.ts`) : jamais de ligne ni de bande entre deux sections. Au rythme du scroll, rien ne joue tout seul.
 - Entrer dans une carte : la carte vient vers la caméra, on passe entre les caractères de son diorama, la page apparaît dans la nuit.
 - Mouvement réduit : pas de rideau, des fondus courts.
 
@@ -88,9 +90,11 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 `#projet/<id>`. Page de nuit comme le reste du site (`src/projet.css`) : en-tête avec le diorama 3D du projet en grand, ce qu'il a fait, chiffres clés sourcés, dashboard (un onglet par thème, graphiques SVG faits main, source sous chaque panneau), galerie, projet suivant. L'accent du projet reste discret (chiffre clé, onglet actif, traits des graphiques), pris dans la palette des matières. Pas de requête SQL, pas de touche affichée.
 
 ## Le serpent
-Un seul serpent, un seul personnage. Pendant le voyage, c'est la pièce IA : il marche à côté du voyageur, à son pas (`Companion`, histoire.ts). À la porte, il se glisse entre les barreaux et devient le guide du reste du site (`src/mascot.ts`, en glyphes, en volume, qui ondule, suit le pointeur, sort la langue). Il ne se montre jamais deux fois : caché pendant le voyage, caché quand le CV (où il est sur l'épaule du portrait) est à l'écran, caché au Contact quand le feu de camp (où il est enroulé près du feu) est à l'écran. Il a ses perchoirs : **il ne passe jamais sur un texte ni sur un chiffre**, sa bulle non plus.
+Un seul serpent, un seul personnage. Pendant le voyage, c'est la pièce IA : il marche à côté du voyageur, à son pas (`Companion`, histoire.ts). À la porte, il se glisse entre les barreaux et devient le guide du reste du site (`src/mascot.ts`, en glyphes, en volume, qui ondule, suit le pointeur, sort la langue). Il ne se montre jamais deux fois : caché pendant le voyage, caché sur la feuille du CV, caché au Contact quand le feu de camp (où il est enroulé près du feu) est à l'écran. Il a ses perchoirs : **il ne passe jamais sur un texte ni sur un chiffre**, sa bulle non plus.
 
 ## Textes
+- Écrire pour un recruteur produit, pas pour un développeur : « un serveur qui arbitre chaque point », jamais « serveur autoritaire ». Une carte dit ce que c'est, la page donne les chiffres.
+- Une justification se vérifie à la source ; sinon on écrit le fait, sans la raison.
 - Anti-IA strict : zéro tiret cadratin, zéro emoji, pas de triade de rythme, pas de « pas X, mais Y », pas de mot creux (véritable, au cœur de, levier, booster, sublimer). Relire `docs/VEILLE.md` et `docs/QUALITE.md` avant d'écrire.
 - Tout chiffre vient de `src/dossiers.ts` ou `src/content.ts`, documenté dans `docs/SOURCES.md`. Écho : 93 % (28/30). Nexta : « le DG », pas de chiffres financiers.
 - Jamais de numéro de téléphone, jamais de nom de client réel.

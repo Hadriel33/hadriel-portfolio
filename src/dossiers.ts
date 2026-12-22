@@ -60,7 +60,7 @@ export const DOSSIERS: Record<string, Dossier> = {
     id: 'snipe',
     skills: ['SEO', 'GEO', 'Ads', 'Tech', 'Produit'],
     year: 'depuis mars 2026',
-    role: 'Fondateur, seul : produit, code, SEO, growth et marque',
+    role: 'Fondateur, seul : produit, code, acquisition et marque',
     hero: './shots/snipe/bureau-00.webp',
     gallery: [
       { src: './shots/snipe/bureau-00.webp', alt: 'Accueil de padelsnipe.com : réserve tes terrains automatiquement' },
@@ -101,9 +101,9 @@ export const DOSSIERS: Record<string, Dossier> = {
         ],
       },
       {
-        id: 'produit', label: 'Produit', intro: 'Un seul geste pour le joueur : choisir son créneau une fois. Le bot surveille l’ouverture des réservations sur la plateforme du club et prend le terrain à la seconde où il s’ouvre.',
+        id: 'produit', label: 'Produit', intro: 'Un seul geste pour le joueur : choisir son créneau une fois. Le bot surveille l’ouverture des réservations sur la plateforme du club et prend le terrain dès qu’il s’ouvre.',
         charts: [
-          { type: 'funnel', title: 'Le parcours, côté joueur', steps: [{ k: 'Tu choisis', v: 'ton club, ton jour, ton heure, une seule fois' }, { k: 'On réserve', v: 'à la seconde où le créneau s’ouvre' }, { k: 'Tu joues', v: 'la confirmation arrive sur ton téléphone' }], src: 'padelsnipe.com, section « Comment ça marche », capture du 8 déc. 2026' },
+          { type: 'funnel', title: 'Le parcours, côté joueur', steps: [{ k: 'Tu choisis', v: 'ton club, ton jour, ton heure, une seule fois' }, { k: 'On réserve', v: 'dès que le créneau s’ouvre' }, { k: 'Tu joues', v: 'la confirmation arrive sur ton téléphone' }], src: 'padelsnipe.com, section « Comment ça marche », capture du 8 déc. 2026' },
           { type: 'bars', title: 'Clubs actifs de l’atlas, par plateforme', unit: 'clubs', items: [{ label: 'Playtomic · 26 pays', v: 6814 }, { label: 'Anybuddy · 2 pays', v: 766 }, { label: 'Playbypoint · 39 pays', v: 347 }], src: 'padelsnipe.com, section des plateformes, capture du 8 déc. 2026', note: 'Soit 7 927 clubs cartographiés, le total affiché en tête du site.' },
         ],
       },
@@ -115,13 +115,13 @@ export const DOSSIERS: Record<string, Dossier> = {
         ],
       },
       {
-        id: 'tech', label: 'Tech', intro: 'Un monorepo Turborepo : le site Next.js, un worker temps réel qui tire à la seconde d’ouverture, trois connecteurs de plateformes et un serveur de jeu.',
+        id: 'tech', label: 'Tech', intro: 'Un seul dépôt pour tout : le site, le programme qui guette l’ouverture des créneaux et réserve, les trois plateformes reliées et le serveur du jeu.',
         charts: [
           { type: 'flow', title: 'Architecture', nodes: [
             { id: 'web', label: 'Site et app', sub: 'Next.js · Vercel · Capacitor', col: 0, row: 0 },
             { id: 'db', label: 'Base', sub: 'Supabase · 219 migrations', col: 1, row: 0 },
             { id: 'pay', label: 'Paiement', sub: 'Stripe', col: 0, row: 1 },
-            { id: 'worker', label: 'Worker', sub: 'BullMQ · Redis · Railway · 41 tâches', col: 1, row: 1 },
+            { id: 'worker', label: 'Programme de réservation', sub: 'BullMQ · Redis · Railway · 41 tâches', col: 1, row: 1 },
             { id: 'plat', label: 'Plateformes', sub: 'Playtomic · Anybuddy · Playbypoint', col: 2, row: 1 },
           ], links: [['web', 'db'], ['web', 'pay'], ['db', 'worker'], ['worker', 'plat']], src: 'Comptage dans le code de Padel Snipe, 8 déc. 2026' },
           { type: 'list', title: 'Le code en chiffres', items: [{ k: 'Commits', v: '2 992' }, { k: 'Pull requests fermées', v: '1 417' }, { k: 'Cas de test automatiques', v: '≈ 10 100, dans 904 fichiers' }, { k: 'Tâches de fond', v: '41 workers' }, { k: 'Verrouillage du créneau', v: '0,43 s après détection (médiane)' }], src: `${GH} ; médiane publiée sur padelsnipe.com (relevé du 22 oct. 2026)` },
@@ -138,7 +138,7 @@ export const DOSSIERS: Record<string, Dossier> = {
     hero: './shots/echo.webp',
     gallery: [{ src: './shots/echo.webp', alt: 'Écho, l’agent de fidélisation de Biped', mobile: true }],
     kpis: [
-      { v: '0,84', l: 'AUC du score de risque, sur 92 clients jugés (0,5 = hasard)', src: ECHO },
+      { v: '0,84', l: 'qualité du score de risque sur 92 clients (0,5 = hasard, 1 = parfait)', src: ECHO },
       { v: '471', l: 'tests automatiques', src: ECHO },
       { v: '59 vs 18 %', l: 'clients qui reviennent, suivis dans HubSpot ou non', src: ECHO },
       { v: '0,5 ct', l: 'coût de l’IA par tâche réussie', src: ECHO },
@@ -150,7 +150,7 @@ export const DOSSIERS: Record<string, Dossier> = {
           { type: 'pair', title: 'Clients qui reviennent selon le suivi HubSpot', unit: '%', a: { label: 'pas suivis', v: 18 }, b: { label: 'suivis', v: 59 }, src: ECHO },
           { type: 'pair', title: 'Selon le montant du premier challenge', unit: '%', a: { label: 'moins de 500 €', v: 48 }, b: { label: '500 € et plus', v: 83 }, src: ECHO },
           { type: 'pair', title: 'Rendez-vous dans les 60 jours après le challenge', unit: '%', a: { label: 'clients partis', v: 6 }, b: { label: 'clients revenus', v: 25 }, src: ECHO },
-          { type: 'gauges', title: 'Qualité du score de risque (AUC × 100)', items: [{ label: 'Score à 5 signaux', v: 84 }, { label: 'Hasard', v: 50 }], src: ECHO },
+          { type: 'gauges', title: 'Qualité du score de risque, sur 100', items: [{ label: 'Score à 5 signaux', v: 84 }, { label: 'Hasard', v: 50 }], src: ECHO },
         ],
       },
       {
@@ -172,14 +172,14 @@ export const DOSSIERS: Record<string, Dossier> = {
     gallery: [{ src: './shots/smash-title.webp', alt: 'Écran titre de Padel Snipe Smash' }, { src: './shots/smash.webp', alt: 'Un échange en pixel art, filmé comme à la télé' }],
     kpis: [
       { v: '55 000', l: 'lignes de code du jeu', src: 'Comptage du code JavaScript du jeu, 8 déc. 2026' },
-      { v: '60 i/s', l: 'moteur serveur autoritaire', src: 'Code du serveur de jeu' },
+      { v: '60 i/s', l: 'le serveur arbitre chaque point', src: 'Code du serveur de jeu' },
       { v: 'Glicko-2', l: 'classement, saisons de 4 semaines', src: 'Code du jeu et du serveur de jeu' },
     ],
     tabs: [
       {
         id: 'tech', label: 'Tech', intro: 'Un vrai jeu en ligne : la balle et les vitres suivent les règles du padel, le serveur fait foi pour éviter la triche.',
         charts: [
-          { type: 'list', title: 'Sous le capot', items: [{ k: 'Rendu', v: 'WebGL et Canvas, pixel art 3D' }, { k: 'Réseau', v: 'WebSocket, serveur autoritaire à 60 i/s' }, { k: 'Modes', v: '1 contre 1 et 2 contre 2, clans, tournois' }, { k: 'Tests du serveur de jeu', v: '169 cas' }, { k: 'Sorties prévues', v: 'Google Play, iOS, Steam' }], src: 'Code du jeu et du serveur de jeu, 8 déc. 2026' },
+          { type: 'list', title: 'Sous le capot', items: [{ k: 'Rendu', v: 'WebGL et Canvas, pixel art 3D' }, { k: 'Réseau', v: 'le serveur arbitre, 60 fois par seconde' }, { k: 'Modes', v: '1 contre 1 et 2 contre 2, clans, tournois' }, { k: 'Tests du serveur de jeu', v: '169 cas' }, { k: 'Sorties prévues', v: 'Google Play, iOS, Steam' }], src: 'Code du jeu et du serveur de jeu, 8 déc. 2026' },
         ],
       },
       {

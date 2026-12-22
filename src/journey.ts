@@ -10,7 +10,7 @@ import { GlyphRenderer, type SkyParams } from './engine/renderer'
 import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
 import { makeGround, makeRock, makeTorch, Grass, Sparks, rng, fbm, logoGeometry } from './engine/props'
 import { Hero, lantern, blade, snakeCoil, bootMesh, type Piece } from './engine/hero'
-import { buildSanctuary } from './sanctuaire'
+import { buildSanctuary, SANCT } from './sanctuaire'
 import { FORD, buildFord, buildThorns, buildFolk, buildGate, Companion } from './histoire'
 import { buildCauseway, buildLilies, pillar, DECK, WATER, type Plaza } from './chaussee'
 
@@ -38,7 +38,10 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 // ---------- le plan ----------
 /** Le sentier : abscisse du milieu du chemin pour une profondeur z. */
 // une courbe ample, à peine : la route fuit loin devant et la porte reste au bout du regard
-export const pathX = (z: number) => 1.15 * Math.sin(z * 0.052 + 0.4) + 0.9 * Math.sin(z * 0.021 + 1)
+// sur la fin, elle se redresse : on arrive droit dans l'axe de la porte, et la baie de la salle se voit à travers
+const curve = (z: number) => 1.15 * Math.sin(z * 0.052 + 0.4) + 0.9 * Math.sin(z * 0.021 + 1)
+const GATE_X = curve(-74)
+export const pathX = (z: number) => { const k = sss((-62 - z) / 16); return curve(z) * (1 - k) + GATE_X * k }
 const START_Z = 3
 // à l'accueil, il nous tourne le dos, à peine tourné vers son feu : il regarde le couchant et, au bout du sentier, la porte
 const HOME_YAW = Math.PI + 0.42
@@ -49,11 +52,11 @@ type Station = { piece: Piece; skill: string; name: string; block: string; line:
 // Cinq arrêts, dans l'ordre où un produit se fait. `block` : ce qui bloque la route ; `line` : comment je m'y prends, et
 // un fait vrai (docs/SOURCES.md, « Arrêts »). Aucun chiffre ici : ils sont dans les projets.
 const STATIONS: Station[] = [
-  { piece: 'lanterne', skill: 'Data', name: 'la lanterne', block: 'La route est dans le noir.', line: 'Je regarde les chiffres avant de choisir, même quand ils me donnent tort. Sur Écho, ils ont contredit ma première analyse. Je l’ai jetée.', z: -13, side: 1 },
-  { piece: 'bottes', skill: 'UX/UI', name: 'les bottes', block: 'La route s’arrête dans l’eau.', line: 'Je cherche l’endroit où les gens décrochent, et j’y pose une pierre. Sur Padel Snipe, on relie désormais son compte sans changer de page.', z: -30, side: -1 },
-  { piece: 'lame', skill: 'Tech', name: 'la lame', block: 'Des ronces barrent le passage.', line: 'Construire, c’est aussi couper. Dans Padel Snipe Smash, personne n’utilisait la ligue. Je l’ai retirée pour des tournois qu’on peut jouer seul.', z: -47, side: 1 },
-  { piece: 'cape', skill: 'Marketing', name: 'la cape', block: 'La route est belle, mais vide.', line: 'Il faut des gens, et les bons d’abord. Pour Nexta, j’ai commencé par les kinés : ceux qui cherchaient une solution passaient déjà par eux.', z: -64, side: -1 },
-  { piece: 'serpent', skill: 'IA', name: 'le serpent', block: 'La porte est fermée.', line: 'L’IA passe là où je ne passe pas. Elle avance à côté de moi, et c’est moi qui choisis la route.', z: -81, side: 1 },
+  { piece: 'lanterne', skill: 'Data', name: 'la lanterne', block: 'La route est dans le noir.', line: 'Avant de choisir une direction, je regarde les chiffres. Sur Écho, ils ont contredit ma première analyse : je l’ai jetée et j’ai recommencé.', z: -13, side: 1 },
+  { piece: 'bottes', skill: 'UX/UI', name: 'les bottes', block: 'La route s’arrête dans l’eau.', line: 'Je cherche l’endroit où les gens décrochent, et j’y pose une pierre. Sur Padel Snipe, relier son compte obligeait à changer de page. Plus maintenant.', z: -30, side: -1 },
+  { piece: 'lame', skill: 'Tech', name: 'la lame', block: 'Des ronces barrent le passage.', line: 'Construire, c’est aussi couper. Dans mon jeu de padel, personne n’utilisait la ligue. Je l’ai retirée, et j’ai fait des tournois jouables seul.', z: -47, side: 1 },
+  { piece: 'cape', skill: 'Marketing', name: 'la cape', block: 'La route est prête, mais vide.', line: 'Un produit que personne ne connaît ne sert à personne. Pour Nexta, j’ai choisi de passer par les kinés : ceux qui cherchaient une solution allaient déjà les voir.', z: -64, side: -1 },
+  { piece: 'serpent', skill: 'IA', name: 'le serpent', block: 'La porte est fermée.', line: 'Elle va vite et se faufile partout. Je la garde à côté de moi, et c’est moi qui choisis la route.', z: -81, side: 1 },
 ]
 
 // les glyphes et la couleur de chaque pièce (éclats, lumière, symbole gravé)
@@ -396,7 +399,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const cw = buildCauseway(pathX, START_Z + 11, GATE_Z + 4, PLAZAS, FORD)
     deck = cw.group
     scene.add(cw.group)
-    ford = buildFord(pathX, scene); thorns = buildThorns(pathX, scene); folk = buildFolk(pathX, scene); grille = buildGate(pathX(GATE_Z), GATE_Z, scene)
+    ford = buildFord(pathX, scene); thorns = buildThorns(pathX, scene); folk = buildFolk(pathX, scene); grille = buildGate(pathX(GATE_Z), GATE_Z - 0.5, SANCT.door.hw, SANCT.door.spring, scene)
     // les feux des gens comptent parmi les lumières, une fois allumés
     for (const f of folk.folk) torches.push({ flame: null, p: f.p, folk: f })
   })
@@ -572,31 +575,11 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   const winLight = V()
   jobs.push(() => {
     const gx = pathX(GATE_Z)
-    for (const s of [-1, 1]) {
-      const pil = new THREE.Mesh(new THREE.BoxGeometry(1.1, 6.2, 1.1, 4, 16, 4), lit('pierre', { grain: 0.9, grainScale: 4, patch: 0.4 }))
-      pil.position.set(gx + s * 2.6, 3.1, GATE_Z)
-      scene.add(pil)
-    }
-    // deux braseros au pied de la porte
-    for (const sd of [-1, 1]) {
-      const bx = gx + sd * 3.7, bz = GATE_Z + 1.6
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 1.2, 10), lit('pierre', { grain: 0.8, grainScale: 4 }))
-      ped.position.set(bx, 0.6, bz)
-      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.25, 0.3, 14), lit('acier'))
-      bowl.position.set(bx, 1.3, bz)
-      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 10), lit('flamme', { emitBoost: 1.2 }))
-      fl.position.set(bx, 1.72, bz)
-      scene.add(ped, bowl, fl)
-      torches.push({ flame: fl, p: V(bx, 1.95, bz) })
-    }
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(7, 1.7, 1.3, 16, 4, 3), lit('pierre', { grain: 0.9, grainScale: 4 }))
-    lintel.position.set(gx, 7.0, GATE_Z)
-    scene.add(lintel)
-    // le logo HD, en relief doré au milieu du linteau
+    // le logo HD, en relief doré au-dessus de l'arche (la façade elle-même : sanctuaire.ts)
     logoGeometry(3.2, 0.22, 96).then((g) => {
       if (!g) return
       const emb = new THREE.Mesh(g, lit('blason', { grain: 0.2 }))
-      emb.position.set(gx, 7.0, GATE_Z + 0.76)
+      emb.position.set(gx, 8.1, GATE_Z + 0.62)
       scene.add(emb)
     })
     // salle : des dalles au sol
@@ -702,8 +685,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   const WIN_COL = new THREE.Color(0.5, 0.42, 1.0)
   // vecteurs et couleurs de travail : rien n'est alloué à chaque image
   const HOME = V(pathX(START_Z), 0, START_Z), stopCam = V(), stopLook = V(), sv = V(), sv2 = V()
-  const GATE_CAM = [V(pathX(GATE_Z) + 0.6, 2.4, GATE_Z + 12.5), V(pathX(GATE_Z) + 0.6, 2.4, GATE_Z + 18)], GATE_LOOK = V(pathX(GATE_Z), 5.9, GATE_Z)
-  const HALL_CAM = V(pathX(GATE_Z), 3.4, HALL_Z + 9.5), HALL_LOOK = V(pathX(GATE_Z), 2.0, HALL_Z - 6), LINTEL = V(pathX(GATE_Z), 6.4, GATE_Z + 2.0)
+  const GATE_CAM = [V(pathX(GATE_Z), 2.4, GATE_Z + 15), V(pathX(GATE_Z), 2.4, GATE_Z + 21)], GATE_LOOK = V(pathX(GATE_Z), 5.1, GATE_Z)
+  const HALL_CAM = V(pathX(GATE_Z), 3.4, HALL_Z + 9.5), HALL_LOOK = V(pathX(GATE_Z), 2.0, HALL_Z - 6), LINTEL = V(pathX(GATE_Z), 7.4, GATE_Z + 2.4)
   const FILL = new THREE.Color('#ffe9cf'), fillC = new THREE.Color(), pieceC = new THREE.Color(), FIREFLY = new THREE.Color(0.8, 1.35, 0.4)
   // les torches les plus proches (indices et distances), triées sur place
   const nearI = new Int32Array(6), nearD = new Float64Array(6)
@@ -713,7 +696,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   // le cadre, aucun saule, aucune torche ne passe sous le menu (plans vérifiés par projection, voir `__journey`).
   // Bureau : la caméra se tient en retrait, le plus souvent du côté opposé à la stèle ; le voyageur sur un tiers, la
   // stèle sur l'autre, l'étiquette dans la place libre à côté de lui. Lanterne en contre-plongée, bottes en plongée.
-  const SHOT_D: number[][] = [[-0.25, 0.95, 5.5, 1.5, 0.21], [-1.8, 2.45, 5.8, 1.6, 0.36], [-1.45, 1.35, 4.8, 1.15, 0.22], [-1.95, 1.65, 5.4, 1.4, 0.31], [0.9, 1.25, 6.45, 1.75, 0.29]]
+  const SHOT_D: number[][] = [[-0.25, 0.95, 5.5, 1.5, 0.21], [-1.8, 2.45, 5.8, 1.6, 0.36], [-1.45, 1.35, 4.8, 1.15, 0.22], [-1.95, 1.65, 5.4, 1.4, 0.31], [0.35, 1.45, 8.2, 2.75, 0.25]]
   // téléphone : plus loin et plus en biais (le cadre est étroit), le voyageur et la stèle côte à côte sous l'étiquette
   const SHOT_M: number[][] = [[-3.5, 0.8, 5.3, 1.8, 0.32], [-4.4, 2.55, 5.2, 1.7, 0.7], [-4.25, 1.45, 4.65, 1.7, 0.31], [-3.4, 2.05, 6.2, 1.85, 0.32], [-3.55, 1.3, 4.85, 1.7, 0.36]]
   function shotFor(o: StopObj, hp: THREE.Vector3, nw: boolean, outCam: THREE.Vector3, outLook: THREE.Vector3) {
@@ -929,7 +912,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // à mi-hauteur : le buste et les jambes ; à la prise d'une pièce, un éclair de sa couleur l'enveloppe
     const fk = reduced ? 0 : Math.max(0, 1 - (t - flashT) / 1.4)
     const fill = fillC.copy(FILL).lerp(flashCol, fk * 0.85)
-    if (!inHall) setPoint(6, sv.set(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 5 + fk * 2, fill, 0.95 + fk * 1.5)
+    if (!inHall) setPoint(6, sv.set(hp.x + 0.45, hp.y + 1.75, hp.z + 1.35), 3.1 + fk * 0.8, fill, 1.7 + fk * 0.7) // serrée sur lui : elle n'éclaire presque pas les dalles
     // la prochaine pièce flotte au-dessus de sa stèle, dans sa lumière
     let next: StopObj | null = null
     for (const o of stationObjs) if (!o.done) { next = o; break }
