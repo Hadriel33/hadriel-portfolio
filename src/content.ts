@@ -237,7 +237,7 @@ export const PROJECTS: Project[] = [
 
 // Le CV : section #cv (fiche de personnage, src/cvsheet.ts), cv.html (CV A4) et tables du monde (world.ts).
 // `d` relie une ligne à un domaine de la fiche (src/player.ts, DOMAINS). Rien n'y figure qui ne soit dans le CV
-// fourni par Hadriel ou ailleurs dans ce fichier (piles des projets, AI_SYSTEMS).
+// fourni par Hadriel ou ailleurs dans ce fichier (piles des projets, section IA).
 export const CV = {
   title: 'Product owner / manager',
   about: 'Étudiant en M2 Data Marketing à l’ESD Bordeaux (diplômé en 2027), en alternance product owner chez Rhinov depuis 2024. Profil 360 : je cadre le produit, je le maquette, je le lance et je le mesure. Je cherche un CDI de product owner ou product manager.',
@@ -294,42 +294,6 @@ export const CV = {
   ],
   interests: ['Padel', 'Jeu vidéo'],
 }
-
-// Section #ia : comment Hadriel construit et encadre l'IA, projet par projet (src/ia.ts dessine chaque système en
-// glyphes). `k` : le verbe ; `proj` : le projet ; `p` : une phrase ; `fig` et `figL` : un seul chiffre et son libellé,
-// repris de dossiers.ts ; méthode dans docs/SOURCES.md (section « Section IA »).
-export const AI_SYSTEMS: { id: string; k: string; proj: string; p: string; fig: string; figL: string; src: string }[] = [
-  {
-    id: 'valider', k: 'Valider', proj: 'Écho, pour Biped',
-    p: 'Écho repère les clients de Biped qui risquent de ne pas revenir et rédige la relance ; un commercial la valide avant l’envoi.',
-    fig: '0', figL: 'envoi sans validation humaine',
-    src: 'Bilan chiffré d’Écho, 3 déc. 2026',
-  },
-  {
-    id: 'mesurer', k: 'Mesurer', proj: 'Écho',
-    p: 'Chaque version d’Écho repasse le même jeu de test, gardé à part ; la v12, tombée à 77 %, a été signalée avant la mise en ligne.',
-    fig: '93 %', figL: 'cas réussis sur le jeu de test séparé (28 sur 30)',
-    src: 'Rapport de tests d’Écho, 3 déc. 2026',
-  },
-  {
-    id: 'automatiser', k: 'Automatiser', proj: 'Nexta',
-    p: 'Chaque Skill garde son prompt et la mémoire de la marque ; les routines rendent un fichier que le DG lit le lundi.',
-    fig: '12', figL: 'Skills Claude, répartis dans 3 routines',
-    src: 'Liste des Skills de Nexta et consignes des routines',
-  },
-  {
-    id: 'plafonner', k: 'Plafonner', proj: 'Village Vivant',
-    p: 'Dans ce mod Minecraft, Claude écrit les lettres des villageois ; sans clé d’API, ils puisent dans des centaines de répliques écrites.',
-    fig: '3 $', figL: 'de dépense par jour au plus, et 0,50 $ par heure',
-    src: 'Guide d’installation de Village Vivant, « Combien ça coûte ? »',
-  },
-  {
-    id: 'construire', k: 'Construire', proj: 'Padel Snipe',
-    p: 'Je code Padel Snipe avec Claude Code, et environ 10 100 cas de test vérifient le résultat.',
-    fig: '2 992', figL: 'commits depuis mars 2026, seul',
-    src: 'Historique GitHub de Padel Snipe, 8 déc. 2026',
-  },
-]
 
 // Boîte à outils (section #outils) : seulement des outils cités ailleurs dans ce fichier ou dans dossiers.ts,
 // avec le projet où chacun a servi. `use` sur bureau, `short` (24 caractères au plus) quand la tuile est étroite.

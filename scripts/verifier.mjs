@@ -167,6 +167,31 @@ if (url) {
     for (const e of new Set(erreurs)) faute('erreur console', `${nom} : ${e.slice(0, 160)}`)
     await ctx.close()
   }
+  // le tableau de bord IA : chaque projet et chaque vue remplit ses fiches, rien ne déborde, le réglage agit
+  if (!ETAPE || ETAPE === 'section') {
+    const q = await b.newPage({ viewport: { width: QUOI === 'mobile' ? 390 : 1280, height: 900 }, reducedMotion: 'reduce' })
+    await q.goto(url, { waitUntil: 'load' }); await q.evaluate(() => document.querySelector('#nav a[href="#ia"]').click())
+    await q.waitForSelector('#bi .bi-pick .bi-v', { timeout: 20000 }); await q.waitForTimeout(800)
+    const r = await q.evaluate(() => {
+      const pb = [], root = document.querySelector('#bi'), t = (s) => root.querySelector(s).textContent.trim()
+      for (const tab of root.querySelectorAll('.bi-slice button')) {
+        tab.click()
+        const vs = [...root.querySelectorAll('.bi-views button')]
+        for (const v of vs.length > 1 ? vs.map((x) => x.dataset.v) : [null]) {
+          if (v) root.querySelector(`.bi-views [data-v="${v}"]`).click()
+          const nom = tab.textContent.trim().slice(0, 14) + (v ? ' / ' + v : '')
+          for (const s of ['.bi-h', '.bi-pick .bi-v', '.bi-f0 .bi-v', '.bi-f1 .bi-v', '.bi-read', '.bi-src']) if (!t(s)) pb.push(`${nom} : ${s} vide`)
+          for (const e of root.querySelectorAll('.bi-v, .bi-h, .bi-w, .bi-views button, .bi-slice b')) if (e.scrollWidth > e.clientWidth + 1) pb.push(`${nom} : « ${e.textContent} » déborde`)
+          if (!root.querySelectorAll('.bi-bars button').length) pb.push(`${nom} : aucune barre`)
+        }
+        const l = root.querySelector('.bi-line')
+        if (!l.hidden) { const i = l.querySelector('input'), a = t('.bi-read'); i.value = i.min; i.dispatchEvent(new Event('input')); if (t('.bi-read') === a) pb.push(`${tab.textContent.trim().slice(0, 14)} : le réglage ne change rien`) }
+      }
+      return pb
+    })
+    for (const x of r) faute('Tableau de bord IA', x)
+    await q.close()
+  }
   // le CV A4 : une seule page, rien ne dépasse, aucune ligne de date cassée
   if (!ETAPE || ETAPE === 'section') {
     const q = await b.newPage({ viewport: { width: 900, height: 1200 } })

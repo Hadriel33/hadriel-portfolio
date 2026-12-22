@@ -72,18 +72,23 @@ export const MATS: Mat[] = [
   // les matières du voyageur (src/engine/hero.ts) : chacune son motif, comme chez Ansenjeo, pour qu'on lise le
   // personnage d'un coup d'œil (tissu tramé, laine en mailles, cuir piqué, toile en plis, peau lisse, liseré qui luit).
   // Elles ne montent pas toutes au glyphe le plus dense : c'est la forme du glyphe qui dit la matière.
-  { name: 'laine', ramp: ' .,:;+x#', color: '#5a70a6', shine: 0.1, dither: 1.1, bright: 0.85, haze: 0.35 },
-  { name: 'capuche', ramp: ' .,:;nmm', color: '#4d5b8c', shine: 0.08, dither: 1.0, bright: 0.62, haze: 0.3 },
+  { name: 'laine', ramp: ' .,:;+x#', color: '#7d4256', shine: 0.1, dither: 1.1, bright: 0.85, haze: 0.35 },
+  { name: 'capuche', ramp: ' .,:;nmm', color: '#e2c4ab', shine: 0.08, dither: 1.0, bright: 0.92, haze: 0.3 },
   { name: 'visage', ramp: ' .,:;coO', color: '#e6a47c', shine: 0.2, dither: 0.6, bright: 0.95, haze: 0.3 },
   { name: 'chausses', ramp: ' .,:;!||', color: '#4b4560', dither: 1.0, bright: 0.72, haze: 0.4 },
   { name: 'sellier', ramp: ' .,-:===', color: '#b06a33', shine: 0.35, dither: 0.9, bright: 1.0, haze: 0.35 },
   { name: 'liseré', ramp: ' .-==###', edge: '=|/\\', color: '#ffd78a', shine: 0.6, emit: 0.75, bright: 1.25, dither: 0.4, haze: 0.2 },
   { name: 'fer', ramp: ' .,:/|||', color: '#e4e8ee', shine: 0.9, bright: 1.05, dither: 0.5, haze: 0.3 },
   // le manteau de voyage : il l'a depuis le départ ; à la stèle Marketing, il prend la matière « cape » et l'emblème
-  { name: 'manteau', ramp: ' .,:;+x%', color: '#46548a', shine: 0.1, dither: 1.0, bright: 0.78, haze: 0.3 },
+  { name: 'manteau', ramp: ' .,:;+x%', color: '#ecd2bb', shine: 0.1, dither: 1.0, bright: 0.98, haze: 0.3 },
   // le visage : l'ombre des yeux et le fond de la capuche, les sourcils et la bouche
   { name: 'œil', ramp: '        ', color: '#0a0608', dither: 0, bright: 0.1, haze: 0.2 },
   { name: 'barbe', ramp: ' ..,:;;i', color: '#3a2318', dither: 0.8, bright: 0.42, haze: 0.3 },
+  // la chaussée du voyage : des dalles de pierre claire, un peu chaudes (elles prennent le couchant) ; les glyphes
+  // restent légers, ce sont les joints et la bordure qui dessinent la fuite vers la porte
+  { name: 'pavé', ramp: ' .,:-=+#', edge: '=|/\\', color: '#a8958c', shine: 0.12, grain: 0.45, grainScale: 3.2, patch: 0.35, dither: 1.2, bright: 0.62, haze: 0.8 },
+  // les nénuphars : des disques sombres et mats, posés sur le reflet
+  { name: 'nénuphar', ramp: ' ..:;oo0', edge: '    ', color: '#5f8f70', grain: 0.3, dither: 1.1, bright: 0.5 },
 ]
 export const MAT = Object.fromEntries(MATS.map((m, i) => [m.name, i])) as Record<string, number>
 

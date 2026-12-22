@@ -186,13 +186,14 @@ export function initCampfire(sec: HTMLElement) {
     sc.add(ground.mesh)
     // l'herbe autour de la clairière, en traits fins
     const R = rng(11)
-    const gs = new Grass(lite ? 900 : 1800, (r) => {
-      const a = r() * Math.PI * 2, d = 1.9 + Math.pow(r(), 0.7) * 7
-      const x = Math.cos(a) * d, z = Math.sin(a) * d - 1.2
+    const gs = new Grass(lite ? 300 : 520, (r) => {
+      // des touffes de joncs, serrées, et du sol nu entre elles (comme au bord de la chaussée)
+      const q = Math.floor(r() * 26), a = q * 2.399, d = 2.3 + ((q * 7) % 13) * 0.45, b = r() * 6.283, e = r() * 0.2
+      const x = Math.cos(a) * d + Math.cos(b) * e, z = Math.sin(a) * d - 1.2 + Math.sin(b) * e
       if (z > 2.2) return null // rien entre nous et le feu
-      return { x, y: 0, z, h: 0.12 + r() * 0.3, tint: new THREE.Color().setHSL(0.27 + r() * 0.08, 0.35, 0.22 + r() * 0.16) }
+      return { x, y: 0, z, h: 0.3 + r() * 0.45, tint: new THREE.Color().setHSL(0.27 + r() * 0.08, 0.35, 0.22 + r() * 0.16) }
     }, 7)
-    gs.mat.uniforms.uWind.value = 0.18
+    gs.mat.uniforms.uWind.value = 0.08
     g.overlay.add(gs.mesh) // couche fine, par-dessus les glyphes (comme au voyage)
     // le feu : un cercle de pierres, trois bûches croisées, un cœur de braise ; les flammes sont des glyphes qui montent
     for (let i = 0; i < 9; i++) {

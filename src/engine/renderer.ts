@@ -29,6 +29,7 @@ export type GlyphParams = {
   dither: number // tramage entre deux niveaux de rampe
   sat: number // saturation des glyphes
   jitter: number // éclat propre à chaque case
+  refl: boolean // l'eau renvoie le décor (une petite passe à la taille de la grille), pas seulement le ciel
   sky: SkyParams | null // ciel en dégradé et en glyphes derrière le décor (null = fond uni `bg`)
 }
 
@@ -59,7 +60,7 @@ export type SkyParams = {
 export const DEFAULT_PARAMS: GlyphParams = {
   cell: 12, aspect: 0.62, gain: 1.7, gamma: 0.95, boost: 2.1, fill: 0.0, edge: 0.04, edgeK: 1.25,
   bg: new THREE.Color('#030306'), bloom: 0.7, bloomRadius: 0.5, bloomThreshold: 0.8, ss: 2, dither: 0.9, sat: 0.75, jitter: 0.35,
-  sky: null,
+  refl: false, sky: null,
 }
 
 const QUAD_V = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
@@ -67,7 +68,8 @@ const QUAD_V = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position 
 const GLYPH_F = /* glsl */ `
 precision highp float;
 layout(location = 0) out vec4 outC;
-uniform sampler2D tC, tI, uAtlas, uMat;
+uniform sampler2D tC, tI, tR, uAtlas, uMat;
+uniform float uRefl;
 uniform vec2 uGrid;      // nombre de cases (colonnes, lignes)
 uniform vec2 uCellPx;    // taille d'une case en px de tampon
 uniform float uSS, uGain, uGamma, uBoost, uFill, uEdge, uEdgeK, uDither, uSat, uJitter;
@@ -274,7 +276,28 @@ void main() {
     vec3 obj = mix(uSil + C.rgb * uFill, skyPx, ff);
     // l'eau renvoie le ciel, calmement : un reflet fin et sourd (le couchant pâli), presque rien sous la caméra, un
     // liseré à fleur d'eau au loin ; près d'une berge il s'éteint en dégradé dans la case (pas de marches en escalier)
-    if (row == int(uWaterRow + 0.5)) {
+    if (uRefl > 0.5 && row == int(uWaterRow + 0.5)) {
+      // un vrai miroir, à peine ridé : le couchant, et le décor retourné (tR, voir REFL_F). Net et clair au loin,
+      // plus profond sous nos pieds. Les glyphes de l'eau prennent la couleur de ce qu'elle reflète.
+      vec4 R = texelFetch(tR, cell, 0);
+      float down = clamp(-dPx.y, 0.0, 1.0);
+      float sr; vec3 sk = skyCol(normalize(vec3(dPx.x, max(down * 1.15, 0.004), dPx.z)), sr);
+      float rip = R.a < 0.0 ? R.r : 0.0; // rides du ciel : un léger va-et-vient de lumière
+      vec3 refl = sk * uSkyBack * (0.92 + rip * 0.5);
+      vec3 gcol = sk * uSkyGlyph * (0.55 + rip * 0.9);
+      float rl = sqrt(clamp(dot(sk, vec3(0.3, 0.55, 0.15)) / 0.32, 0.0, 1.0)) * (0.55 + rip * 0.8);
+      if (R.a >= 0.0) {
+        float rm = max(R.r, max(R.g, R.b)); vec3 rh = R.rgb / max(rm, 1e-4);
+        float rL = 1.0 - exp(-R.a * uGain);
+        refl = uSil * 0.8 + min(R.rgb, vec3(2.5)) * 0.22; gcol = rh * uBoost * 0.62 * (0.05 + rL); rl = rL * 0.85;
+      }
+      float fres = mix(0.42, 1.0, pow(1.0 - clamp(down * 1.5, 0.0, 1.0), 1.6));
+      vec3 deep = vec3(0.012, 0.012, 0.034);
+      obj = mix(mix(deep, refl, fres), skyPx, ff * 0.55);
+      float rv = clamp(floor(rl * fres * 8.0 + dn * 1.3), 0.0, 7.0);
+      gm = glyph(texelFetch(uMat, ivec2(rv, row), 0).r, f);
+      col = gcol * fres * mix(0.35, 1.0, shore);
+    } else if (row == int(uWaterRow + 0.5)) {
       float sr; vec3 refl = skyCol(vec3(dPx.x, abs(dPx.y) * 0.7 + 0.01, dPx.z), sr) * uSkyBack;
       refl = mix(vec3(dot(refl, vec3(0.3, 0.55, 0.15))), refl, 0.42);
       float fres = pow(1.0 - clamp(-dPx.y * 2.4, 0.0, 1.0), 2.5);
@@ -286,14 +309,58 @@ void main() {
 }
 `
 
+// Le reflet du décor dans l'eau : pour chaque case d'eau, on suit le rayon réfléchi dans le tampon de profondeur de la
+// grille. Une texture à la taille de la grille : presque rien à calculer (une case, pas un pixel).
+// Sortie : la couleur et le niveau de lumière de l'objet touché, ou (ride, 0, 0, -1) si le rayon part au ciel.
+const REFL_F = /* glsl */ `
+precision highp float;
+layout(location = 0) out vec4 outR;
+uniform sampler2D tC, tI;
+uniform vec2 uGrid; uniform float uSS, uFarS, uWaterRow, uTime;
+uniform mat4 uInvProj, uCamWorld, uVP;
+void main() {
+  ivec2 cell = ivec2(gl_FragCoord.xy); int ss = int(uSS);
+  vec4 C = texelFetch(tC, cell * ss, 0);
+  if (C.a <= 0.0 || abs(floor(C.a * 255.0) - uWaterRow) > 0.5) { outR = vec4(0.0, 0.0, 0.0, -1.0); return; }
+  float vd = texelFetch(tI, cell * ss, 0).z * uFarS;
+  vec4 q = uInvProj * vec4((vec2(cell) + 0.5) / uGrid * 2.0 - 1.0, 1.0, 1.0);
+  vec3 vdir = q.xyz / q.w;
+  vec3 W = (uCamWorld * vec4(vdir * (vd / max(-vdir.z, 1e-4)), 1.0)).xyz;
+  vec3 cam = uCamWorld[3].xyz, D = normalize(W - cam);
+  // des rides longues et lentes, en travers du regard ; elles s'effacent au loin
+  float k = exp(-vd * 0.045);
+  float w1 = sin(W.z * 5.1 + W.x * 0.9 + uTime * 0.9), w2 = sin(W.z * 8.7 - W.x * 1.7 - uTime * 1.3), w3 = sin(W.x * 0.5 + W.z * 0.31 + uTime * 0.2);
+  float rip = (w1 * 0.6 + w2 * 0.4) * (0.55 + 0.45 * w3);
+  vec3 N = normalize(vec3(rip * 0.012 * k, 1.0, rip * 0.03 * k));
+  vec3 R = reflect(D, N); R.y = max(R.y, 0.01); R = normalize(R);
+  float t = 0.18; outR = vec4(max(rip, 0.0) * k, 0.0, 0.0, -1.0);
+  for (int i = 0; i < 30; i++) {
+    vec3 p = W + R * t; vec4 h = uVP * vec4(p, 1.0);
+    if (h.w <= 0.05) break;
+    vec2 uv = h.xy / h.w * 0.5 + 0.5;
+    if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0 || uv.y <= 0.0) break;
+    ivec2 c2 = ivec2(uv * uGrid) * ss;
+    vec4 c = texelFetch(tC, c2, 0);
+    if (c.a > 0.0 && abs(floor(c.a * 255.0) - uWaterRow) > 0.5) {
+      vec4 inf = texelFetch(tI, c2, 0); float sd = inf.z * uFarS, rd = h.w;
+      if (rd > sd - 0.03 && rd < sd + 0.45 + t * 0.32) { outR = vec4(min(c.rgb, vec3(20.0)), clamp(inf.w, 0.0, 20.0)); return; }
+    }
+    t *= 1.235;
+  }
+}
+`
+
 class GlyphPass extends Pass {
   gbuf: THREE.WebGLRenderTarget
+  rbuf: THREE.WebGLRenderTarget // le reflet, une case par texel
+  rquad: FullScreenQuad
   quad: FullScreenQuad
   mat: THREE.ShaderMaterial
   depthMat = new THREE.MeshDepthMaterial({ colorWrite: false })
   constructor(public scene: THREE.Scene, public overlay: THREE.Scene, public camera: THREE.Camera, public p: GlyphParams) {
     super()
     this.gbuf = new THREE.WebGLRenderTarget(4, 4, { count: 2, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
+    this.rbuf = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false })
     const atlas = engineAtlas(48)
     const mt = matTexture()
     LIGHTS.uMat.value = mt
@@ -303,7 +370,7 @@ class GlyphPass extends Pass {
       fragmentShader: GLYPH_F,
       depthTest: false, depthWrite: false,
       uniforms: {
-        tC: { value: this.gbuf.textures[0] }, tI: { value: this.gbuf.textures[1] },
+        tC: { value: this.gbuf.textures[0] }, tI: { value: this.gbuf.textures[1] }, tR: { value: this.rbuf.texture }, uRefl: { value: 0 }, uVP: { value: new THREE.Matrix4() },
         uAtlas: { value: atlas }, uMat: { value: mt },
         uGrid: { value: new THREE.Vector2() }, uCellPx: { value: new THREE.Vector2() },
         uSS: { value: p.ss }, uGain: { value: p.gain }, uGamma: { value: p.gamma }, uBoost: { value: p.boost },
@@ -319,6 +386,11 @@ class GlyphPass extends Pass {
       },
     })
     this.quad = new FullScreenQuad(this.mat)
+    const mu = this.mat.uniforms
+    this.rquad = new FullScreenQuad(new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3, vertexShader: QUAD_V, fragmentShader: REFL_F, depthTest: false, depthWrite: false,
+      uniforms: { tC: mu.tC, tI: mu.tI, uGrid: mu.uGrid, uSS: mu.uSS, uFarS: mu.uFarS, uWaterRow: mu.uWaterRow, uTime: mu.uTime, uInvProj: mu.uInvProj, uCamWorld: mu.uCamWorld, uVP: mu.uVP },
+    }))
   }
   get matTex() { return this.mat.uniforms.uMat.value as THREE.DataTexture }
   setSize(w: number, h: number) {
@@ -327,6 +399,7 @@ class GlyphPass extends Pass {
     const ch = this.p.cell * dpr, cw = ch * this.p.aspect
     const cols = Math.max(1, Math.round(w / cw)), rows = Math.max(1, Math.round(h / ch))
     this.gbuf.setSize(cols * this.p.ss, rows * this.p.ss)
+    this.rbuf.setSize(this.p.refl ? cols : 4, this.p.refl ? rows : 4)
     this.mat.uniforms.uGrid.value.set(cols, rows)
     this.mat.uniforms.uCellPx.value.set(w / cols, h / rows)
   }
@@ -340,6 +413,7 @@ class GlyphPass extends Pass {
       const cam = this.camera as THREE.PerspectiveCamera
       cam.updateMatrixWorld()
       u.uInvProj.value.copy(cam.projectionMatrixInverse); u.uCamWorld.value.copy(cam.matrixWorld)
+      u.uVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
       u.uZen.value.copy(k.zenith); u.uUp.value.copy(k.upper); u.uLow.value.copy(k.low); u.uEmber.value.copy(k.ember)
       u.uGlow.value.copy(k.glow); u.uShadow.value.copy(k.shadow); u.uBelt.value.copy(k.belt); u.uGnd.value.copy(k.ground)
       u.uSunD.value.copy(k.sunDir).normalize(); u.uMoonD.value.copy(k.moonDir).normalize(); u.uSil.value.copy(k.silhouette)
@@ -354,6 +428,9 @@ class GlyphPass extends Pass {
     r.setClearColor(0x000000, 0)
     r.clear()
     r.render(this.scene, this.camera)
+    // 1 bis. ce que l'eau reflète
+    u.uRefl.value = p.refl && k ? 1 : 0
+    if (u.uRefl.value) { r.setRenderTarget(this.rbuf); this.rquad.render(r) }
     // 2. profondeur pleine résolution, 3. glyphes, 4. couche fine (sans effacer entre les trois)
     r.setRenderTarget(write)
     r.setClearColor(0x000000, 1)
@@ -368,7 +445,7 @@ class GlyphPass extends Pass {
     r.autoClear = ac
     this.scene.background = bgPrev
   }
-  dispose() { this.gbuf.dispose(); this.quad.dispose(); this.mat.dispose() }
+  dispose() { this.gbuf.dispose(); this.rbuf.dispose(); (this.rquad.material as THREE.Material).dispose(); this.rquad.dispose(); this.quad.dispose(); this.mat.dispose() }
 }
 
 export class GlyphRenderer {

@@ -1,4 +1,4 @@
-# Reprendre le travail (à jour le 21 déc. 2026)
+# Reprendre le travail (à jour le 22 déc. 2026)
 
 **Branche à utiliser : `v6-voyageur`** (la branche `main` contient encore l'ancien portfolio).
 Aperçu privé : https://claude.ai/artifact/PGNtyYJtmwTADkyDNbC6nJ (visible d'Hadriel seulement).
@@ -20,6 +20,9 @@ Décrocher un **CDI de product owner / product manager**, profil 360 (data, UX/U
 
 ## Fait le 21 déc.
 Grain fin partout, voyageur en manteau avec un visage, accueil face au couchant, écran noir corrigé à la source, liens du menu, rideaux, galeries en vraies couleurs, section Outils refaite, CV A4 refait sur la structure de son CV d'origine, poste visé affiché.
+
+## Fait le 22 déc. (retours d'Hadriel : section IA, perspective, herbe, voyageur bleu)
+Chaussée de dalles sur l'eau avec reflets, herbe retirée, voyageur en manteau sable, section IA en tableau de bord interactif.
 
 ## Il manque, côté Hadriel
 - La date de début possible pour le CDI (le CV dit « diplôme 2027 »).

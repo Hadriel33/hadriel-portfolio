@@ -121,7 +121,17 @@ export class Cloth {
     this.fringe.frustumCulled = false
     this.rest = length / (this.H - 1)
     this.geo = new THREE.PlaneGeometry(width, length, this.W - 1, this.H - 1)
-    this.mesh = new THREE.Mesh(this.geo, lit(mat, { side: THREE.DoubleSide, grain: 0.5, grainScale: 14 }))
+    // les plis : des creux plus sombres qui s'ouvrent vers le bas, et un galon terre cuite au bord (sans eux, le
+    // manteau vu de dos est un rectangle uni)
+    const tone = new Float32Array(this.W * this.H * 3)
+    for (let j = 0; j < this.H; j++) for (let i = 0; i < this.W; i++) {
+      const v = j / (this.H - 1), x = (i / (this.W - 1)) * 2 - 1
+      const f = 0.5 + 0.5 * Math.cos(x * 10.5 + Math.sin(v * 2.4 + x * 2) * 0.7), deep = 0.25 + 0.75 * Math.min(1, v * 1.8)
+      const k = (1 - (1 - f) * 0.78 * deep) * (1 - Math.abs(x) ** 3 * 0.25), hem = j === this.H - 2 || j === this.H - 3
+      tone.set(hem ? [0.78 * k, 0.36 * k, 0.27 * k] : [k, k * (0.94 + 0.06 * f), k * (0.9 + 0.1 * f)], (j * this.W + i) * 3)
+    }
+    this.geo.setAttribute('color', new THREE.BufferAttribute(tone, 3))
+    this.mesh = new THREE.Mesh(this.geo, lit(mat, { side: THREE.DoubleSide, grain: 0.35, grainScale: 14, vertexColors: true, tone: 1 }))
     this.mesh.frustumCulled = false
     for (let k = 0; k < this.W * this.H; k++) { this.pos.push(V()); this.prev.push(V()) }
   }
@@ -633,7 +643,7 @@ export class Hero {
       const on = k > 0.5
       this.cloth.mesh.visible = this.cloth.fringe.visible = true
       ;(this.cloth.mesh.material as THREE.ShaderMaterial).uniforms.uMatId.value = on ? MAT_CAPE : MAT_MANTEAU
-      ;(this.cloth.fringe.material as THREE.LineBasicMaterial).color.set(on ? '#b0258f' : '#46548a')
+      ;(this.cloth.fringe.material as THREE.LineBasicMaterial).color.set(on ? '#b0258f' : '#8d6552')
       this.emblem.visible = vis
       this.emblem.scale.setScalar(Math.max(0.01, k))
     }

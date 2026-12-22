@@ -1,534 +1,340 @@
-// Section #ia : comment Hadriel construit et encadre l'IA, en cinq systèmes réels (AI_SYSTEMS, content.ts), posés
-// en grille éditoriale (2 + 3 sur bureau, une colonne sur mobile). Rien n'est piloté par le défilement.
-// Chaque fiche porte un petit schéma en glyphes sur une grille de 44 × 14 cases : boîtes en traits, liens, l'humain en
-// double trait lime, l'IA dans le vert du serpent, les outils en bleu de lune, l'attente en ambre de lanterne, le
-// signal en magenta (les couleurs des matières du voyage).
-// Le schéma est fixe et lisible. Il s'assemble une fois, quand la fiche entre à l'écran (les caractères brouillés se
-// fixent), puis ne bouge plus ; au survol ou au focus seulement, le système vit : des impulsions parcourent les liens,
-// l'humain valide, la jauge monte.
-// Sobriété : un canvas 2D par fiche, dessiné une fois puis seulement pendant l'assemblage ou le survol, jamais hors
-// de l'écran ; rien n'est alloué par image (grilles construites une fois, glyphes et couleurs pris dans des tables).
-// Mouvement réduit : ni brouillage ni animation, le schéma s'affiche entier.
-import { AI_SYSTEMS } from './content'
+// Section #ia : comment Hadriel construit avec l'IA, en un rapport interactif (la façon de lire d'un Power BI, la
+// matière du site). Choisir un projet recalcule tout : le graphique, la fiche de la barre choisie, les deux repères, la
+// chaîne « qui fait quoi ». On clique une barre, on déplace un seuil, on change de vue ; les données se lisent aussi
+// en tableau. Données : src/iadata.ts (tout vient de dossiers.ts).
+//
+// Le graphique est un paysage : les barres sont des tours de glyphes au couchant, posées sur l'eau qui les reflète.
+// Le shader ne dessine que la matière ; les axes, les étiquettes, le seuil et l'infobulle sont du vrai texte, net.
+// Rien ne se dessine hors de l'écran. Sans WebGL 2 : les barres sont tracées en CSS, tout le reste marche.
+import * as THREE from 'three'
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
+import { REPORT, type System, type View, type Bar, type Who } from './iadata'
 import { esc, srcHTML } from './charts'
+import { canRender3D } from './journey'
+import { engineAtlas, ai, ACOLS, AROWS } from './engine/atlas'
 import './ia.css'
 
 type Opts = { reduced: boolean; typo: (n: Node) => void }
+const MAX = 32
+const RAMP = ' .:-=+*#%@'
+const WHO: Record<Who, string> = { ia: 'IA', outil: 'outil', humain: 'humain' }
 
-const GW = 44, GH = 14, N = GW * GH
-// couleurs : cadre, encre, gris, lien, outil, humain, signal, attente, IA
-const BOX = 0, INK = 1, DIM = 2, LINK = 3, TOOL = 4, HUMAN = 5, HOT = 6, WAIT = 7, AI = 8
-const PAL = ['#b9b5c3', '#f2efe8', '#8d8a99', '#625c78', '#9fb4ff', '#d9ef3a', '#ff2bd6', '#ffb347', '#59c96b']
-const NOISE = [...'·:-=+*%#░▒<>/\\|_~^01xo']
-const SINGLE: Record<number, string> = { 1: '│', 2: '│', 3: '│', 4: '─', 8: '─', 12: '─', 10: '┌', 6: '┐', 9: '└', 5: '┘', 11: '├', 7: '┤', 14: '┬', 13: '┴', 15: '┼' }
-const DOUBLE: Record<number, string> = { 3: '║', 12: '═', 10: '╔', 6: '╗', 9: '╚', 5: '╝' }
-const U = 1, D = 2, L = 4, R = 8
-const NB = ' ' // une case vide qui coupe un trait (titre posé sur un cadre)
-
-// ------------------------------------------------------------------------------------------------------------
-// Une planche : la grille d'un système, construite une fois
-// ------------------------------------------------------------------------------------------------------------
-type Ev = { k: 'go' | 'lit' | 'txt'; ref: number; t0: number; t1: number; c?: number; s?: string; x?: number; y?: number; blink?: boolean }
-type Pen = {
-  put: (x: number, y: number, s: string, c: number, al?: number) => void
-  w: (a: number) => number
-  pulse: (ref: number, f: number) => void
-  lit: (ref: number, c: number, al: number) => void
+const FRAG = /* glsl */ `
+precision highp float;
+layout(location = 0) out vec4 outC;
+uniform sampler2D uAtlas;
+uniform vec2 uRes, uCell;
+uniform vec4 uPlot;              // x, y, largeur, hauteur de la zone des barres (px de tampon, y vers le bas)
+uniform float uV[${MAX}], uOn[${MAX}]; // hauteur (0..1) et éclat (0 : hors seuil, 1 : dedans)
+uniform float uN, uSel, uHov, uT, uWaffle, uIdx[10];
+uniform vec3 uAcc;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+// une case de l'image : (éclat du glyphe, liseré, allumée, choisie) ; p en px, y vers le bas
+vec4 tower(vec2 p, vec2 c) {
+  float w = uPlot.z / uN, q = (p.x - uPlot.x) / w; int i = int(floor(q));
+  if (q < 0.0 || q >= uN) return vec4(0.0);
+  float f = fract(q), pad = uN > 14.0 ? 0.13 : 0.17;
+  if (uN < 7.0) { float half1 = min(0.33, 62.0 * uRes.y / 420.0 / w); pad = 0.5 - half1; }
+  float hpx = uV[i] * uPlot.w, y = uPlot.y + uPlot.w - p.y;
+  if (f < pad || f > 1.0 - pad || y < 0.0 || y > hpx) return vec4(0.0);
+  float u = (f - pad) / (1.0 - 2.0 * pad), t = y / max(hpx, 1.0);
+  // la tour prend la lumière à droite (le couchant), s'assombrit à gauche ; plus dense vers le haut
+  float v = 0.26 + 0.34 * t + 0.26 * smoothstep(0.55, 1.0, u) - 0.12 * smoothstep(0.35, 0.0, u) + (vn(c * vec2(0.35, 0.5) + float(i) * 9.0) - 0.5) * 0.16;
+  float px1 = uRes.y / 420.0;
+  float edge = max(1.0 - smoothstep(2.0 * px1, 3.2 * px1, hpx - y), (1.0 - smoothstep(1.0 * px1, 2.0 * px1, (1.0 - u) * w * (1.0 - 2.0 * pad))) * 0.55);
+  float pick = max(step(abs(float(i) - uSel), 0.5), step(abs(float(i) - uHov), 0.5) * 0.7);
+  return vec4(clamp(v + pick * 0.2, 0.0, 1.0), edge, uOn[i], max(pick, 0.001));
 }
-class Sheet {
-  ch: string[] = new Array<string>(N).fill('')
-  col = new Uint8Array(N)
-  m = new Uint8Array(N)
-  dm = new Uint8Array(N)
-  lc = new Uint8Array(N)
-  links: Int16Array[] = []
-  boxes: { x: number; y: number; w: number; h: number; cells: Int16Array }[] = []
-  ev: Ev[] = []
-  /** durée d'un cycle de vie (survol) ; `still` : l'instant montré quand rien ne bouge */
-  T = 8
-  still = 0
-  byCol: Int16Array[] = []
-  thr = new Float32Array(N)
-  minX = GW; minY = GH; maxX = 0; maxY = 0
-  tick?: (t: number, a: number, pen: Pen, live: boolean) => void
-
-  i(x: number, y: number) { return y * GW + x }
-  text(x: number, y: number, s: string, c = INK) {
-    for (let k = 0; k < s.length; k++) if (s[k] !== ' ' && x + k < GW) { const i = this.i(x + k, y); this.ch[i] = s[k]; this.col[i] = c }
-  }
-  box(x: number, y: number, w: number, h: number, c = BOX, dbl = false) {
-    const mm = dbl ? this.dm : this.m
-    const cells: number[] = []
-    const put = (cx: number, cy: number, bits: number) => { const i = this.i(cx, cy); mm[i] |= bits; this.lc[i] = c; cells.push(i) }
-    for (let cx = x; cx < x + w; cx++) {
-      const hb = (cx > x ? L : 0) | (cx < x + w - 1 ? R : 0)
-      put(cx, y, hb | (cx === x || cx === x + w - 1 ? D : 0))
-      put(cx, y + h - 1, hb | (cx === x || cx === x + w - 1 ? U : 0))
-    }
-    for (let cy = y + 1; cy < y + h - 1; cy++) { put(x, cy, U | D); put(x + w - 1, cy, U | D) }
-    this.boxes.push({ x, y, w, h, cells: Int16Array.from(cells) })
-    return this.boxes.length - 1
-  }
-  /** Lien orthogonal entre des points [x0, y0, x1, y1, ...] ; ses cases, dans l'ordre, servent aux impulsions. */
-  path(pts: number[], c = LINK) {
-    const seq: number[] = []
-    for (let p = 0; p + 3 < pts.length; p += 2) {
-      let x = pts[p], y = pts[p + 1]
-      const x1 = pts[p + 2], y1 = pts[p + 3]
-      const dx = Math.sign(x1 - x), dy = Math.sign(y1 - y)
-      if (!seq.length) seq.push(this.i(x, y))
-      while (x !== x1 || y !== y1) {
-        const a = this.i(x, y)
-        x += dx; y += dy
-        const b = this.i(x, y)
-        this.m[a] |= dx > 0 ? R : dx < 0 ? L : dy > 0 ? D : U
-        this.m[b] |= dx > 0 ? L : dx < 0 ? R : dy > 0 ? U : D
-        if (!this.lc[a]) this.lc[a] = c
-        if (!this.lc[b]) this.lc[b] = c
-        seq.push(b)
-      }
-    }
-    this.links.push(Int16Array.from(seq))
-    return this.links.length - 1
-  }
-  go(ref: number, t0: number, t1: number) { this.ev.push({ k: 'go', ref, t0, t1 }) }
-  lit(ref: number, t0: number, t1: number, c: number) { this.ev.push({ k: 'lit', ref, t0, t1, c }) }
-  say(x: number, y: number, s: string, t0: number, t1: number, c: number, blink = false) { this.ev.push({ k: 'txt', ref: 0, x, y, s, t0, t1, c, blink }) }
-
-  /** Fige la planche : glyphes des traits, cases rangées par couleur, seuils d'assemblage, cadre utile. */
-  done(seed: number) {
-    let s = seed
-    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
-    for (let i = 0; i < N; i++) {
-      if (!this.ch[i] && (this.m[i] || this.dm[i])) {
-        const m = this.m[i], dm = this.dm[i]
-        let g = ''
-        if (!dm) g = SINGLE[m] ?? '┼'
-        else if (!m) g = DOUBLE[dm] ?? '═'
-        else if (dm === 12) g = m & U && m & D ? '╪' : m & D ? '╤' : '╧'
-        else if (dm === 3) g = m & L && m & R ? '╫' : m & L ? '╢' : '╟'
-        else g = DOUBLE[dm] ?? '═'
-        this.ch[i] = g; this.col[i] = this.lc[i] || LINK
-      }
-    }
-    const lists: number[][] = PAL.map(() => [])
-    for (let i = 0; i < N; i++) {
-      if (!this.ch[i]) continue
-      if (this.ch[i] !== NB) lists[this.col[i]].push(i)
-      const x = i % GW, y = (i / GW) | 0
-      this.minX = Math.min(this.minX, x); this.maxX = Math.max(this.maxX, x)
-      this.minY = Math.min(this.minY, y); this.maxY = Math.max(this.maxY, y)
-      // l'assemblage part du haut à gauche, comme on lit, avec du désordre
-      this.thr[i] = 0.62 * rnd() + 0.38 * ((x / GW) * 0.45 + (y / GH) * 0.55)
-    }
-    this.byCol = lists.map((l) => Int16Array.from(l))
-    return this
-  }
+vec4 waffle(vec2 p, vec2 c) {
+  // deux carrés de cent cases, côte à côte : on compare deux surfaces d'un coup d'œil
+  float w = uPlot.z / uN; int j = int(floor((p.x - uPlot.x) / w)); if (p.x < uPlot.x || j >= int(uN)) return vec4(0.0);
+  float s = min(w * 0.88, uPlot.w) / 10.0; vec2 o = vec2(uPlot.x + (float(j) + 0.5) * w - s * 5.0, uPlot.y + uPlot.w - s * 10.0);
+  vec2 q = (p - o) / s, i = floor(q), f = fract(q);
+  if (q.x < 0.0 || q.y < 0.0 || q.x >= 10.0 || q.y >= 10.0 || min(f.x, f.y) < 0.08 || max(f.x, f.y) > 0.92) return vec4(0.0);
+  float k = (9.0 - i.y) * 10.0 + i.x, on = step(k + 0.5, uV[j] * 100.0), pick = max(step(abs(float(j) - uSel), 0.5), step(abs(float(j) - uHov), 0.5) * 0.7);
+  float m = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) - 0.08;
+  return vec4(on > 0.5 ? 0.4 + 0.3 * f.x + 0.14 * vn(c * 0.5) + pick * 0.12 : 0.13, (1.0 - smoothstep(0.02, 0.07, m)) * 0.5 * on, on * uOn[j], max(pick * on, 0.001));
 }
-
-// ------------------------------------------------------------------------------------------------------------
-// Les cinq systèmes (coordonnées dans la grille de 44 × 14)
-// ------------------------------------------------------------------------------------------------------------
-/** Écho : l'agent prépare, le brouillon attend un commercial ; le raccourci vers l'envoi est coupé. */
-function valider() {
-  const S = new Sheet()
-  S.T = 9; S.still = 5
-  S.box(0, 0, 11, 3); S.text(2, 1, 'Comptes')
-  const A = S.box(14, 0, 14, 3, AI); S.text(16, 1, 'Agent Écho')
-  const Bd = S.box(31, 0, 13, 3); S.text(33, 1, 'Brouillon')
-  const G = S.box(29, 7, 15, 5, HUMAN, true); S.text(31, 8, 'Commercial')
-  const E = S.box(14, 8, 10, 3); S.text(16, 9, 'Envoi')
-  const l0 = S.path([10, 1, 14, 1])
-  const l1 = S.path([27, 1, 31, 1])
-  const l2 = S.path([37, 2, 37, 7])
-  const l3 = S.path([29, 9, 23, 9])
-  // le raccourci de l'agent vers l'envoi : en pointillé, coupé
-  S.text(20, 3, '┊', LINK); S.text(20, 4, '┊', LINK); S.text(20, 5, '×', HOT); S.text(20, 6, '┊', LINK); S.text(20, 7, '┊', LINK)
-  S.text(22, 5, 'jamais direct', DIM)
-  S.go(l0, 0, 0.7); S.lit(A, 0.7, 2.4, AI)
-  S.go(l1, 2.0, 2.7); S.lit(Bd, 2.7, 3.6, INK)
-  S.go(l2, 3.4, 4.2)
-  S.say(31, 10, 'en attente', 0, 4.2, DIM)
-  S.say(31, 10, 'à valider', 4.2, 6.4, WAIT, true)
-  S.lit(G, 6.4, 7.4, HUMAN)
-  S.say(31, 10, 'validé', 6.4, 9.1, HUMAN)
-  S.go(l3, 6.8, 7.5); S.lit(E, 7.5, 8.6, HUMAN)
-  return S.done(11)
-}
-
-/** Écho : onze versions sur le même jeu de test ; la régression de la v12 en magenta, la version examinée en vert.
- *  L'axe ne part pas de zéro : il est coupé (≈) sous 60 %, et chaque barre porte la même coupure. */
-const PASSES = [93, 93, 90, 77, 90, 97, 93, 93, 93, 93, 93]
-function mesurer() {
-  const S = new Sheet()
-  S.T = 6.6; S.still = 0
-  // une rangée = 5 points de 55 à 100 % ; la rangée 9, juste au-dessus de la ligne de base, porte la coupure de l'axe
-  S.text(0, 0, '100 %', DIM); S.text(1, 2, '90 %', DIM); S.text(1, 4, '80 %', DIM); S.text(1, 6, '70 %', DIM); S.text(1, 8, '60 %', DIM)
-  S.text(2, 10, '0 %', DIM)
-  S.path([6, 0, 6, 10, 43, 10])
-  S.text(5, 9, '≈≈≈', INK)
-  S.text(8, 11, 'v3.1', DIM); S.text(17, 11, 'v12', HOT); S.text(38, 11, 'v19', DIM)
-  S.text(8, 13, 'même jeu de test, onze versions', DIM)
-  S.done(23)
-  // les barres poussent avec l'assemblage ; au survol, l'examen passe d'une version à l'autre. Le score écrit est
-  // toujours celui de la barre allumée (la dernière au repos) ; la v12 garde le sien, en magenta.
-  S.tick = (t, a, pen, live) => {
-    const cur = live ? Math.floor((t / S.T) * 11) % 11 : 10
-    PASSES.forEach((v, i) => {
-      const x = 8 + i * 3
-      const h = ((v - 50) / 5) * pen.w(a)
-      const full = Math.floor(h), half = h - full >= 0.5
-      const c = v < 85 ? HOT : i === cur ? AI : BOX
-      const al = i === cur || c === HOT ? 1 : 0.42
-      for (let r = 0; r < full; r++) pen.put(x, 9 - r, r === 0 ? '≈≈' : '██', c, r === 0 ? al * 0.75 : al)
-      if (half) pen.put(x, 9 - full, '▄▄', c, al)
-      if (a > 0.9 && (i === cur || c === HOT)) pen.put(x, half ? 8 - full : 9 - full, String(v), c)
-    })
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 cells = max(vec2(1.0), floor(uRes / uCell)), cs = uRes / cells, q = px / cs, c = floor(q), f = fract(q);
+  float base = uPlot.y + uPlot.w, below = px.y - base, H = uRes.y;
+  // le ciel : la nuit du site en haut, la braise au ras de l'eau
+  float up = clamp((base - px.y) / max(base, 1.0), 0.0, 1.0), side = smoothstep(-0.1, 1.05, px.x / uRes.x);
+  vec3 sky = mix(vec3(0.33, 0.145, 0.22), vec3(0.068, 0.062, 0.165), smoothstep(0.0, 0.75, up));
+  sky = mix(sky, vec3(0.62, 0.25, 0.16), exp(-up * 6.5) * side * 0.75);
+  vec3 col = sky; float lum = 0.0; vec3 ink = vec3(0.0);
+  vec4 T; float att = 1.0;
+  if (below < 0.0) {
+    T = uWaffle > 0.5 ? waffle(px, c) : tower(px, c);
+    float st = vn(vec2(c.x * 0.06 + uT * 0.05, c.y * 0.5)); // traits de nuages, très bas
+    lum = smoothstep(0.6, 0.95, st) * 0.3 * smoothstep(0.05, 0.35, up) * (1.0 - smoothstep(0.55, 0.95, up)); ink = sky * 2.1 + 0.03;
+  } else {
+    // l'eau : les mêmes tours à l'envers, ridées, qui s'éteignent
+    float k = below / max(H - base, 1.0), cy = (c.y + 0.5) * cs.y;
+    float rip = sin(cy * 0.33 * 420.0 / H + uT * 1.4) * 0.6 + sin(cy * 0.71 * 420.0 / H - uT * 1.9) * 0.4;
+    vec2 m = vec2(px.x + rip * (1.5 + 5.0 * k) * H / 420.0, base - below * 2.6);
+    T = uWaffle > 0.5 ? waffle(m, c) : tower(m, c); T.y = 0.0; att = (1.0 - k) * 0.62 * (0.8 + 0.3 * rip);
+    col = mix(vec3(0.40, 0.17, 0.17), vec3(0.055, 0.05, 0.13), smoothstep(0.0, 0.85, k)); col = mix(col, col * vec3(1.35, 1.1, 0.95), side * (1.0 - k));
+    lum = clamp(0.2 + 0.25 * rip, 0.0, 1.0) * (1.0 - k) * 0.55; ink = vec3(0.78, 0.4, 0.34);
   }
-  return S
-}
-
-/** Nexta : une étagère de douze Skills ; une routine en prend un, rend un fichier, le DG le lit. */
-function automatiser() {
-  const S = new Sheet()
-  S.T = 7; S.still = 0
-  const Rt = S.box(0, 0, 12, 3, AI); S.text(2, 1, 'Routine')
-  const Fi = S.box(16, 0, 12, 3); S.text(18, 1, 'Fichier')
-  const DG = S.box(32, 7, 12, 4, HUMAN, true); S.text(34, 8, 'Le DG'); S.text(34, 9, 'lundi', DIM)
-  S.box(0, 6, 24, 7); S.text(9, 6, NB + 'Skills' + NB, INK)
-  S.text(2, 8, 'data', DIM); S.text(2, 9, 'SEO', DIM); S.text(2, 10, 'B2B', DIM)
-  const lS = S.path([5, 6, 5, 2])
-  const l0 = S.path([11, 1, 16, 1])
-  const l1 = S.path([27, 1, 37, 1, 37, 7])
-  S.go(lS, 0.5, 1.2); S.lit(Rt, 1.2, 2.6, AI)
-  S.go(l0, 2.0, 2.7); S.lit(Fi, 2.7, 3.7, INK)
-  S.go(l1, 3.3, 4.5); S.lit(DG, 4.5, 6.2, HUMAN)
-  S.done(37)
-  const SHELF: [number, number][] = []
-  for (let j = 0; j < 6; j++) SHELF.push([8 + j * 2, 8])
-  for (let j = 0; j < 3; j++) SHELF.push([8 + j * 2, 9])
-  for (let j = 0; j < 3; j++) SHELF.push([8 + j * 2, 10])
-  S.tick = (t, a, pen, live) => {
-    const cyc = Math.floor(t / S.T), ph = t % S.T
-    const on = live ? (cyc * 5 + 3) % 12 : -1
-    const shown = Math.floor(pen.w(a) * 12.99)
-    SHELF.forEach(([x, y], k) => {
-      if (k >= shown) return
-      const lit = k === on && ph < 1.6
-      pen.put(x, y, '■', lit ? HOT : AI, lit ? 1 : 0.8)
-    })
+  if (T.x > 0.0) {
+    vec3 off = mix(vec3(0.42, 0.40, 0.55), vec3(0.72, 0.69, 0.86), uWaffle), a = mix(off, uAcc, T.z);
+    vec3 body = mix(vec3(0.05, 0.045, 0.11), a, 0.16 + 0.1 * T.w + 0.12 * T.x);
+    col = mix(col, body, att); ink = mix(a, vec3(1.0), T.y * 0.55 + T.w * 0.12) * mix(0.75, 1.0, T.z); lum = mix(lum, T.x * mix(0.62 + 0.3 * uWaffle, 1.0, T.z), att);
+    if (T.y > 0.0) col = mix(col, mix(a, vec3(1.0), 0.35), T.y * mix(0.5, 1.0, T.z));
   }
-  return S
-}
+  float dn = h2(c) - 0.5; int lv = int(clamp(floor(lum * 10.0 + dn * 1.2), 0.0, 9.0));
+  float gi = uIdx[lv]; vec2 ac = vec2(mod(gi, ${ACOLS}.0), floor(gi / ${ACOLS}.0));
+  float g = textureLod(uAtlas, (ac + f * 0.86 + 0.07) / vec2(${ACOLS}.0, ${AROWS}.0), max(0.0, log2(48.0 / cs.y) - 0.6)).r;
+  outC = vec4(mix(col, ink, min(1.0, g * 1.2) * smoothstep(0.02, 0.2, lum)), 1.0);
+}`
 
-/** Village Vivant : IA activée ou non ; la dépense monte jusqu'au plafond, puis les répliques écrites prennent le relais. */
-function plafonner() {
-  const S = new Sheet()
-  S.T = 3; S.still = 0
-  S.box(0, 0, 14, 3); S.text(2, 1, 'Villageois')
-  S.box(0, 4, 16, 3, WAIT); S.text(2, 5, 'IA activée ?', INK)
-  const Ha = S.box(24, 0, 20, 3, AI); S.text(26, 1, 'Claude Haiku')
-  const So = S.box(24, 4, 20, 3, AI); S.text(26, 5, 'Claude Sonnet')
-  const Re = S.box(0, 10, 21, 3); S.text(2, 11, 'Répliques écrites')
-  const l0 = S.path([7, 2, 7, 4])
-  const l1 = S.path([15, 5, 20, 5, 20, 1, 24, 1])
-  const l2 = S.path([15, 5, 24, 5])
-  const l3 = S.path([7, 6, 7, 10])
-  S.text(16, 4, 'oui', DIM); S.text(9, 8, 'non', DIM)
-  S.text(24, 9, 'dépense du jour', DIM)
-  S.text(24, 11, '0 $', DIM); S.text(41, 11, '3 $', WAIT)
-  S.done(53)
-  // un appel par cycle ; plafond atteint, les villageois puisent dans les répliques écrites jusqu'au lendemain
-  const PLAN = [1, 2, 1, 2, 1, 2, 1, 2]
-  const COST = [0, 0.15, 0.25]
-  const links = [l3, l1, l2], boxes = [Re, Ha, So], cols = [INK, AI, AI]
-  const GAUGE = 20
-  S.tick = (t, a, pen, live) => {
-    let spent = 0.55, capped = false
-    if (live) {
-      const cyc = Math.floor(t / S.T), ph = (t % S.T) / S.T
-      const k = cyc % PLAN.length
-      spent = 0
-      let who = 0
-      for (let j = 0; j <= k; j++) {
-        const w = spent >= 1 ? 0 : PLAN[j]
-        if (j === k) who = w
-        if (j < k || ph > 0.75) spent += COST[w]
-      }
-      spent = Math.min(1, spent)
-      capped = spent >= 1
-      if (a > 0.95) {
-        if (ph < 0.25) pen.pulse(l0, ph / 0.25)
-        else if (ph < 0.6) pen.pulse(links[who], (ph - 0.25) / 0.35)
-        else pen.lit(boxes[who], cols[who], 1 - (ph - 0.6) / 0.4)
-      }
+/** La matière du graphique : un canvas WebGL, ou rien (les barres CSS prennent le relais). */
+function scape(host: HTMLElement, reduced: boolean) {
+  const u = {
+    uAtlas: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uCell: { value: new THREE.Vector2(4, 7) },
+    uPlot: { value: new THREE.Vector4() }, uV: { value: new Array<number>(MAX).fill(0) }, uOn: { value: new Array<number>(MAX).fill(1) },
+    uN: { value: 1 }, uSel: { value: -1 }, uHov: { value: -1 }, uT: { value: 0 }, uWaffle: { value: 0 },
+    uIdx: { value: [...RAMP].map(ai) }, uAcc: { value: new THREE.Vector3(1, 1, 1) },
+  }
+  const goal = { v: new Array<number>(MAX).fill(0), on: new Array<number>(MAX).fill(1), acc: new THREE.Vector3(1, 1, 1), t0: 0 }
+  let cv = document.createElement('canvas'), r: THREE.WebGLRenderer | null = null, quad: FullScreenQuad | null = null
+  cv.setAttribute('aria-hidden', 'true'); host.prepend(cv)
+  let visible = false, seen = reduced, raf = 0, last = 0, dropT = 0, fonts = false, plot = { x: 0, y: 0, w: 1, h: 1 }
+  const ensure = () => {
+    if (r || !fonts) return
+    try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'low-power' }) } catch { return }
+    r.outputColorSpace = THREE.LinearSRGBColorSpace
+    r.setPixelRatio(Math.min(devicePixelRatio || 1, 2))
+    u.uAtlas.value = engineAtlas(48)
+    quad = new FullScreenQuad(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FRAG, depthTest: false, depthWrite: false }))
+    size()
+  }
+  const draw = () => { if (r && quad) { r.setRenderTarget(null); quad.render(r) } }
+  const size = () => {
+    if (!r) return
+    const W = host.clientWidth, H = host.clientHeight, pr = r.getPixelRatio(), cell = (W < 600 ? 6 : 7) * pr
+    if (!W || !H) return
+    r.setSize(W, H, false)
+    u.uRes.value.set(Math.floor(W * pr), Math.floor(H * pr)); u.uCell.value.set(cell * 0.62, cell)
+    u.uPlot.value.set(plot.x * pr, plot.y * pr, plot.w * pr, plot.h * pr)
+    draw()
+  }
+  /** Les barres montent l'une après l'autre ; un réglage les fait glisser vers leur nouvelle hauteur. */
+  const ease = (dt: number, now: number) => {
+    const k = 1 - Math.exp(-dt * 9), n = u.uN.value
+    for (let i = 0; i < MAX; i++) {
+      const go = seen && now - goal.t0 > (i / n) * 420
+      if (go) u.uV.value[i] += (goal.v[i] - u.uV.value[i]) * k
+      u.uOn.value[i] += (goal.on[i] - u.uOn.value[i]) * k
     }
-    const n = spent * GAUGE * pen.w(a)
-    for (let j = 0; j < GAUGE; j++) pen.put(24 + j, 10, j < n ? '█' : '░', j < n ? (capped ? WAIT : BOX) : LINK, j < n ? (capped ? 0.95 : 0.7) : 0.5)
-    if (capped && a > 0.9) pen.put(24, 12, 'plafond atteint', WAIT, 0.55 + 0.45 * Math.round((t * 2.5) % 1))
+    u.uAcc.value.lerp(goal.acc, k)
   }
-  return S
-}
-
-/** Padel Snipe : Claude Code écrit, les tests vérifient, la pull request rejoint l'historique. */
-// l'historique des commits, de gauche (ancien) à droite (récent) : une branche part et revient, sur 12 cases
-const HIST = ['   ╭──■──■╮ ', '   │      │ ', '■──┴──■───┴─']
-const HX = 33 // largeur de l'historique, en cases
-function construire() {
-  const S = new Sheet()
-  S.T = 6.4; S.still = 6.3
-  const CC = S.box(0, 0, 15, 3, AI); S.text(2, 1, 'Claude Code')
-  const Te = S.box(17, 0, 9, 3, TOOL); S.text(19, 1, 'Tests')
-  const PR = S.box(28, 0, 16, 3); S.text(30, 1, 'Pull request')
-  const l0 = S.path([14, 1, 17, 1])
-  const l1 = S.path([25, 1, 28, 1])
-  const l2 = S.path([35, 2, 35, 8, HX, 8])
-  S.text(0, 10, 'historique', DIM)
-  S.go(l0, 0, 0.7); S.lit(CC, 0, 0.9, AI)
-  S.lit(Te, 0.7, 2.6, TOOL)
-  S.say(19, 3, '···', 0.7, 2.6, DIM, true)
-  S.say(19, 3, 'ok', 2.6, 6.5, HUMAN)
-  S.say(19, 3, 'ok', 0, 0.7, HUMAN)
-  S.go(l1, 2.6, 3.3); S.lit(PR, 3.3, 4.5, INK)
-  S.go(l2, 4.2, 5.2)
-  S.done(71)
-  S.minY = 0; S.maxY = 10
-  S.tick = (t, a, pen, live) => {
-    // l'historique avance de trois cases à chaque fusion ; le commit le plus récent est en lime
-    const cyc = Math.floor(t / S.T), ph = t % S.T
-    const shift = live ? cyc * 3 + (ph > 5.2 ? 3 : 0) : 0
-    const cols = Math.round(HX * pen.w(a))
-    let newest = -1
-    for (let x = HX - 1; x >= 0 && newest < 0; x--) if (HIST[2][(x + shift) % 12] === '■') newest = x
-    for (let x = HX - cols; x < HX; x++) {
-      const fade = Math.min(1, (x + 1) / 9)
-      for (let r = 0; r < 3; r++) {
-        const g = HIST[r][(x + shift) % 12]
-        if (g === ' ') continue
-        const isNew = r === 2 && x === newest
-        pen.put(x, 6 + r, g, g === '■' ? (isNew ? HUMAN : AI) : LINK, fade * (g === '■' ? 0.9 : 0.8) + (isNew ? 0.1 : 0))
-      }
-    }
-  }
-  return S
-}
-
-// ------------------------------------------------------------------------------------------------------------
-// Le rendu d'une fiche
-// ------------------------------------------------------------------------------------------------------------
-function makeView(canvas: HTMLCanvasElement, S: Sheet) {
-  const g = canvas.getContext('2d')!
-  const glow = document.createElement('canvas'), gg = glow.getContext('2d')!
-  const bg = document.createElement('canvas'), bgg = bg.getContext('2d')!
-  let W = 0, H = 0, dpr = 1, fs = 11, cw = 7, chh = 14, ox = 0, oy = 0, font = ''
-
-  /** La taille de la case suit la largeur : 11 px (k = 2) ou 16,5 px (k = 3) ; rend la hauteur voulue. */
-  const size = (w: number) => {
-    // par demi-pas (cases entières sur un écran à densité 2), entre 2 et 3 ; plus étroit, la case suit la largeur
-    const kk = (w - 24) / (GW * 3.5)
-    const k = kk >= 2 ? Math.min(3, Math.floor(kk * 2) / 2) : Math.max(1, (w - 16) / (GW * 3.5))
-    return { k, h: Math.round((GH + 3) * 7 * k) }
-  }
-  const resize = () => {
-    W = canvas.clientWidth; H = canvas.clientHeight
-    if (!W || !H) return false
-    dpr = Math.min(2, devicePixelRatio || 1)
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr)
-    const { k } = size(W)
-    // Departure Mono est dessinée sur une grille : un corps multiple de 5,5 px garde des cases entières
-    fs = 5.5 * k; cw = 3.5 * k; chh = 7 * k
-    font = `400 ${fs}px "Departure Mono", ui-monospace, monospace`
-    // la planche, cadre utile au centre
-    const uw = (S.maxX - S.minX + 1) * cw, uh = (S.maxY - S.minY + 1) * chh
-    ox = Math.round((W - uw) / 2 - S.minX * cw); oy = Math.round((H - uh) / 2 - S.minY * chh)
-    glow.width = Math.max(1, Math.round(W / 4)); glow.height = Math.max(1, Math.round(H / 4))
-    // le sol : une trame de points très légère, calée sur la grille
-    bg.width = canvas.width; bg.height = canvas.height
-    bgg.setTransform(dpr, 0, 0, dpr, 0, 0)
-    bgg.fillStyle = '#0b0a1a'; bgg.fillRect(0, 0, W, H) // la nuit de la page (--night)
-    bgg.font = font
-    let s = 5
-    const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
-    const c0 = Math.floor(-ox / cw), r0 = Math.floor(-oy / chh)
-    const nc = Math.ceil(W / cw) + 1, nr = Math.ceil(H / chh) + 1
-    for (let y = r0; y < r0 + nr; y++) for (let x = c0; x < c0 + nc; x++) {
-      const r = rnd()
-      if (r > 0.42) continue
-      bgg.globalAlpha = 0.05 + r * 0.12
-      bgg.fillStyle = r < 0.03 ? '#9fb4ff' : '#8d8a99'
-      bgg.fillText(r < 0.08 ? ':' : '·', ox + x * cw, oy + y * chh + fs)
-    }
-    bgg.globalAlpha = 1
-    return true
-  }
-  const X = (x: number) => ox + x * cw
-  const Y = (y: number) => oy + y * chh
-
-  let aCur = 1
-  const pen: Pen = {
-    put(x, y, s, c, al = 1) {
-      g.globalAlpha = al * Math.min(1, aCur * 1.2)
-      g.fillStyle = PAL[c]
-      g.fillText(s, X(x), Y(y) + fs)
-    },
-    w: (a) => a * a * (3 - 2 * a),
-    pulse(ref, f) { pulse(ref, f) },
-    lit(ref, c, al) { lit(ref, c, al) },
-  }
-  function pulse(ref: number, f: number) {
-    const seq = S.links[ref]
-    if (!seq) return
-    const n = seq.length
-    const head = Math.floor(f * (n - 1) + 0.5)
-    g.fillStyle = PAL[HOT]
-    for (let k = 0; k < 4; k++) {
-      const j = head - k
-      if (j < 0 || j >= n) continue
-      const i = seq[j]
-      g.globalAlpha = 1 - k / 4
-      g.fillText(k === 0 ? '■' : S.ch[i], X(i % GW), Y((i / GW) | 0) + fs)
-    }
-  }
-  function lit(ref: number, c: number, al: number) {
-    const b = S.boxes[ref]
-    g.globalAlpha = Math.max(0, Math.min(1, al))
-    g.fillStyle = c === INK ? '#ffffff' : PAL[c]
-    for (let k = 0; k < b.cells.length; k++) { const i = b.cells[k]; g.fillText(S.ch[i], X(i % GW), Y((i / GW) | 0) + fs) }
-  }
-
-  /** a : assemblage (0 à 1) ; live : le système vit (survol) ; t : son temps ; frame : compteur du brouillage */
-  function draw(a: number, live: boolean, t: number, frame: number) {
-    if (!W) return
-    aCur = a
-    g.setTransform(dpr, 0, 0, dpr, 0, 0)
-    g.globalCompositeOperation = 'source-over'
-    g.globalAlpha = 1
-    g.drawImage(bg, 0, 0, W, H)
-    g.font = font
-    g.textBaseline = 'alphabetic'
-    // le fond des boîtes : la trame ne passe pas à travers une boîte assemblée
-    g.fillStyle = '#100e18'
-    g.globalAlpha = Math.min(1, a * 1.4)
-    for (const b of S.boxes) g.fillRect(X(b.x) + cw / 2, Y(b.y) + chh / 2, (b.w - 1) * cw, (b.h - 1) * chh)
-    const tick = frame >> 2 // le brouillage change de glyphe toutes les 4 images
-    for (let c = 0; c < PAL.length; c++) {
-      const list = S.byCol[c]
-      if (!list.length) continue
-      g.fillStyle = PAL[c]
-      for (let k = 0; k < list.length; k++) {
-        const i = list[k]
-        const u = Math.min(1, Math.max(0, (a * 1.35 - S.thr[i]) / 0.35))
-        if (u <= 0) continue
-        const x = X(i % GW), y = Y((i / GW) | 0) + fs
-        if (u < 1) { g.globalAlpha = u * 0.7; g.fillText(NOISE[(i * 7 + tick * 13 + (i >> 3)) % NOISE.length], x, y) }
-        else { g.globalAlpha = 1; g.fillText(S.ch[i], x, y) }
-      }
-    }
-    // la vie du système : impulsions et boîtes allumées au survol ; les états affichés, toujours
-    const tt = live ? t % S.T : S.still
-    if (a > 0.98) {
-      for (const e of S.ev) {
-        if (tt < e.t0 || tt >= e.t1) continue
-        const f = (tt - e.t0) / (e.t1 - e.t0)
-        if (e.k === 'go') { if (live) pulse(e.ref, f) }
-        else if (e.k === 'lit') { if (live) lit(e.ref, e.c!, 1 - f * 0.7) }
-        else {
-          g.fillStyle = PAL[e.c!]
-          g.globalAlpha = e.blink && live ? 0.55 + 0.45 * Math.round((tt * 2.5) % 1) : 1
-          g.fillText(e.s!, X(e.x!), Y(e.y!) + fs)
-        }
-      }
-    }
-    if (S.tick) S.tick(live ? t : S.still, a, pen, live)
-    // lueur : la scène réduite au quart puis rajoutée par-dessus, en lumière, très bas
-    g.globalAlpha = 1
-    gg.globalCompositeOperation = 'copy'
-    gg.drawImage(canvas, 0, 0, glow.width, glow.height)
-    g.setTransform(1, 0, 0, 1, 0, 0)
-    g.globalCompositeOperation = 'lighter'
-    g.globalAlpha = 0.4
-    g.drawImage(glow, 0, 0, canvas.width, canvas.height)
-    g.globalAlpha = 1
-    g.globalCompositeOperation = 'source-over'
-  }
-
-  return { size, resize, draw }
-}
-
-// ------------------------------------------------------------------------------------------------------------
-export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
-  const grid = sec.querySelector<HTMLUListElement>('#ia-grid')!
-  grid.innerHTML = AI_SYSTEMS.map((s, i) => `<li class="ia-card" style="--k:${i < 2 ? i : i - 2}" tabindex="0" aria-labelledby="ia-h-${s.id}">
-    <div class="ia-fig"><canvas aria-hidden="true"></canvas></div>
-    <div class="ia-head"><h3 id="ia-h-${s.id}">${esc(s.k)}</h3><p class="ia-proj">${esc(s.proj)}</p></div>
-    <p class="ia-txt">${esc(s.p)}</p>
-    <p class="ia-num"><b>${esc(s.fig)}</b><span>${esc(s.figL)}</span></p>
-    <p class="ia-src">Source : ${srcHTML(s.src)}</p>
-  </li>`).join('')
-  typo(grid)
-
-  const builders = [valider, mesurer, automatiser, plafonner, construire]
-  type P = { el: HTMLElement; fig: HTMLElement; view: ReturnType<typeof makeView>; vis: boolean; on: boolean; a: number; t0: number; t: number; hover: boolean }
-  const panels: P[] = [...grid.querySelectorAll<HTMLElement>('.ia-card')].map((el, i) => {
-    const fig = el.querySelector<HTMLElement>('.ia-fig')!
-    return { el, fig, view: makeView(fig.querySelector('canvas')!, builders[i]()), vis: false, on: reduced, a: reduced ? 1 : 0, t0: 0, t: 0, hover: false }
-  })
-
-  // ---------- une image : seulement les fiches visibles qui s'assemblent ou qu'on survole ----------
-  let raf = 0, last = 0, frame = 0
-  const busy = (p: P) => p.vis && p.on && (p.a < 1 || p.hover)
+  const snap = () => { u.uV.value = [...goal.v]; u.uOn.value = [...goal.on]; u.uAcc.value.copy(goal.acc); draw() }
   const loop = (now: number) => {
     raf = 0
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0
-    last = now
-    frame++
-    let more = false
-    for (const p of panels) {
-      if (!busy(p)) continue
-      if (p.a < 1) p.a = now < p.t0 ? 0 : Math.min(1, (now - p.t0) / 1100)
-      if (p.hover && p.a >= 1) p.t += dt
-      p.view.draw(p.a, p.hover && p.a >= 1, p.t, frame)
-      more = true
-    }
-    if (more) raf = requestAnimationFrame(loop); else last = 0
+    if (!visible || document.hidden || !r) return
+    raf = requestAnimationFrame(loop)
+    if (now - last < 1000 / 41) return
+    const dt = Math.min(0.6, (now - last) / 1000); last = now // un appareil lent saute des images, jamais des données
+    u.uT.value += Math.min(dt, 0.1); ease(dt, now); draw()
   }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(loop) }
-  const still = (p: P) => { if (p.vis) p.view.draw(p.on ? p.a : 0, false, 0, frame) }
-
-  // ---------- tailles : la hauteur du schéma suit la largeur de la fiche ----------
-  const fit = () => {
-    for (const p of panels) p.fig.style.height = p.view.size(p.fig.clientWidth).h + 'px'
-    for (const p of panels) { p.view.resize(); still(p) }
+  const wake = () => { ensure(); if (reduced) snap(); else if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(loop) } }
+  const release = () => {
+    if (!r) return
+    cancelAnimationFrame(raf); raf = 0
+    u.uAtlas.value?.dispose(); u.uAtlas.value = null
+    ;(quad!.material as THREE.Material).dispose(); quad!.dispose(); quad = null
+    r.dispose(); r.forceContextLoss(); r = null
+    const fresh = cv.cloneNode(false) as HTMLCanvasElement; cv.replaceWith(fresh); cv = fresh
   }
-  let fitQueued = 0
-  new ResizeObserver(() => { if (!fitQueued) fitQueued = requestAnimationFrame(() => { fitQueued = 0; fit() }) }).observe(grid)
-  document.fonts.load('11px "Departure Mono"').catch(() => null).then(fit)
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) wake() }, { rootMargin: '80px 0px' }).observe(host)
+  new IntersectionObserver(([en]) => { if (en.intersectionRatio > 0.35 && !seen) { seen = true; goal.t0 = performance.now() } }, { threshold: [0, 0.35] }).observe(host)
+  new IntersectionObserver(([en]) => { clearTimeout(dropT); if (!en.isIntersecting) dropT = window.setTimeout(release, 20000) }, { rootMargin: '150% 0px' }).observe(host)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && visible) wake() })
+  document.fonts.load('48px "Departure Mono"').catch(() => null).then(() => { fonts = true; if (visible) wake() })
+  return {
+    /** `fresh` : un autre jeu de données (les barres repartent de l'eau) ; sinon elles glissent */
+    set(v: number[], on: boolean[], accent: string, waf: boolean, fresh: boolean) {
+      for (let i = 0; i < MAX; i++) { goal.v[i] = v[i] ?? 0; goal.on[i] = on[i] === false ? 0 : 1; if (fresh) u.uV.value[i] = 0 }
+      const h = parseInt(accent.slice(1), 16)
+      goal.acc.set((h >> 16) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255)
+      u.uN.value = Math.max(1, v.length); u.uWaffle.value = waf ? 1 : 0
+      if (fresh) goal.t0 = performance.now()
+      if (!raf && !reduced) wake()
+      if (reduced) snap()
+    },
+    /** quelqu'un manipule le rapport : les barres se montrent tout de suite */
+    show() { seen = true },
+    pick(sel: number, hov: number) { u.uSel.value = sel; u.uHov.value = hov; if (reduced) draw() },
+    layout(p: typeof plot) { plot = p; size() },
+  }
+}
 
-  // ---------- entrée : chaque fiche se montre une fois, son schéma s'assemble ----------
-  const io = new IntersectionObserver((ens) => {
-    for (const en of ens) {
-      const p = panels.find((q) => q.el === en.target)
-      if (!p) continue
-      p.vis = en.isIntersecting
-      if (p.vis && !p.on && en.intersectionRatio >= 0.15) {
-        p.on = true
-        p.el.classList.add('in')
-        p.t0 = performance.now() + 260 + Number(p.el.style.getPropertyValue('--k')) * 110
-      }
-      if (p.vis) { still(p); kick() }
-    }
-  }, { threshold: [0, 0.15] })
-  panels.forEach((p) => {
-    if (reduced) p.el.classList.add('in')
-    io.observe(p.el)
-    if (reduced) return
-    // au survol ou au focus, le système vit ; il repart du début à chaque fois
-    const start = () => { if (p.hover) return; p.hover = true; p.t = 0; kick() }
-    const stop = () => { if (!p.hover || p.el.matches(':hover') || p.el.contains(document.activeElement)) return; p.hover = false; still(p) }
-    p.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') start() })
-    p.el.addEventListener('pointerleave', () => requestAnimationFrame(stop))
-    p.el.addEventListener('focusin', start)
-    p.el.addEventListener('focusout', () => requestAnimationFrame(stop))
+export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
+  const root = sec.querySelector<HTMLElement>('#bi')!
+  root.innerHTML = `
+    <div class="bi-slice" role="tablist" aria-label="Choisir un projet">${REPORT.map((s) => `<button type="button" role="tab" id="bi-t-${s.id}" aria-controls="bi-p" data-id="${s.id}" style="--acc:${s.accent}"><b>${esc(s.name)}</b><span>${esc(s.what)}</span></button>`).join('')}</div>
+    <div class="bi-body" id="bi-p" role="tabpanel">
+      <figure class="bi-main">
+        <figcaption><h3 class="bi-h"></h3><p class="bi-sub"></p></figcaption>
+        <div class="bi-ctl"><div class="bi-views" role="group" aria-label="Choisir une vue"></div><label class="bi-line"><span class="bi-ll"></span><input type="range"><output></output></label></div>
+        <div class="bi-plot"><div class="bi-ax" aria-hidden="true"></div><div class="bi-bars"></div><div class="bi-th" aria-hidden="true"><i></i></div><div class="bi-xl" aria-hidden="true"></div><div class="bi-tip" aria-hidden="true"></div></div>
+        <p class="bi-read" aria-live="polite"></p>
+      </figure>
+      <div class="bi-side">
+        <div class="bi-card bi-pick" aria-live="polite"><p class="bi-k"></p><p class="bi-v"></p><p class="bi-d"></p></div>
+        <div class="bi-card bi-f0"><p class="bi-v"></p><p class="bi-d"></p></div>
+        <div class="bi-card bi-f1"><p class="bi-v"></p><p class="bi-d"></p></div>
+      </div>
+      <ol class="bi-flow" aria-label="Qui fait quoi"></ol>
+      <footer class="bi-foot"><p class="bi-src"></p><p class="bi-act"><button type="button" class="bi-tb" aria-expanded="false" aria-controls="bi-table">Voir les données</button><a class="bi-go"></a></p></footer>
+      <div class="bi-table" id="bi-table" hidden tabindex="0" role="region" aria-label="Les données du graphique"></div>
+    </div>`
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!
+  const plotEl = $('.bi-plot'), barsEl = $('.bi-bars'), tip = $('.bi-tip'), th = $('.bi-th'), range = $<HTMLInputElement>('.bi-line input'), out = $<HTMLOutputElement>('.bi-line output')
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('.bi-slice button')]
+  const gl = canRender3D() ? scape(plotEl, reduced) : null
+  root.classList.toggle('flat', !gl)
+
+  let sys: System = REPORT[0], view: View = sys.views[0], bars: Bar[] = view.bars, sel = view.sel, hov = -1, lv = 0
+  const memo = new Map<string, { sel: number; lv: number }>() // un réglage survit quand on change de projet et qu'on revient
+  const text = (el: Element, s: string) => { el.textContent = s; typo(el) }
+
+  // ---------- la géométrie, partagée par le shader et le texte ----------
+  const geo = () => {
+    const W = plotEl.clientWidth, H = plotEl.clientHeight, nw = W < 600
+    const x = nw ? 40 : 56, y = nw ? 28 : 34, h = H * (view.kind === 'waffle' ? 0.8 : 0.79) - y
+    return { x, y, w: W - x - (nw ? 12 : 28), h, H, W, nw }
+  }
+  const place = () => {
+    const g = geo()
+    if (g.W < 10) return
+    gl?.layout({ x: g.x, y: g.y, w: g.w, h: g.h })
+    plotEl.style.setProperty('--x', g.x + 'px'); plotEl.style.setProperty('--y', g.y + 'px'); plotEl.style.setProperty('--w', g.w + 'px'); plotEl.style.setProperty('--h', g.h + 'px')
+    // les étiquettes du bas : jamais deux qui se touchent (la dernière est gardée, on efface en remontant)
+    const xl = [...$('.bi-xl').children] as HTMLElement[]
+    xl.forEach((e) => { e.style.visibility = '' })
+    let left = Infinity
+    for (const e of xl.reverse()) { const b = e.getBoundingClientRect(); if (b.right > left - 8) e.style.visibility = 'hidden'; else left = b.left }
+  }
+
+  // ---------- ce qui dépend du réglage et de la sélection ----------
+  const oks = () => bars.map((b, i) => (view.kind === 'waffle' ? i > 0 : !view.line || view.line.ok(b, i, lv))) // (la méthode simple reste grise)
+  function paint(fresh = false) {
+    const ok = oks()
+    gl?.set(bars.map((b) => b.v / view.max), ok, sys.accent, view.kind === 'waffle', fresh)
+    gl?.pick(sel, hov)
+    ;[...barsEl.children].forEach((el, i) => {
+      const b = el as HTMLElement
+      b.style.setProperty('--v', String(bars[i].v / view.max))
+      b.classList.toggle('off', !ok[i])
+      b.setAttribute('aria-pressed', String(i === sel))
+      b.setAttribute('aria-label', `${bars[i].full} : ${bars[i].shown}`)
+    })
+    const b = bars[sel]
+    text($('.bi-pick .bi-k'), b.full); text($('.bi-pick .bi-v'), b.shown); text($('.bi-pick .bi-d'), b.d)
+    if (view.line) {
+      th.style.setProperty('--t', String(lv / view.max))
+      th.querySelector('i')!.textContent = view.line.show(lv)
+      out.textContent = view.line.show(lv); typo(out)
+      range.setAttribute('aria-valuetext', view.line.show(lv))
+      text($('.bi-read'), view.line.read(lv, bars))
+    } else text($('.bi-read'), view.note ?? '')
+    memo.set(sys.id + view.id, { sel, lv })
+  }
+  function showTip(i: number) {
+    hov = i
+    gl?.pick(sel, i)
+    tip.classList.toggle('on', i >= 0 && view.kind === 'bars')
+    if (i < 0 || view.kind !== 'bars') return
+    const g = geo(), b = bars[i]
+    tip.innerHTML = `<b>${esc(b.shown)}</b> ${esc(b.full)}`; typo(tip)
+    const w = tip.offsetWidth, cx = g.x + (g.w * (i + 0.5)) / bars.length
+    tip.style.transform = `translate(${Math.min(g.W - w - 8, Math.max(8, cx - w / 2)).toFixed(0)}px, ${Math.max(4, g.y + g.h * (1 - b.v / view.max) - tip.offsetHeight - 10).toFixed(0)}px)`
+  }
+
+  // ---------- une autre vue, un autre projet ----------
+  function table() {
+    $('.bi-table').innerHTML = `<table><caption>${esc(view.sub)}</caption><thead><tr><th scope="col">Repère</th><th scope="col">Valeur</th><th scope="col">Détail</th></tr></thead><tbody>${bars.map((b) => `<tr><th scope="row">${esc(b.full)}</th><td>${esc(b.shown)}</td><td>${esc(b.d)}</td></tr>`).join('')}</tbody></table>`
+    typo($('.bi-table'))
+  }
+  function setView(v: View) {
+    view = v
+    const m = memo.get(sys.id + v.id)
+    lv = m?.lv ?? v.line?.def ?? 0; sel = m?.sel ?? v.sel; hov = -1
+    bars = v.at ? v.at(lv) : v.bars
+    plotEl.classList.toggle('waf', v.kind === 'waffle')
+    tip.classList.remove('on')
+    text($('.bi-h'), v.title); text($('.bi-sub'), v.sub)
+    $('.bi-ax').innerHTML = v.kind === 'waffle' ? '' : v.ticks.map((t) => `<span style="--t:${t / v.max}">${esc(v.tick(t))}</span>`).join('')
+    typo($('.bi-ax'))
+    barsEl.innerHTML = bars.map((_, i) => `<button type="button" data-i="${i}" tabindex="${i === sel ? 0 : -1}"></button>`).join('')
+    barsEl.style.setProperty('--n', String(bars.length))
+    $('.bi-xl').innerHTML = bars.map((b, i) => (b.l ? `<span style="--c:${(i + 0.5) / bars.length}">${esc(b.l)}</span>` : '')).join('')
+    typo($('.bi-xl'))
+    $('.bi-line').hidden = th.hidden = !v.line
+    if (v.line) { text($('.bi-ll'), v.line.label); range.min = String(v.line.min); range.max = String(v.line.max); range.step = String(v.line.step); range.value = String(lv) }
+    root.querySelectorAll('.bi-views button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.v === v.id)))
+    $('.bi-src').innerHTML = `Source : ${srcHTML(v.src)}.${v.line && v.note ? ' ' + esc(v.note) : ''}`; typo($('.bi-src'))
+    table(); place(); paint(true)
+  }
+  function setSys(id: string, focus = false, touched = true) {
+    if (touched) gl?.show()
+    sys = REPORT.find((s) => s.id === id)!
+    root.style.setProperty('--acc', sys.accent)
+    for (const t of tabs) { const on = t.dataset.id === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus() }
+    $('.bi-body').setAttribute('aria-labelledby', 'bi-t-' + id)
+    const vs = $('.bi-views')
+    vs.hidden = sys.views.length < 2
+    vs.innerHTML = sys.views.map((v) => `<button type="button" data-v="${v.id}">${esc(v.tab ?? '')}</button>`).join('')
+    sys.facts.forEach(([v, l], i) => { text($(`.bi-f${i} .bi-v`), v); text($(`.bi-f${i} .bi-d`), l) })
+    $('.bi-flow').innerHTML = sys.steps.map(([w, t, p]) => `<li class="w-${w}"><span class="bi-w">${WHO[w]}</span><b>${esc(t)}</b><p>${esc(p)}</p></li>`).join('')
+    typo($('.bi-flow'))
+    const go = $<HTMLAnchorElement>('.bi-go'); go.href = '#projet/' + sys.id; go.textContent = `Ouvrir ${sys.name}`
+    setView(sys.views[0])
+  }
+
+  // ---------- les gestes ----------
+  $('.bi-slice').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) setSys(b.dataset.id!) })
+  $('.bi-slice').addEventListener('keydown', (e) => {
+    const k = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
+    if (!k) return
+    e.preventDefault(); e.stopPropagation(); setSys(REPORT[(REPORT.indexOf(sys) + k + REPORT.length) % REPORT.length].id, true)
   })
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = 0; kick() } })
+  $('.bi-views').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) setView(sys.views.find((v) => v.id === b.dataset.v)!) })
+  const choose = (i: number, focus = false) => {
+    sel = i; paint()
+    ;[...barsEl.children].forEach((el, k) => { (el as HTMLElement).tabIndex = k === i ? 0 : -1; if (k === i && focus) (el as HTMLElement).focus() })
+  }
+  barsEl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) choose(+b.dataset.i!) })
+  barsEl.addEventListener('keydown', (e) => {
+    const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!k) return
+    e.preventDefault(); e.stopPropagation(); choose(Math.min(bars.length - 1, Math.max(0, sel + k)), true)
+  })
+  barsEl.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') { const b = (e.target as HTMLElement).closest('button'); if (b) showTip(+b.dataset.i!) } })
+  barsEl.addEventListener('pointerleave', () => showTip(-1))
+  barsEl.addEventListener('focusin', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b?.matches(':focus-visible')) showTip(+b.dataset.i!) })
+  barsEl.addEventListener('focusout', () => showTip(-1))
+  const setLine = (v: number) => {
+    const L = view.line!
+    lv = Math.min(L.max, Math.max(L.min, Math.round(v / L.step) * L.step)); range.value = String(lv)
+    if (view.at) { bars = view.at(lv); table() }
+    paint()
+  }
+  range.addEventListener('input', () => setLine(+range.value))
+  // le trait se saisit aussi directement dans le graphique
+  th.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); th.setPointerCapture(e.pointerId); th.classList.add('drag')
+    const mv = (m: PointerEvent) => { const g = geo(), y = m.clientY - plotEl.getBoundingClientRect().top; setLine((1 - (y - g.y) / g.h) * view.max) }
+    const up = () => { th.classList.remove('drag'); th.removeEventListener('pointermove', mv); th.removeEventListener('pointerup', up); th.removeEventListener('pointercancel', up) }
+    th.addEventListener('pointermove', mv); th.addEventListener('pointerup', up); th.addEventListener('pointercancel', up)
+  })
+  $('.bi-tb').addEventListener('click', () => { const t = $('.bi-table'), b = $('.bi-tb'); t.hidden = !t.hidden; b.setAttribute('aria-expanded', String(!t.hidden)); b.textContent = t.hidden ? 'Voir les données' : 'Masquer les données' })
+  new ResizeObserver(place).observe(plotEl)
+  setSys(REPORT[0].id, false, false)
 }

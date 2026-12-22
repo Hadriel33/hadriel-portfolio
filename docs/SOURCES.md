@@ -116,19 +116,19 @@ Passage recruteur (16 déc. 2026, `docs/AUDIT_RECRUTEUR.md`) : les textes des ex
 
 Fiche de personnage de la section `#cv` (`src/cvsheet.ts`, 9 déc. 2026) : les frises de l'onglet Expérience et de l'onglet Formation sont tracées depuis les dates du CV, sans rien ajouter. « auj. » est placé à décembre 2026 ; « · N mois » donne la durée ; une année seule (L1 2021, bac 2019) est un point, pas une durée. Aucun niveau ni jauge : les cases de domaines renvoient au comptage de `src/player.ts` ci-dessus.
 
-## Section IA (`AI_SYSTEMS` dans `src/content.ts`, 15 déc. 2026)
+## Section IA (`src/iadata.ts`, 22 déc. 2026)
 
-Cinq fiches en grille, un seul chiffre par fiche, sa source sous la fiche. Rien n'est nouveau : tout est repris de `src/dossiers.ts` ou de l'ancienne section IA. Par rapport à la version du 9 déc., des chiffres ont été retirés de la section (9 et 31 outils d'Écho ; tri « Pour moi » 97 % contre 73 % et modération 94 % de Post-it campus ; 20 € par mois de Nexta ; 1 417 pull requests) ; ils restent dans les pages projet. La liste des outils d'IA (`AI_STACK`) est retirée : la section Outils la couvre.
+Un rapport interactif : cinq projets, un graphique, trois fiches, une chaîne « qui fait quoi ». Les séries sont lues directement dans `src/dossiers.ts` (aucune recopie) ; les chiffres des fiches y figurent aussi.
 
-| Système | Chiffre affiché (et chiffres cités dans la phrase ou le libellé) | Source |
+| Projet | Série du graphique | Fiches |
 |---|---|---|
-| Valider (Écho, pour Biped) | « 0 » envoi sans validation humaine (jusqu'au 15 déc. : « Aucun », même fait) | `dossiers.ts` (Écho, onglet IA), `ia-week-biped/docs/CHIFFRES.md` (03/12/2026) |
-| Mesurer (Écho) | 93 % de cas réussis sur le jeu de test séparé (28 sur 30) ; la v12 à 77 %, signalée avant la mise en ligne | `dossiers.ts` (Écho, chiffres et courbe par version). Le 98 % du jeu de mise au point n'est jamais affiché |
-| Automatiser (Nexta) | 12 Skills Claude, répartis dans 3 routines ; « le DG » lit le fichier le lundi | `dossiers.ts` (Nexta, chiffres) ; dépôt Nexta (`data/skills.json`, `CLAUDE.md`). Aucun chiffre financier |
-| Plafonner (Village Vivant) | 3 $ de dépense par jour au plus, et 0,50 $ par heure ; Claude Haiku et Claude Sonnet dans le schéma | `dossiers.ts` (Village Vivant, onglet IA) ; dépôt simscraft, `LISEZMOI.txt` |
-| Construire (Padel Snipe) | 2 992 commits depuis mars 2026, seul ; environ 10 100 cas de test | `dossiers.ts` (Padel Snipe, chiffres et « Le code en chiffres », API GitHub du 08/12/2026) |
+| Écho | réussite par version sur le jeu de test séparé (`dossiers.ts`, Écho, onglet IA). Les « cas sur 30 » sont le pourcentage rapporté aux 30 cas du jeu | 0 envoi sans validation humaine ; 0,5 ct par tâche réussie |
+| Nexta | 27 sources par origine, 12 Skills par machine, 28 actions par phase | 20 € par mois ; 4 minutes de lecture le lundi. Aucun chiffre financier, « le DG » |
+| Village Vivant | **calcul**, dit comme tel à l'écran : dépense maximale = 0,50 $ par heure, bornée par le plafond du jour (3 $ dans le mod) | 0,50 $ par heure ; aucun appel quand personne n'est en ligne |
+| Post-it campus | tri « Pour moi » juste : 73 % par mots-clés, 97 % par l'IA | modération 94 % ; arnaques 10 / 10 |
+| Padel Snipe | présence dans Brave Search, 28 relevés de mai à décembre 2026 | 2 992 commits ; environ 10 100 cas de test |
 
-Les schémas en glyphes illustrent le fonctionnement, ce ne sont pas des données en direct : la jauge de dépense (Village Vivant, à mi-course au repos) et l'historique de commits (Padel Snipe) sont des dessins. Les barres de l'examen d'Écho reprennent les scores par version de `dossiers.ts` (93, 93, 90, 77, 90, 97, 93, 93, 93, 93, 93) ; seules v3.1, v12 et v19 sont étiquetées sous l'axe. L'axe vertical ne part pas de zéro : il est marqué coupé (`≈`, sur l'axe et au pied de chaque barre) entre 0 % et 55 %. Le score écrit au-dessus d'une barre est toujours celui de la barre allumée (la v19 au repos, la version examinée au survol), plus celui de la v12 en magenta.
+Le seuil d'Écho est un outil d'exploration pour le visiteur : aucun texte ne dit que 90 % est le seuil réel du projet. L'axe part toujours de zéro.
 
 ## Boîte à outils (`TOOLS` dans `src/content.ts`)
 

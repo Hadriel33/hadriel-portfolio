@@ -1,5 +1,5 @@
 // Le voyage (v6) : le monde de l'accueil, rendu par le moteur de glyphes (src/engine/).
-// Un voyageur traverse le marais de nuit, le long d'un sentier éclairé de torches. À chaque stèle, une compétence
+// Un voyageur traverse le marais au couchant, sur une chaussée de dalles bordée de lumières. À chaque stèle, une compétence
 // devient une pièce de son équipement : la lanterne (Data), les bottes (UX/UI), la lame (Tech), la cape (Marketing),
 // le serpent (IA). Il marche au rythme du scroll : on arrête de défiler, il s'arrête ; on remonte, il fait demi-tour.
 // Au bout, la porte de pierre, puis la salle des projets (les cartes sont dans le DOM, voir matrix.ts).
@@ -11,6 +11,7 @@ import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
 import { makeGround, makeRock, makeTorch, Grass, Sparks, rng, fbm, logoGeometry } from './engine/props'
 import { Hero, lantern, blade, snakeCoil, bootMesh, type Piece } from './engine/hero'
 import { buildSanctuary } from './sanctuaire'
+import { buildCauseway, buildLilies, pillar, DECK, WATER, type Plaza } from './chaussee'
 
 export type WorldState = {
   open: number // 0..1 l'accueil se met en place
@@ -35,7 +36,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
 
 // ---------- le plan ----------
 /** Le sentier : abscisse du milieu du chemin pour une profondeur z. */
-export const pathX = (z: number) => 2.0 * Math.sin(z * 0.07) + 1.1 * Math.sin(z * 0.023 + 1)
+// une courbe ample, à peine : la route fuit loin devant et la porte reste au bout du regard
+export const pathX = (z: number) => 1.15 * Math.sin(z * 0.052 + 0.4) + 0.9 * Math.sin(z * 0.021 + 1)
 const START_Z = 3
 // à l'accueil, il nous tourne le dos, à peine tourné vers son feu : il regarde le couchant et, au bout du sentier, la porte
 const HOME_YAW = Math.PI + 0.42
@@ -291,7 +293,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     sunDir: SUN.clone(), moonDir: V(-0.267, 0.03, 0.963).normalize(), silhouette: C('#0d0c1c'),
     backdrop: 0.5, glyphs: 1.35, clouds: 1, stars: 1, fogNear: 18, fogFar: 74, far: 200, time: 0,
   }
-  const gr = new GlyphRenderer(canvas, scene, camera, { cell: 7, ss: 1, bloom: 0.75, fill: 0.1, sky })
+  const gr = new GlyphRenderer(canvas, scene, camera, { cell: 7, ss: 1, bloom: 0.75, fill: 0.1, refl: true, sky })
   // la grille de glyphes fixe la finesse : au-delà de 1,5 pixel physique par pixel CSS, le gain ne se voit pas
   gr.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
   // la lumière du voyage ; réappliquée à chaque image (la fiche du CV et les dioramas ont leur propre lumière sur
@@ -349,56 +351,41 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   // crêtes, puis les shaders (compilés en trois fois), puis la première image ; le reste du décor suit (voir `jobs`).
   const boot: (() => void)[] = []
 
-  // --- sol, sentier, eau ---
+  // --- l'eau, la chaussée, les îlots ---
+  // La route est plate, à 35 cm au-dessus de l'eau ; tout le reste est de l'eau, d'où sortent quelques îlots bas.
+  const PLAZAS: Plaza[] = [
+    { x: pathX(START_Z), z: START_Z, r: 3.3 },
+    ...STATIONS.map((s) => ({ x: pathX(s.z) + s.side * 2.05, z: s.z, r: 1.75 })),
+    { x: pathX(GATE_Z + 2), z: GATE_Z + 2.4, r: 5.6 },
+  ]
   let ground: ReturnType<typeof makeGround> | null = null
-  boot.push(() => {
-    ground = makeGround(110, 170, lite ? 140 : 220, 0.5)
-    ground.mesh.position.z = -55
-  })
-  // le sol est décalé de -55 en z : on aplanit le chemin et on creuse les mares en modifiant ses sommets
+  const H = (x: number, z: number) => {
+    const dx = Math.abs(x - pathX(z))
+    if (dx < 1.45) return DECK
+    for (const p of PLAZAS) if (Math.hypot(x - p.x, z - p.z) < p.r) return DECK
+    // des îlots : rares, bas, jamais contre la route
+    const n = fbm(x * 0.085 + 7, 0, z * 0.085, 3) - 0.1
+    return -1.1 + clamp(n * 5) * 1.15 * clamp((dx - 3.6) / 2.5) + fbm(x * 0.5, 3, z * 0.5, 2) * 0.12
+  }
+  boot.push(() => { ground = makeGround(110, 170, lite ? 110 : 170, 0.5); ground.mesh.position.z = -55 })
   boot.push(() => {
     const p = ground!.mesh.geometry.attributes.position as THREE.BufferAttribute
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i) - 55
-      const dx = Math.abs(x - pathX(z))
-      let y = p.getY(i) * clamp((dx - 1.2) / 3, 0.15, 1) // le sentier est presque plat
-      const pond = fbm(x * 0.08 + 7, 0, z * 0.08, 3)
-      if (dx > 5 && pond > 0.12) y -= (pond - 0.12) * 4 // des mares sur les côtés
-      p.setY(i, y)
+      const x = p.getX(i), z = p.getZ(i) - 55, y = H(x, z)
+      p.setY(i, y === DECK ? -1.1 : y)
     }
     ground!.mesh.geometry.computeVertexNormals()
     scene.add(ground!.mesh)
   })
-  const H = (x: number, z: number) => {
-    if (!ground) return 0 // (le voyageur peut arriver avant le sol : il est recalé à chaque image)
-    const dx = Math.abs(x - pathX(z))
-    let y = ground.height(x, z + 55) * clamp((dx - 1.2) / 3, 0.15, 1)
-    const pond = fbm(x * 0.08 + 7, 0, z * 0.08, 3)
-    if (dx > 5 && pond > 0.12) y -= (pond - 0.12) * 4
-    return y
-  }
-  // l'eau du marais s'étend jusqu'à l'horizon : elle prend le reflet du couchant, le sol ne s'arrête plus net
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(700, 700, 1, 1).rotateX(-Math.PI / 2), lit('eau', { grain: 0.3, grainScale: 1.5 }))
-  water.position.set(0, -0.32, -55)
+  // l'eau s'étend jusqu'à l'horizon : un miroir (voir REFL_F dans renderer.ts), le couchant y descend jusqu'à nos pieds
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(700, 700, 1, 1).rotateX(-Math.PI / 2), lit('eau', { grain: 0.1, grainScale: 1.5 }))
+  water.position.set(0, WATER, -55)
   scene.add(water)
-  // le sentier : un ruban de terre battue qui suit la courbe
+  let deck: THREE.Object3D | null = null
   boot.push(() => {
-    const n = 220, w = 1.5
-    const pos: number[] = [], idx: number[] = []
-    for (let i = 0; i <= n; i++) {
-      const z = START_Z + 6 - (i / n) * (START_Z + 6 - HALL_Z + 4)
-      const x = pathX(z)
-      for (const s of [-1, 1]) {
-        const ww = w * (1 + fbm(z * 0.3, s, 0, 2) * 0.25)
-        pos.push(x + s * ww, H(x + s * ww, z) + 0.03, z)
-      }
-      if (i < n) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) }
-    }
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-    g.setIndex(idx)
-    g.computeVertexNormals()
-    scene.add(new THREE.Mesh(g, lit('terre', { grain: 0.7, grainScale: 3 })))
+    const cw = buildCauseway(pathX, START_Z + 11, GATE_Z + 4, PLAZAS)
+    deck = cw.group
+    scene.add(cw.group)
   })
 
   // --- le décor se construit par morceaux, après la première image ---
@@ -418,15 +405,15 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   // --- rochers, saules, roseaux ---
   const R = rng(21)
   const rocks: { z: number; x: number; s: number; i: number; ry: number }[] = []
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 30; i++) {
     const z = START_Z - R() * (START_Z - GATE_Z + 4), side = R() < 0.5 ? -1 : 1
-    rocks.push({ z, x: pathX(z) + side * (2.6 + R() * 12), s: 0.3 + R() * 1.1, i, ry: R() * 6 })
+    rocks.push({ z, x: pathX(z) + side * (4.2 + R() * 12), s: 0.3 + R() * 1.0, i, ry: R() * 6 })
   }
   rocks.sort((a, b) => b.z - a.z) // du feu de camp vers la porte
   const rockList: THREE.Object3D[] = [] // (atelier : pour vérifier les plans des arrêts)
   for (const r of rocks) jobs.push(() => {
     const rk = makeRock(r.s, r.i + 3)
-    rk.position.set(r.x, H(r.x, r.z) - 0.15, r.z)
+    rk.position.set(r.x, Math.max(H(r.x, r.z), WATER) - 0.08, r.z)
     rk.rotation.y = r.ry
     scene.add(rk)
     if (import.meta.env.DEV) rockList.push(rk)
@@ -441,7 +428,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   const wv = V()
   for (let i = 0; i < 14; i++) {
     const z = START_Z - 4 - i * 7.2 - R() * 3, side = i % 2 ? -1 : 1
-    let x = pathX(z) + side * (5 + R() * 6)
+    let x = pathX(z) + side * (8.4 + R() * 5)
     const hh = 4.5 + R() * 2
     // chaque stèle se tient dans une clairière : le saule qui serait juste derrière elle, ou là où se tient la caméra
     // de l'arrêt (de l'autre côté du sentier), recule au loin ; sinon, à l'arrêt, ses rameaux tombent du haut de
@@ -450,7 +437,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     if (clear) x = pathX(z) + side * (17 + (x - pathX(z)) * side * 0.5)
     jobs.push(() => {
       const t = willow(i + 1, hh, trunks, frondPts)
-      t.position.set(x, H(x, z) - 0.2, z)
+      t.position.set(x, Math.max(H(x, z), WATER - 0.35) - 0.2, z)
       scene.add(t)
       t.updateMatrixWorld(true)
       frondPts = t.userData.fronds()
@@ -459,22 +446,37 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       fronds.grow(FRONDS)
     })
   }
-  const grass = new Grass(lite ? 22000 : 52000, (r) => {
-    const z = START_Z + 8 - r() * (START_Z + 8 - GATE_Z + 2)
-    const x = pathX(z) + (r() - 0.5) * 34
-    const dx = Math.abs(x - pathX(z))
-    if (dx < 1.25 && r() < 0.9) return null // le sentier reste dégagé
-    const y = H(x, z)
-    if (y < -0.3) return null // pas d'herbe sous l'eau
-    const reed = y < -0.05 || dx > 9
-    const k = 0.5 + r() * 0.5
-    return reed
-      ? { x, y, z, h: 0.5 + r() * 0.8, tint: new THREE.Color(0.36 * k, 0.4 * k, 0.24 * k) }
-      : { x, y, z, h: 0.12 + r() * 0.3, tint: new THREE.Color(0.24 * k, 0.42 * k, 0.28 * k) }
+  // des touffes de joncs, au bord des îlots et des piles : serrées, presque droites, et de l'eau nue entre elles
+  // (l'ancienne herbe semait 52 000 brins au hasard : des bâtonnets partout, aucune forme)
+  const NREED = lite ? 1500 : 3400, tuft = { x: 0, z: 0, n: 0, h: 1, dry: 0 }
+  const reeds = new Grass(NREED, (r) => {
+    if (tuft.n-- <= 0) {
+      const z = START_Z + 2 - r() * (START_Z + 2 - GATE_Z), sd = r() < 0.5 ? -1 : 1
+      tuft.x = pathX(z) + sd * (3.4 + r() * r() * 15); tuft.z = z; tuft.n = 14 + Math.floor(r() * 16); tuft.h = 0.6 + r() * 0.75; tuft.dry = r()
+      if (PLAZAS.some((p) => Math.hypot(tuft.x - p.x, tuft.z - p.z) < p.r + 0.7)) tuft.n = 0
+    }
+    if (tuft.n <= 0) return null
+    const a = r() * 6.283, d = r() * 0.24, k = 0.45 + r() * 0.5
+    const x = tuft.x + Math.cos(a) * d * 1.5, z = tuft.z + Math.sin(a) * d
+    return { x, y: Math.max(H(x, z), WATER) - 0.04, z, h: tuft.h * (0.6 + r() * 0.6), tint: new THREE.Color(mix(0.26, 0.56, tuft.dry) * k, mix(0.38, 0.4, tuft.dry) * k, mix(0.28, 0.2, tuft.dry) * k) }
   }, 5, true)
-  gr.overlay.add(grass.mesh)
-  // l'herbe pousse par paquets, entre les autres travaux (elle se densifie partout à la fois)
-  for (let n = 0; n < (lite ? 22000 : 52000); n += 2000) jobs.splice(Math.min(jobs.length, (n / 2000) * 3), 0, () => grass.grow(2000))
+  reeds.mat.uniforms.uWind.value = 0.07
+  gr.overlay.add(reeds.mesh)
+  jobs.push(() => { reeds.grow(NREED) })
+  jobs.push(() => {
+    const lilies = buildLilies(pathX, START_Z + 4, GATE_Z + 6, lite ? 420 : 900, (x, z) => H(x, z) < WATER && !PLAZAS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 0.4))
+    scene.add(lilies)
+  })
+  // les restes d'une grande allée : des piles en ruine par paires, de plus en plus petites vers la porte
+  for (let i = 0; i < 7; i++) for (const sd of [-1, 1]) {
+    const z = START_Z - 8 - i * 13, x = pathX(z) + sd * (8.6 + ((i * 7 + sd) % 3) * 0.35), hh = [4.2, 2.0, 4.9, 3.0, 4.6, 1.5, 3.8, 5.0][(i * 3 + (sd > 0 ? 0 : 5)) % 8]
+    jobs.push(() => {
+      const pl = pillar(i * 2 + sd, hh)
+      pl.position.set(x, WATER - 0.5, z); pl.rotation.y = 0.1 * sd
+      scene.add(pl)
+      if (import.meta.env.DEV) rockList.push(pl)
+    })
+  }
 
   // --- torches le long du sentier ---
   const torches: { flame: THREE.Mesh; p: THREE.Vector3; camp?: boolean }[] = []
@@ -483,7 +485,11 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       const side = k % 2 ? -1 : 1
       const x = pathX(z) + side * 1.9
       const t = makeTorch()
-      t.group.position.set(x, H(x, z), z)
+      // chaque torche a sa pile de pierre, au ras de la bordure
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.2, 0.5), lit('pavé', { grainScale: 6 }))
+      foot.position.set(x, DECK - 0.5, z)
+      scene.add(foot)
+      t.group.position.set(x, DECK + 0.1, z)
       scene.add(t.group)
       t.group.updateMatrixWorld(true)
       torches.push({ flame: t.flame, p: t.flame.getWorldPosition(V()).add(V(0, 0.15, 0)) })
@@ -686,7 +692,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   const HOME = V(pathX(START_Z), 0, START_Z), stopCam = V(), stopLook = V(), sv = V(), sv2 = V()
   const GATE_CAM = [V(pathX(GATE_Z) + 0.6, 2.4, GATE_Z + 12.5), V(pathX(GATE_Z) + 0.6, 2.4, GATE_Z + 18)], GATE_LOOK = V(pathX(GATE_Z), 5.9, GATE_Z)
   const HALL_CAM = V(pathX(GATE_Z), 3.4, HALL_Z + 9.5), HALL_LOOK = V(pathX(GATE_Z), 2.0, HALL_Z - 6), LINTEL = V(pathX(GATE_Z), 6.4, GATE_Z + 2.0)
-  const FILL = new THREE.Color('#a9bcff'), fillC = new THREE.Color(), pieceC = new THREE.Color(), FIREFLY = new THREE.Color(0.8, 1.35, 0.4)
+  const FILL = new THREE.Color('#ffe9cf'), fillC = new THREE.Color(), pieceC = new THREE.Color(), FIREFLY = new THREE.Color(0.8, 1.35, 0.4)
   // les torches les plus proches (indices et distances), triées sur place
   const nearI = new Int32Array(6), nearD = new Float64Array(6)
 
@@ -713,7 +719,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     level++
     if (level === 1) resize()
     else if (level === 2) { gr.renderer.setPixelRatio(1); resize() }
-    else if (level === 3) { gr.p.bloom = 0.4; grass.mesh.visible = !lite }
+    else if (level === 3) { gr.p.bloom = 0.4 }
   }
 
   function frame() {
@@ -792,7 +798,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
         } else hero.equip(o.s.piece, o.level)
       }
       hero.update(dt)
-      grass.mat.uniforms.uPush.value.copy(hero.root.position)
+      reeds.mat.uniforms.uPush.value.copy(hero.root.position)
     }
 
     // --- caméra : elle tourne autour du voyageur, du portrait de face (accueil) à la vue de jeu (derrière, en hauteur) ---
@@ -802,21 +808,22 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const k = sss(clamp(open * 0.1 + leave * 0.9))
     // angle autour du voyageur, mesuré depuis +z (derrière lui quand il regarde le sentier)
     const az = mix(nw ? 0.02 : 0.16, nw ? 0.1 : 0.32, k)
-    const dist = mix(nw ? 9.6 : 6.6, nw ? 5.6 : 4.4, k)
-    const camH = mix(1.2, nw ? 3.0 : 2.3, k)
+    const dist = mix(nw ? 9.6 : 6.6, nw ? 5.4 : 4.5, k)
+    const camH = mix(1.2, nw ? 2.7 : 2.05, k)
     cam.set(hp.x + Math.sin(az) * dist, hp.y + camH, hp.z + Math.cos(az) * dist)
     // derrière l'épaule : on regarde loin devant, le sentier s'enfonce vers la lune
     // sur mobile, le voyageur se tient plus bas, entre le titre et l'accroche
     // sur mobile, on regarde moins loin : le voyageur reste au centre de l'écran, pas au bord
-    look.set(hp.x - (nw ? 0 : 0.3) * k, hp.y + mix(nw ? 1.62 : 1.42, nw ? 1.0 : 1.25, k), hp.z - (nw ? 2.2 : 5) * k)
+    look.set(hp.x - (nw ? 0 : 0.3) * k, hp.y + mix(nw ? 1.62 : 1.42, nw ? 1.0 : 1.25, k), hp.z - (nw ? 5 : 8) * k)
     // à l'accueil, le voyageur passe dans le tiers droit (le titre occupe la gauche)
     viewShift = mix(nw ? 0 : -0.2, 0, sss(leave))
     // l'arrêt : la caméra se rapproche et cadre le voyageur avec la stèle (de l'autre côté du sentier)
-    let stop: StopObj | null = null
+    let stop: StopObj | null = null, stopK = 0
     for (const o of stationObjs) if (!stop || o.hk > stop.hk) stop = o
     if (stop && stop.hk > 0.001 && hero) {
       shotFor(stop, hp, nw, stopCam, stopLook)
       const kk = sss(stop.hk) * (1 - sss((d - 0.86) / 0.04))
+      stopK = kk
       cam.lerp(stopCam, kk)
       look.lerp(stopLook, kk)
     }
@@ -843,7 +850,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     camera.position.copy(camS)
     camera.lookAt(lookS)
     // en portrait, la salle s'ouvre un peu plus large : la baie ne passe pas derrière le titre
-    camera.fov = mix(30, 36, k) + hallK * (nw ? 8 : 0) + sss(S.dash) * 24
+    // en marche, le cadre s'ouvre (la route fuit, les bornes défilent) ; à l'arrêt, il se resserre sur la stèle
+    camera.fov = mix(30, mix(47, 36, Math.max(stopK, gate)), k) + hallK * (nw ? 8 : 0) + sss(S.dash) * 24
     if (Math.abs(viewShift) > 0.001) camera.setViewOffset(w, h, viewShift * w, 0, w, h)
     else camera.clearViewOffset()
     camera.updateProjectionMatrix()
@@ -878,7 +886,9 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       // dans la salle, les braseros portent plus loin : des flaques chaudes sur les dalles et les colonnes
       // dans la salle, les braseros des niches font des flaques chaudes serrées : la roche autour reste sombre
       setPoint(1 + j, o.p, (camp ? 7 : 5.5) * (1 - hallK * 0.18), '#ff9a3c', (camp ? 2.6 : 2.0) * fl * (1 + hallK * 0.25))
-      o.flame.scale.set(1, fl * 1.1, 1)
+      // de tout près, le cœur de braise deviendrait un gros cône plein : il s'efface, les étincelles font la flamme
+      const nk = 0.12 + 0.88 * sss((Math.sqrt(o.p.distanceToSquared(camS)) - 1.6) / 3.2)
+      o.flame.scale.set(nk, fl * 1.1 * nk, nk)
     }
     for (const o of stationObjs) {
       o.item.visible = !o.done
@@ -889,7 +899,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // à mi-hauteur : le buste et les jambes ; à la prise d'une pièce, un éclair de sa couleur l'enveloppe
     const fk = reduced ? 0 : Math.max(0, 1 - (t - flashT) / 1.4)
     const fill = fillC.copy(FILL).lerp(flashCol, fk * 0.85)
-    if (!inHall) setPoint(6, sv.set(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 6 + fk * 2, fill, 1.5 + fk * 1.3)
+    if (!inHall) setPoint(6, sv.set(hp.x + 0.5, hp.y + 1.3, hp.z + 1.5), 5 + fk * 2, fill, 0.95 + fk * 1.5)
     // la prochaine pièce flotte au-dessus de sa stèle, dans sa lumière
     let next: StopObj | null = null
     for (const o of stationObjs) if (!o.done) { next = o; break }
@@ -925,11 +935,11 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       }
       if (Math.random() < 0.35) {
         const z = camS.z - 4 - Math.random() * 26, x = pathX(z) + (Math.random() - 0.5) * 22
-        sparks.emit(x, H(x, z) + 0.3 + Math.random() * 1.4, z, (Math.random() - 0.5) * 0.2, 0.04, (Math.random() - 0.5) * 0.2, 3 + Math.random() * 3, Math.random() < 0.5 ? '.' : '*', FIREFLY, 0.13)
+        sparks.emit(x, WATER + 0.3 + Math.random() * 1.4, z, (Math.random() - 0.5) * 0.2, 0.04, (Math.random() - 0.5) * 0.2, 3 + Math.random() * 3, Math.random() < 0.5 ? '.' : '*', FIREFLY, 0.13)
       }
     }
     sparks.tick(dt)
-    grass.update(t)
+    reeds.update(t)
     fronds.update(t)
 
     // --- étiquettes : visibles quand le voyageur est à la stèle ---
@@ -998,7 +1008,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       // un clic dans le décor : une gerbe de glyphes jaillit du sol à cet endroit
       const ray = new THREE.Raycaster()
       ray.setFromCamera(new THREE.Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), camera)
-      const hit = ground && ray.intersectObject(ground.mesh)[0]
+      const hit = ray.intersectObjects(deck ? [deck, water] : [water])[0]
       if (!hit) return
       for (let i = 0; i < 40; i++) {
         const a = Math.random() * Math.PI * 2, s = 0.6 + Math.random() * 1.6
