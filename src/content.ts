@@ -7,7 +7,7 @@ export const PERSON = {
   last: 'Dié',
   role: 'Data · UX/UI · Tech · Marketing · IA',
   city: 'Bordeaux',
-  pitch: 'Padel Snipe, je l’ai conçu, codé et lancé seul : 2 992 commits depuis mars 2026, et ses impressions Google multipliées par 11 en cinq mois.',
+  pitch: 'Un produit commence dans le flou. Je pars d’une question, je trace la route, et je la suis jusqu’au lancement.',
   github: 'https://github.com/Hadriel33',
 }
 
@@ -94,7 +94,7 @@ export const PROJECTS: Project[] = [
     ],
     stack: ['Next.js', 'Supabase', 'BullMQ', 'Railway', 'Stripe', 'Capacitor'],
     figures: [
-      { v: '~190', l: 'comptes créés' },
+      { v: '190', l: 'comptes créés, environ' },
       { v: '5', l: 'langues' },
       { v: '81', l: 'articles SEO' },
     ],
@@ -142,7 +142,7 @@ export const PROJECTS: Project[] = [
     figures: [
       { v: '64 388', l: 'conversations analysées' },
       { v: '7,06 %', l: 'conversion du Compagnon IA' },
-      { v: '×4,8', l: 'un visiteur récurrent achète plus' },
+      { v: '4,8 fois', l: 'plus d’achats chez un visiteur récurrent' },
     ],
     line: 'Refonte du site : 127 tickets de recette suivis',
     bg: '#e9e3d6', ink: '#1b1a17', accent: '#c4472d', visual: 'rhinov',

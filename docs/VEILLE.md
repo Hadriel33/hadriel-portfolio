@@ -68,3 +68,12 @@ Source : https://x.com/Skirook/status/2132855753224380909 (quatre vidéos, lues 
 | Papillon | Sujet unique très contrasté (rose sur noir), points denses, fleurs blanches en éclats | Le sujet d'un plan doit ressortir en clair ; le fond reste calme |
 | Méduse | Fines annotations techniques (« PULSE 0.50 Hz », « BELL Ø 37.8 cm ») reliées au sujet par des traits de 1 px, en mono minuscule | Pour les chiffres : des légendes reliées à l'objet par un trait fin, à la manière d'un relevé. Utile pour les dioramas et les tableaux de bord |
 | Anneaux | Volumes en trame (dither) gris-bleu, ombres franches | La trame donne du volume sans couleur ; à essayer sur la pierre et le métal |
+
+## 22 déc. 2026 : relecture complète et sites primés de 2026
+
+| Source | Ce qu'on en retient | Où c'est appliqué |
+|---|---|---|
+| [Codrops, « More Than a Portfolio »](https://tympanus.net/codrops/2026/04/28/more-than-a-portfolio-building-a-scroll-driven-3d-world-with-something-to-say/) | un monde 3D au scroll n'a d'intérêt que s'il a quelque chose à dire ; des points d'arrêt nets | l'histoire des cinq obstacles |
+| [Utsubo, sites three.js 2026](https://www.utsubo.com/blog/best-threejs-websites-2026) | la 3D sert le récit, avec retenue | une seule scène suivie, le reste en texte net |
+| [Awwwards, Ribbit](https://www.awwwards.com/ribbit-case-study.html) | l'équipe a renoncé à un effet qui n'était pas fluide partout | 502 objets dessinés à l'accueil ramenés à 199 |
+| [Guide portfolio produit, Masai](https://www.masaischool.com/resources/projects/product-management-portfolio-projects/index.md) (blog commercial) | options envisagées, arbitrage, mesure, et ce qu'on ne sait pas | `src/decisions.ts` |

@@ -30,20 +30,20 @@ export type Dossier = {
   stack?: string[] // idem pour les outils
 }
 
-const GSC = 'Google Search Console, 28 jours glissants, relevés du 3 juin et du 2 nov. 2026, notés dans la stratégie SEO de Padel Snipe'
-const BRAVE = 'Journal des mentions par les IA, relevé chaque semaine dans Brave Search sur 12 puis 18 recherches commerciales, de mai à déc. 2026'
+const GSC = 'Google Search Console, relevés du 3 juin et du 2 nov. 2026'
+const BRAVE = 'Mon relevé hebdomadaire dans Brave Search, mai à déc. 2026'
 const LH = 'Lighthouse 12 sur padelsnipe.com/fr, mesuré le 8 déc. 2026'
-const GH = 'Historique GitHub de Padel Snipe et comptage dans le code, 8 déc. 2026'
-const ECHO = 'Bilan chiffré d’Écho (tests, score, coûts), 3 déc. 2026'
+const GH = 'GitHub et code de Padel Snipe, 8 déc. 2026'
+const ECHO = 'Bilan chiffré d’Écho, 3 déc. 2026'
 const VV_CODE = 'Comptage du code Java de Village Vivant, 9 déc. 2026'
-const NX = 'Livrables de Nexta : inventaire des sources, liste des Skills et feuille de route, rendus le 21 mai 2026'
+const NX = 'Livrables de Nexta, 21 mai 2026'
 const OAE_J = 'Prototype de la jauge de dons, grille des paliers'
 const OAE_L = 'Page de la campagne de dons d’Orchestre à l’École'
 const SMASH_DOC = 'Journal de développement du jeu, « Où on en est », du 26 sept. au 19 oct. 2026'
 const RH_RECETTE = 'Mon suivi de recette de la refonte, 4 juin 2026'
 const RH_KPI = 'Ma grille « KPIs rebranding », 4 juin 2026'
-const RH_BLOG = 'Mon e-mail à l’équipe, « Nouveau blog : 2 décisions à prendre », 25 nov. 2026'
-const RH_NOEL = 'Mon plan de marquage V2 du diagnostic déco de Noël (nov. 2026), validé par le partenaire le 23 nov. 2026'
+const RH_BLOG = 'Mon e-mail à l’équipe sur le nouveau blog, 25 nov. 2026'
+const RH_NOEL = 'Mon plan de marquage V2, nov. 2026'
 const RH_COACH = 'Coach Cadeaux, retours de recette du partenaire que j’ai triés, 3 nov. 2026'
 const RH_EVOL = 'Deck « Évolutions IA 05/26, cahier des charges », 17 juin 2026'
 
@@ -77,7 +77,7 @@ export const DOSSIERS: Record<string, Dossier> = {
     ],
     kpis: [
       { v: '×11', l: 'impressions Google en 5 mois (604 → 6 898 sur 28 jours)', src: GSC },
-      { v: '16 / 18', l: 'recherches commerciales où le site sort dans Brave Search (0 / 12 en mai)', src: BRAVE },
+      { v: '0,43 s', l: 'pour verrouiller un créneau, une fois détecté (médiane)', src: 'Médiane publiée sur padelsnipe.com, relevé du 22 oct. 2026' },
       { v: '100', l: 'score SEO Lighthouse, bureau et mobile', src: LH },
       { v: '2 992', l: 'commits depuis mars 2026, seul', src: GH },
     ],
@@ -139,7 +139,7 @@ export const DOSSIERS: Record<string, Dossier> = {
     gallery: [{ src: './shots/echo.webp', alt: 'Écho, l’agent de fidélisation de Biped', mobile: true }],
     kpis: [
       { v: '0,84', l: 'AUC du score de risque, sur 92 clients jugés (0,5 = hasard)', src: ECHO },
-      { v: '93 %', l: 'cas réussis sur un jeu de test séparé (28 sur 30)', src: ECHO },
+      { v: '471', l: 'tests automatiques', src: ECHO },
       { v: '59 vs 18 %', l: 'clients qui reviennent, suivis dans HubSpot ou non', src: ECHO },
       { v: '0,5 ct', l: 'coût de l’IA par tâche réussie', src: ECHO },
     ],
@@ -203,7 +203,7 @@ export const DOSSIERS: Record<string, Dossier> = {
     hero: './shots/campus.webp',
     gallery: [{ src: './shots/campus.webp', alt: 'Post-it campus sur mobile', mobile: true }],
     kpis: [
-      { v: '97 %', l: 'tri « Pour moi » juste (73 % par mots-clés)', src: 'Deck de présentation de Post-it campus' },
+      { v: '40', l: 'annonces annotées à la main pour juger la modération', src: 'Évaluation de la modération de Post-it campus, 1er oct. 2026' },
       { v: '94 %', l: 'bonnes décisions de modération', src: 'Deck Post-it campus' },
       { v: '10 / 10', l: 'arnaques bloquées en test', src: 'Deck Post-it campus' },
     ],
@@ -364,9 +364,9 @@ export const DOSSIERS: Record<string, Dossier> = {
       { src: './shots/nexta/bureau-dashboards.webp', alt: 'La page des dashboards : vue du DG et vue croissance' },
     ],
     kpis: [
-      { v: '27', l: 'sources croisées dans l’audit', src: NX },
-      { v: '12', l: 'Skills Claude, répartis dans 3 routines', src: NX },
-      { v: '28', l: 'actions sur 90 jours, en 3 phases', src: NX },
+      { v: '4 min', l: 'de lecture le lundi, pour le DG', src: 'Présentation de Nexta' },
+      { v: '12', l: 'recommandations, chacune liée à un indicateur', src: NX },
+      { v: '13', l: 'pages dans le cockpit', src: 'Pages du cockpit de Nexta' },
       { v: '20 €', l: 'par mois pour tout faire tourner', src: 'Présentation technique de Nexta' },
     ],
     tabs: [

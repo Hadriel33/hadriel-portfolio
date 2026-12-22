@@ -1,7 +1,8 @@
-// Section #ia : comment Hadriel construit avec l'IA, en un rapport interactif (la façon de lire d'un Power BI, la
-// matière du site). Choisir un projet recalcule tout : le graphique, la fiche de la barre choisie, les deux repères, la
-// chaîne « qui fait quoi ». On clique une barre, on déplace un seuil, on change de vue ; les données se lisent aussi
-// en tableau. Données : src/iadata.ts (tout vient de dossiers.ts).
+// Le graphique à manipuler d'une page projet : la façon de lire d'un Power BI, la matière du site. On clique une barre,
+// on déplace un seuil, on change de vue, le reste suit ; dessous, la chaîne « qui fait quoi » (IA, outil, humain).
+// Il vivait dans une section de l'accueil : c'était une redite des projets (retour d'Hadriel, 22 déc.). Il est
+// maintenant dans chaque projet, et sa série ne se répète pas dans les volets du tableau de bord.
+// Données : src/iadata.ts (tout vient de dossiers.ts).
 //
 // Le graphique est un paysage : les barres sont des tours de glyphes au couchant, posées sur l'eau qui les reflète.
 // Le shader ne dessine que la matière ; les axes, les étiquettes, le seuil et l'infobulle sont du vrai texte, net.
@@ -14,7 +15,7 @@ import { canRender3D } from './journey'
 import { engineAtlas, ai, ACOLS, AROWS } from './engine/atlas'
 import './ia.css'
 
-type Opts = { reduced: boolean; typo: (n: Node) => void }
+type Opts = { id: string; accent: string; scroller: HTMLElement; reduced: boolean; typo: (n: Node) => void }
 const MAX = 32
 const RAMP = ' .:-=+*#%@'
 const WHO: Record<Who, string> = { ia: 'IA', outil: 'outil', humain: 'humain' }
@@ -93,7 +94,7 @@ void main() {
 }`
 
 /** La matière du graphique : un canvas WebGL, ou rien (les barres CSS prennent le relais). */
-function scape(host: HTMLElement, reduced: boolean) {
+function scape(host: HTMLElement, root: HTMLElement, reduced: boolean) {
   const u = {
     uAtlas: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uCell: { value: new THREE.Vector2(4, 7) },
     uPlot: { value: new THREE.Vector4() }, uV: { value: new Array<number>(MAX).fill(0) }, uOn: { value: new Array<number>(MAX).fill(1) },
@@ -101,9 +102,9 @@ function scape(host: HTMLElement, reduced: boolean) {
     uIdx: { value: [...RAMP].map(ai) }, uAcc: { value: new THREE.Vector3(1, 1, 1) },
   }
   const goal = { v: new Array<number>(MAX).fill(0), on: new Array<number>(MAX).fill(1), acc: new THREE.Vector3(1, 1, 1), t0: 0 }
-  let cv = document.createElement('canvas'), r: THREE.WebGLRenderer | null = null, quad: FullScreenQuad | null = null
+  const cv = document.createElement('canvas'); let r: THREE.WebGLRenderer | null = null, quad: FullScreenQuad | null = null
   cv.setAttribute('aria-hidden', 'true'); host.prepend(cv)
-  let visible = false, seen = reduced, raf = 0, last = 0, dropT = 0, fonts = false, plot = { x: 0, y: 0, w: 1, h: 1 }
+  let visible = false, seen = reduced, raf = 0, last = 0, fonts = false, plot = { x: 0, y: 0, w: 1, h: 1 }
   const ensure = () => {
     if (r || !fonts) return
     try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'low-power' }) } catch { return }
@@ -144,17 +145,17 @@ function scape(host: HTMLElement, reduced: boolean) {
   }
   const wake = () => { ensure(); if (reduced) snap(); else if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(loop) } }
   const release = () => {
+    document.removeEventListener('visibilitychange', onVis); visible = false
     if (!r) return
     cancelAnimationFrame(raf); raf = 0
     u.uAtlas.value?.dispose(); u.uAtlas.value = null
     ;(quad!.material as THREE.Material).dispose(); quad!.dispose(); quad = null
     r.dispose(); r.forceContextLoss(); r = null
-    const fresh = cv.cloneNode(false) as HTMLCanvasElement; cv.replaceWith(fresh); cv = fresh
   }
-  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) wake() }, { rootMargin: '80px 0px' }).observe(host)
-  new IntersectionObserver(([en]) => { if (en.intersectionRatio > 0.35 && !seen) { seen = true; goal.t0 = performance.now() } }, { threshold: [0, 0.35] }).observe(host)
-  new IntersectionObserver(([en]) => { clearTimeout(dropT); if (!en.isIntersecting) dropT = window.setTimeout(release, 20000) }, { rootMargin: '150% 0px' }).observe(host)
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && visible) wake() })
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) wake() }, { root, rootMargin: '80px 0px' }).observe(host)
+  new IntersectionObserver(([en]) => { if (en.intersectionRatio > 0.35 && !seen) { seen = true; goal.t0 = performance.now() } }, { root, threshold: [0, 0.35] }).observe(host)
+  const onVis = () => { if (!document.hidden && visible) wake() }
+  document.addEventListener('visibilitychange', onVis)
   document.fonts.load('48px "Departure Mono"').catch(() => null).then(() => { fonts = true; if (visible) wake() })
   return {
     /** `fresh` : un autre jeu de données (les barres repartent de l'eau) ; sinon elles glissent */
@@ -171,14 +172,14 @@ function scape(host: HTMLElement, reduced: boolean) {
     show() { seen = true },
     pick(sel: number, hov: number) { u.uSel.value = sel; u.uHov.value = hov; if (reduced) draw() },
     layout(p: typeof plot) { plot = p; size() },
+    release,
   }
 }
 
-export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
-  const root = sec.querySelector<HTMLElement>('#bi')!
+/** Monte le graphique dans son bloc ; renvoie de quoi le défaire quand la page projet se ferme. */
+export function mountReport(root: HTMLElement, { id, accent, scroller, reduced, typo }: Opts): () => void {
   root.innerHTML = `
-    <div class="bi-slice" role="tablist" aria-label="Choisir un projet">${REPORT.map((s) => `<button type="button" role="tab" id="bi-t-${s.id}" aria-controls="bi-p" data-id="${s.id}" style="--acc:${s.accent}"><b>${esc(s.name)}</b><span>${esc(s.what)}</span></button>`).join('')}</div>
-    <div class="bi-body" id="bi-p" role="tabpanel">
+    <div class="bi-body">
       <figure class="bi-main">
         <figcaption><h3 class="bi-h"></h3><p class="bi-sub"></p></figcaption>
         <div class="bi-ctl"><div class="bi-views" role="group" aria-label="Choisir une vue"></div><label class="bi-line"><span class="bi-ll"></span><input type="range"><output></output></label></div>
@@ -187,20 +188,18 @@ export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
       </figure>
       <div class="bi-side">
         <div class="bi-card bi-pick" aria-live="polite"><p class="bi-k"></p><p class="bi-v"></p><p class="bi-d"></p></div>
-        <div class="bi-card bi-f0"><p class="bi-v"></p><p class="bi-d"></p></div>
-        <div class="bi-card bi-f1"><p class="bi-v"></p><p class="bi-d"></p></div>
       </div>
       <ol class="bi-flow" aria-label="Qui fait quoi"></ol>
-      <footer class="bi-foot"><p class="bi-src"></p><p class="bi-act"><button type="button" class="bi-tb" aria-expanded="false" aria-controls="bi-table">Voir les données</button><a class="bi-go"></a></p></footer>
+      <footer class="bi-foot"><p class="bi-src"></p><p class="bi-act"><button type="button" class="bi-tb" aria-expanded="false" aria-controls="bi-table">Voir les données</button></p></footer>
       <div class="bi-table" id="bi-table" hidden tabindex="0" role="region" aria-label="Les données du graphique"></div>
     </div>`
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!
   const plotEl = $('.bi-plot'), barsEl = $('.bi-bars'), tip = $('.bi-tip'), th = $('.bi-th'), range = $<HTMLInputElement>('.bi-line input'), out = $<HTMLOutputElement>('.bi-line output')
-  const tabs = [...root.querySelectorAll<HTMLButtonElement>('.bi-slice button')]
-  const gl = canRender3D() ? scape(plotEl, reduced) : null
+  const gl = canRender3D() ? scape(plotEl, scroller, reduced) : null
   root.classList.toggle('flat', !gl)
 
-  let sys: System = REPORT[0], view: View = sys.views[0], bars: Bar[] = view.bars, sel = view.sel, hov = -1, lv = 0
+  const sys: System = REPORT.find((s) => s.id === id)!
+  let view: View = sys.views[0], bars: Bar[] = view.bars, sel = view.sel, hov = -1, lv = 0
   const memo = new Map<string, { sel: number; lv: number }>() // un réglage survit quand on change de projet et qu'on revient
   const text = (el: Element, s: string) => { el.textContent = s; typo(el) }
 
@@ -226,7 +225,7 @@ export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
   const oks = () => bars.map((b, i) => (view.kind === 'waffle' ? i > 0 : !view.line || view.line.ok(b, i, lv))) // (la méthode simple reste grise)
   function paint(fresh = false) {
     const ok = oks()
-    gl?.set(bars.map((b) => b.v / view.max), ok, sys.accent, view.kind === 'waffle', fresh)
+    gl?.set(bars.map((b) => b.v / view.max), ok, accent, view.kind === 'waffle', fresh)
     gl?.pick(sel, hov)
     ;[...barsEl.children].forEach((el, i) => {
       const b = el as HTMLElement
@@ -282,30 +281,14 @@ export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
     $('.bi-src').innerHTML = `Source : ${srcHTML(v.src)}.${v.line && v.note ? ' ' + esc(v.note) : ''}`; typo($('.bi-src'))
     table(); place(); paint(true)
   }
-  function setSys(id: string, focus = false, touched = true) {
-    if (touched) gl?.show()
-    sys = REPORT.find((s) => s.id === id)!
-    root.style.setProperty('--acc', sys.accent)
-    for (const t of tabs) { const on = t.dataset.id === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus() }
-    $('.bi-body').setAttribute('aria-labelledby', 'bi-t-' + id)
-    const vs = $('.bi-views')
-    vs.hidden = sys.views.length < 2
-    vs.innerHTML = sys.views.map((v) => `<button type="button" data-v="${v.id}">${esc(v.tab ?? '')}</button>`).join('')
-    sys.facts.forEach(([v, l], i) => { text($(`.bi-f${i} .bi-v`), v); text($(`.bi-f${i} .bi-d`), l) })
-    $('.bi-flow').innerHTML = sys.steps.map(([w, t, p]) => `<li class="w-${w}"><span class="bi-w">${WHO[w]}</span><b>${esc(t)}</b><p>${esc(p)}</p></li>`).join('')
-    typo($('.bi-flow'))
-    const go = $<HTMLAnchorElement>('.bi-go'); go.href = '#projet/' + sys.id; go.textContent = `Ouvrir ${sys.name}`
-    setView(sys.views[0])
-  }
+  const vs = $('.bi-views')
+  vs.hidden = sys.views.length < 2
+  vs.innerHTML = sys.views.map((v) => `<button type="button" data-v="${v.id}">${esc(v.tab ?? '')}</button>`).join('')
+  $('.bi-flow').innerHTML = sys.steps.map(([w, t, p]) => `<li class="w-${w}"><span class="bi-w">${WHO[w]}</span><b>${esc(t)}</b><p>${esc(p)}</p></li>`).join('')
+  typo($('.bi-flow'))
 
   // ---------- les gestes ----------
-  $('.bi-slice').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) setSys(b.dataset.id!) })
-  $('.bi-slice').addEventListener('keydown', (e) => {
-    const k = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
-    if (!k) return
-    e.preventDefault(); e.stopPropagation(); setSys(REPORT[(REPORT.indexOf(sys) + k + REPORT.length) % REPORT.length].id, true)
-  })
-  $('.bi-views').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) setView(sys.views.find((v) => v.id === b.dataset.v)!) })
+  $('.bi-views').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) { gl?.show(); setView(sys.views.find((v) => v.id === b.dataset.v)!) } })
   const choose = (i: number, focus = false) => {
     sel = i; paint()
     ;[...barsEl.children].forEach((el, k) => { (el as HTMLElement).tabIndex = k === i ? 0 : -1; if (k === i && focus) (el as HTMLElement).focus() })
@@ -335,6 +318,7 @@ export function initIA(sec: HTMLElement, { reduced, typo }: Opts) {
     th.addEventListener('pointermove', mv); th.addEventListener('pointerup', up); th.addEventListener('pointercancel', up)
   })
   $('.bi-tb').addEventListener('click', () => { const t = $('.bi-table'), b = $('.bi-tb'); t.hidden = !t.hidden; b.setAttribute('aria-expanded', String(!t.hidden)); b.textContent = t.hidden ? 'Voir les données' : 'Masquer les données' })
-  new ResizeObserver(place).observe(plotEl)
-  setSys(REPORT[0].id, false, false)
+  const ro = new ResizeObserver(place); ro.observe(plotEl)
+  setView(sys.views[0])
+  return () => { ro.disconnect(); gl?.release() }
 }

@@ -2,7 +2,7 @@
 .journey-canvas { position: absolute; inset: 0; display: block; }
 .st-label {
   position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity;
-  display: grid; gap: 6px; width: min(300px, 70vw); padding: 0 0 12px 14px;
+  display: grid; gap: 0; width: min(380px, 78vw); padding: 0 0 12px 14px;
   border-left: 1px solid rgba(242, 239, 232, .32);
   /* un voile sombre derrière le texte : il reste lisible devant une torche */
   background: linear-gradient(90deg, rgba(11, 10, 28, .95), rgba(11, 10, 28, .9) 78%, rgba(11, 10, 28, 0));
@@ -11,19 +11,24 @@
 }
 .st-label.left { padding: 10px 14px 12px 18px; border-left: 0; border-right: 1px solid rgba(242, 239, 232, .32); text-align: right; background: linear-gradient(270deg, rgba(11, 10, 28, .95), rgba(11, 10, 28, .9) 78%, rgba(11, 10, 28, 0)); }
 .st-label.mid { text-align: center; border-left: 0; padding: 14px 22px; background: rgba(11, 10, 28, .93); box-shadow: 0 0 0 1px rgba(242, 239, 232, .14); justify-items: center; width: min(420px, 82vw); }
-.st-skill { font: 900 italic 38px/.9 var(--title); font-stretch: var(--tw); color: var(--ink); }
-.st-piece { font: 400 11px/1.2 var(--mono); color: #a9a6b5; text-transform: lowercase; }
-.st-line { font: 400 15px/1.45 var(--text); color: rgba(242, 239, 232, .86); text-wrap: pretty; }
+.st-skill { padding: 0 6px 4px 0; max-height: 60px; font: 900 italic 38px/.9 var(--title); font-stretch: var(--tw); color: var(--ink); }
+.st-block { font: 500 17px/1.35 var(--text); color: var(--ink); }
+.st-line { max-height: 180px; font: 400 15px/1.45 var(--text); color: rgba(242, 239, 232, .86); text-wrap: pretty; }
 @media (max-width: 760px) {
   .st-skill { font-size: 30px; }
-  .st-line { font-size: 14px; }
+  .st-line { font-size: 15px; }
+  .st-block { font-size: 15px; }
 }
 
 /* l'arrêt : les trois lignes arrivent l'une après l'autre, quand le voyageur ramasse la pièce */
-.st-label > span { opacity: 0; transform: translateY(8px); transition: opacity .5s var(--ease, ease), transform .5s var(--ease, ease); }
+.st-label > span { opacity: 0; transform: translateY(8px); transition: color .5s, max-height .45s var(--ease, ease), margin .45s var(--ease, ease), opacity .5s var(--ease, ease), transform .5s var(--ease, ease); }
 .st-label.on > span { opacity: 1; transform: none; }
-.st-label.on > .st-piece { transition-delay: .12s; }
-.st-label.on > .st-line { transition-delay: .26s; }
+/* deux temps : ce qui bloque, puis (la pièce ramassée) la compétence et comment je m'en sers */
+.st-label > .st-skill, .st-label > .st-line { overflow: hidden; }
+.st-label > .st-skill { margin-top: 8px; } .st-label > .st-line { margin-top: 6px; }
+.st-label:not(.got) > .st-skill, .st-label:not(.got) > .st-line { opacity: 0; transform: translateY(8px); max-height: 0; margin-top: 0; }
+.st-label.got > .st-block { color: #a9a6b5; }
+.st-label.got > .st-line { transition-delay: .14s; }
 @media (min-width: 761px) { .st-skill { font-size: 46px; } }
 @media (prefers-reduced-motion: reduce) { .st-label > span { transition: none; transform: none; } }
 

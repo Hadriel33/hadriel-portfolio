@@ -1,4 +1,4 @@
-// Les données du rapport IA (section #ia). Rien n'est recopié à la main : les séries viennent de dossiers.ts, les
+// Les données du graphique à manipuler, un par projet (page projet, src/ia.ts). Rien n'est recopié à la main : les séries viennent de dossiers.ts, les
 // chiffres isolés y figurent aussi (méthode dans docs/SOURCES.md, « Section IA »). Une seule série est un calcul, et
 // elle le dit : la dépense maximale de Village Vivant, déduite de ses deux plafonds.
 import { DOSSIERS, type Chart } from './dossiers'
@@ -14,7 +14,7 @@ export type View = {
   src: string; note?: string
 }
 export type Who = 'ia' | 'outil' | 'humain'
-export type System = { id: string; name: string; what: string; accent: string; views: View[]; facts: [string, string][]; steps: [Who, string, string][] }
+export type System = { id: string; name: string; views: View[]; steps: [Who, string, string][] }
 
 const find = <T extends Chart['type']>(p: string, type: T, has: string) => {
   for (const t of DOSSIERS[p].tabs) for (const c of t.charts) if (c.type === type && c.title.includes(has)) return c as Extract<Chart, { type: T }>
@@ -45,9 +45,12 @@ const spend = (cap: number): Bar[] => Array.from({ length: HOURS }, (_, i) => {
 })
 const tri = find('campus', 'pair', 'Pour moi')
 
+/** Les séries déjà montrées ici : retirées des volets du tableau de bord (pas de redite dans la page). */
+export const HIDDEN = [echo.title, brave.title, find('nexta', 'bars', '27 sources').title, find('nexta', 'bars', 'Skills').title, find('nexta', 'bars', 'Actions').title, tri.title]
+
 export const REPORT: System[] = [
   {
-    id: 'echo', name: 'Écho', what: 'Agent de fidélisation, pour Biped', accent: '#59c96b',
+    id: 'echo', name: 'Écho',
     views: [{
       id: 'examen', title: 'Chaque version repasse le même examen', sub: 'Part des 30 cas réussis, version par version. Déplace le seuil de mise en ligne.',
       kind: 'bars', ...PCT, bars: echoBars, sel: echoBars.length - 1, src: echo.src, note: 'Le seuil est là pour explorer les résultats.',
@@ -60,32 +63,29 @@ export const REPORT: System[] = [
         },
       },
     }],
-    facts: [['0', 'envoi sans validation humaine'], ['0,5 ct', 'coût de l’IA par tâche réussie']],
     steps: [['outil', 'Repérer', 'Un score classe les clients qui risquent de ne pas revenir.'], ['ia', 'Rédiger', 'Écho prépare l’e-mail ou la tâche HubSpot.'], ['humain', 'Valider', 'Un commercial relit, corrige ou refuse. Rien ne part sans lui.'], ['outil', 'Noter', 'Des contrôles écrits en code jugent chaque version.']],
   },
   {
-    id: 'nexta', name: 'Nexta', what: 'Audit, plan et routines, livrés au DG', accent: '#ffb347',
+    id: 'nexta', name: 'Nexta',
     views: [
       { id: 'sources', tab: '27 sources', title: 'D’abord, croiser les sources', sub: 'Les 27 sources de l’audit, par origine', ...NX, bars: fromBars('27 sources', ['source', 'sources'], ['Shopify', 'GA4', 'Meta', 'Brief', 'Google', 'Enquête']), src: find('nexta', 'bars', '27 sources').src, note: 'La caisse Shopify sert de source de vérité, le reste se recoupe avec elle.' },
       { id: 'skills', tab: '12 Skills', title: 'Ensuite, automatiser ce qui revient', sub: 'Les 12 Skills Claude, par machine', ...NX, bars: fromBars('Skills', ['Skill', 'Skills'], ['Data', 'SEO', 'B2B']), src: find('nexta', 'bars', 'Skills').src, note: 'Chaque Skill garde son prompt et la mémoire de la marque.' },
       { id: 'actions', tab: '28 actions', title: 'Et sortir un plan qu’on peut suivre', sub: 'Les 28 actions du plan, sur 90 jours', ...NX, bars: fromBars('Actions', ['action', 'actions'], ['J0 à J30', 'J31 à J60', 'J61 à J90']), src: find('nexta', 'bars', 'Actions').src, note: 'Stopper les fuites, reconstruire sur ce qui marche, puis tester.' },
     ],
-    facts: [['20 €', 'par mois pour tout faire tourner'], ['4 min', 'de lecture le lundi, pour le DG']],
     steps: [['humain', 'Lancer', 'Un clic dans le cockpit choisit l’action.'], ['ia', 'Exécuter', 'La routine Claude charge le Skill et la mémoire de la marque.'], ['outil', 'Ranger', 'Le résultat est un fichier versionné.'], ['humain', 'Décider', 'Le DG lit la synthèse du lundi.']],
   },
   {
-    id: 'village', name: 'Village Vivant', what: 'Mod Minecraft, villageois écrits par Claude', accent: '#ff8a5c',
+    id: 'village', name: 'Village Vivant',
     views: [{
       id: 'plafond', title: 'La dépense a un plafond', sub: 'Dépense maximale au fil des heures de jeu. Déplace le plafond du jour.',
       kind: 'bars', max: 6, ticks: [0, 3, 6], tick: usd, bars: spend(3), at: spend, sel: 5, every: 1,
       src: 'Guide d’installation de Village Vivant, partie IA', note: 'Calcul à partir des deux plafonds du mod : 0,50 $ par heure et 3 $ par jour.',
       line: { label: 'Plafond', min: 1, max: 6, step: 0.5, def: 3, show: usd, ok: (_b, i, v) => (i + 1) * 0.5 <= v, read: (v) => `À ${usd(v)} par jour, le plafond est atteint après ${v / 0.5} h de jeu.${v === 3 ? ' C’est le réglage du mod.' : ''}` },
     }],
-    facts: [['0,50 $', 'par heure, au plus'], ['0', 'appel quand personne n’est en ligne']],
     steps: [['humain', 'Parler', 'Le joueur s’adresse à un villageois.'], ['outil', 'Vérifier', 'Le mod regarde ce qui reste à dépenser.'], ['ia', 'Répondre', 'Claude écrit la réplique, avec la mémoire du villageois.'], ['outil', 'Se passer d’IA', 'Sans clé, des centaines de répliques écrites prennent le relais.']],
   },
   {
-    id: 'campus', name: 'Post-it campus', what: 'Petites annonces entre étudiants', accent: '#ff5fd2',
+    id: 'campus', name: 'Post-it campus',
     views: [{
       id: 'tri', title: 'L’IA doit battre une méthode simple', sub: 'Tri « Pour moi » juste, avec chaque méthode. Un carré vaut 1 %.', kind: 'waffle', ...PCT, sel: 1, src: tri.src, note: `${tri.b.v - tri.a.v} points d’écart : ici, l’IA mérite sa place.`,
       bars: [
@@ -93,16 +93,14 @@ export const REPORT: System[] = [
         { l: `IA, ${tri.b.v} %`, full: 'Tri par l’IA', v: tri.b.v, shown: pct(tri.b.v), d: `Contre ${tri.a.v} % avec des mots-clés.` },
       ],
     }],
-    facts: [['94 %', 'bonnes décisions de modération'], ['10 / 10', 'arnaques bloquées en test']],
     steps: [['humain', 'Écrire', 'L’étudiant rédige son annonce, l’IA l’aide s’il veut.'], ['ia', 'Modérer', 'Une IA écarte les arnaques.'], ['ia', 'Trier', 'Une autre choisit les annonces de l’onglet « Pour moi ».'], ['outil', 'Comparer', 'Chaque IA est mesurée contre une méthode simple.']],
   },
   {
-    id: 'snipe', name: 'Padel Snipe', what: 'Mon SaaS, codé avec Claude Code', accent: '#d9ef3a',
+    id: 'snipe', name: 'Padel Snipe',
     views: [{
       id: 'geo', title: 'Être trouvé par les moteurs d’IA', sub: 'Part des recherches suivies où le site sort dans Brave Search, chaque semaine',
       kind: 'bars', ...PCT, bars: braveBars, sel: braveBars.length - 1, src: brave.src, note: brave.note,
     }],
-    facts: [['2 992', 'commits depuis mars 2026, seul'], ['≈ 10 100', 'cas de test automatiques']],
     steps: [['humain', 'Cadrer', 'Je choisis quoi construire et dans quel ordre.'], ['ia', 'Coder', 'Claude Code écrit avec moi, fonction par fonction.'], ['outil', 'Tester', 'Les tests automatiques vérifient le résultat.'], ['humain', 'Mesurer', 'Je relève la visibilité chaque semaine et j’ajuste.']],
   },
 ]

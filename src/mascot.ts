@@ -429,7 +429,7 @@ export function initMascot(layer: HTMLElement) {
   const io = new IntersectionObserver((ents) => {
     for (const en of ents) if (en.isIntersecting) setAct((en.target as HTMLElement).id)
   }, { threshold: 0.35 })
-  document.querySelectorAll('#ia, #cv, #contact').forEach((s) => io.observe(s))
+  document.querySelectorAll('#cv, #contact').forEach((s) => io.observe(s))
   setTimeout(() => say(LINES.rise[0], 2600), 2400)
 
   // ---------- simulation ----------

@@ -160,7 +160,7 @@ function frame() {
 // ---------- les perchoirs de Zéro ----------
 const nav = $('#nav')
 // (une section absente est ignorée : la liste survit aux sections qu'on retire)
-const SECS = ['ia', 'cv', 'contact'].flatMap((id) => {
+const SECS = ['cv', 'contact'].flatMap((id) => {
   const sec = document.getElementById(id)
   const wrap = sec?.querySelector<HTMLElement>('.wrap')
   return sec && wrap ? [{ id, idTop: id + '-haut', idBot: id + '-bas', sec, wrap, head: sec.querySelector<HTMLElement>('h2') }] : []
@@ -245,7 +245,7 @@ function dockFor(W: number, H: number, narrow: boolean, leave: number, mk: numbe
 }
 
 // ---------- le menu reste lisible sur chaque fond ----------
-const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], [$('#ia'), 'dark'], [$('#cv'), 'dark'], [$('#contact'), 'dark']]
+const TONES: [HTMLElement, string][] = [[stage, 'dark'], [$('#outils'), 'dark'], [$('#cv'), 'dark'], [$('#contact'), 'dark']]
 let tone = ''
 function navTone() {
   let t = 'dark', sec: HTMLElement | null = null
@@ -422,7 +422,11 @@ function wirePage(id: string) {
   const undash = wireDashboard(pj)
   // apparitions à l'entrée dans l'écran
   const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { root: pj, threshold: 0.2 })
-  unwire = () => { undash(); io.disconnect() }
+  // le graphique à manipuler (src/ia.ts), chargé seulement dans les projets qui en ont un
+  const bi = pj.querySelector<HTMLElement>('[data-bi]')
+  let unbi: (() => void) | null = null, gone = false
+  if (bi) import('./ia').then((x) => { if (!gone && bi.isConnected) unbi = x.mountReport(bi, { id, accent: accOf(id), scroller: pj, reduced, typo: frTypo }) })
+  unwire = () => { gone = true; undash(); io.disconnect(); unbi?.() }
   $$('.pj-sec, .pj-sec-h, .pj-next', pj).forEach((s) => io.observe(s))
   $$('.pj-sec-h h2', pj).forEach((h) => h.classList.add('tt'))
   // galerie : plein écran au clic
@@ -477,7 +481,6 @@ const lazy = (el: HTMLElement, load: () => Promise<unknown>) =>
 // (sinon « Contact » s'arrêtait trois mille pixels trop haut). Elles se construisent aussi d'elles-mêmes au repos.
 const SECTIONS: [HTMLElement, () => Promise<unknown>][] = [
   [$('#outils'), once(() => import('./toolbox').then((m) => m.initToolbox($('#outils'))))],
-  [$('#ia'), once(() => import('./ia').then((m) => m.initIA($('#ia'), { reduced, typo: frTypo })))],
   [$('#cv'), once(() => import('./cvsheet').then((m) => m.initCvSheet($('#cv'))))],
 ]
 for (const [el, load] of SECTIONS) lazy(el, load)
@@ -491,11 +494,11 @@ $$('.up').forEach((el) => upIO.observe(el))
 // transitions d'immersion : chaque partie se défait en caractères dans la suivante
 const sid = (id: string) => document.getElementById(id)
 // (pas de rideau entre le CV et le contact : deux nuits voisines, la bande ne se lisait que comme des glyphes coupés)
-initCurtains([['stage', 'outils'], ['outils', 'ia'], ['ia', 'cv']].flatMap(([a, b]) => { const x = sid(a), y = sid(b); return x && y ? [[x, y] as [HTMLElement, HTMLElement]] : [] }), reduced)
+initCurtains([['stage', 'outils'], ['outils', 'cv']].flatMap(([a, b]) => { const x = sid(a), y = sid(b); return x && y ? [[x, y] as [HTMLElement, HTMLElement]] : [] }), reduced)
 // titres de section : ils entrent en se resserrant (voir .tt dans styles.css)
 // le clip-path du titre le rend invisible à l'IntersectionObserver : on observe son parent
 const ttIO = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.querySelector('.tt')?.classList.add('in'); ttIO.unobserve(en.target) } }), { threshold: 0.15 })
-$$('#outils h2, #ia h2, #cv h2, #contact h2').forEach((h) => { h.classList.add('tt'); if (h.parentElement) ttIO.observe(h.parentElement) })
+$$('#outils h2, #cv h2, #contact h2').forEach((h) => { h.classList.add('tt'); if (h.parentElement) ttIO.observe(h.parentElement) })
 
 // ---------- scroll fluide, liens vers une position de la scène ----------
 const lenis = reduced ? null : new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 })

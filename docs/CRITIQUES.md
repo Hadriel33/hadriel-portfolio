@@ -133,3 +133,8 @@ Constat, références d'Hadriel à côté de nos écrans : ce qui faisait kitsch
 Fait : grain de 7 px au même coût de rendu (cases plus fines, un échantillon au lieu de quatre) ; articulations remises ; manteau de voyage ; accueil face au couchant ; titre affiché sans attendre le script ; voyage de 900 à 760 vh ; écran noir corrigé à la source ; liens du menu ; serpent du feu en S ; panneau des étiquettes jamais vide ; image d'aperçu 1200 × 630 ; robots.txt. Lighthouse : accessibilité 100, bonnes pratiques 100.
 Pas mesuré : la fluidité sur une vraie carte graphique et un vrai téléphone.
 Poids : le modèle passe de 120 à 205 Ko compressés (les articulations).
+
+## Passe du 22 déc. 2026 : l'histoire, les décisions, zéro redite
+Constat (Hadriel, puis relecture section par section) : la section IA répétait les projets ; les arrêts n'avaient pas de raison ; les pages projet montraient les captures en dernier ; la fiche du CV restait vide sur un appareil lent ; 502 objets dessinés dès l'accueil.
+Fait : cinq obstacles et cinq réponses visibles dans le décor ; serpent à côté du voyageur ; une décision par projet, sourcée ; graphique à manipuler rangé dans les projets ; captures d'abord ; chiffres clés sans doublon ; sources courtes ; CV lisible tout de suite ; 199 objets dessinés.
+Reste : fluidité jamais vue sur une vraie carte graphique ni un vrai téléphone ; Rhinov sans image ; Écho n'a qu'un écran de connexion ; Audit MaCoque mince.

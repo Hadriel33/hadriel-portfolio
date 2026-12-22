@@ -24,10 +24,14 @@ Grain fin partout, voyageur en manteau avec un visage, accueil face au couchant,
 ## Fait le 22 déc. (retours d'Hadriel : section IA, perspective, herbe, voyageur bleu)
 Chaussée de dalles sur l'eau avec reflets, herbe retirée, voyageur en manteau sable, section IA en tableau de bord interactif.
 
+## Fait le 22 déc. (suite) : l'histoire, les décisions, zéro redite
+Marche racontée en cinq obstacles (`src/histoire.ts`), serpent à côté du voyageur, section IA retirée de l'accueil et son graphique rangé dans les projets, une décision par projet (`src/decisions.ts`), captures en premier dans les pages projet, fiche CV lisible sans attendre.
+
 ## Il manque, côté Hadriel
 - La date de début possible pour le CDI (le CV dit « diplôme 2027 »).
 - Trois ou quatre captures de Rhinov, floutées si besoin.
-- Pour Padel Snipe, Rhinov et Écho : une décision difficile et pourquoi il l'a prise.
+- Une relecture des sept décisions (`src/decisions.ts`), et une décision pour Orchestre à l'École : rien n'est écrit dans ses dépôts.
+- Révoquer la clé Google présente dans deux fichiers du dépôt privé Nexta (`data/queue/b2b-2026-05-21-*` et `b2b-2026-05-22-*`).
 - Son accord pour citer « Maisons du Monde » (page Rhinov).
 - Un essai sur son ordinateur et son téléphone : la fluidité n'a jamais été vue sur une vraie carte graphique.
 

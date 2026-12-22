@@ -203,7 +203,6 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 /* la nuit descend le long de la page : un indigo au sortir du crépuscule du voyage (Outils), la nuit pleine au contact.
    Sélecteurs d'id : les feuilles des sections (ia.css, cvsheet.css) arrivent après celle-ci. */
 #outils { background: #120f2a linear-gradient(#120f2a, #100e26); }
-#ia { background: #100e26 linear-gradient(#100e26, #0e0c21); }
 #cv { background: #0e0c21 linear-gradient(#0e0c21, var(--night)); }
 .tools-head { padding: 0 var(--gut); box-sizing: content-box; }
 .tb { position: relative; }
@@ -304,7 +303,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 
 
 /* transitions d'immersion (curtain.ts) : la bande de glyphes de la partie précédente, posée en haut de la suivante */
-#outils, #ia, #cv, #contact { position: relative; }
+#outils, #cv, #contact { position: relative; }
 .curtain { position: absolute; left: 0; right: 0; top: -1px; height: 55vh; pointer-events: none; z-index: 4; overflow: hidden; }
 .curtain canvas { display: block; max-width: none; }
 

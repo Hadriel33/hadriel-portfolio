@@ -27,6 +27,7 @@ export const LIGHTS = {
   uFogCol: { value: new THREE.Color(0.02, 0.025, 0.04) },
   uFog: { value: new THREE.Vector2(14, 60) }, // début, fin
   uFar: { value: 120 },
+  uWaveZ: { value: -1e6 }, // jusqu'où la route est éclairée
   uMat: { value: null as THREE.Texture | null },
 }
 
@@ -73,7 +74,7 @@ uniform vec3 uMoonDir, uMoonCol, uAmb, uFogCol, uFillDir, uFillCol, uFogSun;
 uniform float uRimSun, uFogSunK, uFogK;
 uniform vec2 uFog;
 uniform vec4 uPt[${MAX_PTS}]; uniform vec4 uPtC[${MAX_PTS}];
-uniform float uGrain, uGrainScale, uPatch, uTone;
+uniform float uGrain, uGrainScale, uPatch, uTone, uWave, uWaveZ;
 uniform vec4 uBlob[4]; // ombres au sol : xz, rayon, force
 varying vec3 vW; varying vec3 vN; varying vec3 vNV; varying vec3 vCol; varying float vVD; varying vec3 vO;
 // Un pixel au calcul invalide (racine ou puissance d'un nombre négatif, vecteur nul normalisé) contamine toute la
@@ -92,6 +93,8 @@ void main() {
   int row = int(uMatId + 0.5);
   vec4 A = texelFetch(uMat, ivec2(12, row), 0);
   float emit = texelFetch(uMat, ivec2(13, row), 0).r * uEmitBoost;
+  // les bornes de la route ne brillent que jusqu'où la lumière est arrivée (voir l'arrêt Data, histoire.ts)
+  if (uWave > 0.5) emit *= smoothstep(uWaveZ - 1.5, uWaveZ + 0.5, vW.z);
   float shine = A.a;
   vec3 N = nz(vN) * (gl_FrontFacing ? 1.0 : -1.0);
   // grain : la surface n'est jamais lisse (plis, coups de burin) ; c'est ce qui varie les glyphes
@@ -144,7 +147,7 @@ void main() {
 }
 `
 
-export type LitOpts = { vertexColors?: boolean; emitBoost?: number; side?: THREE.Side; grain?: number; grainScale?: number; patch?: number; fog?: number; tone?: number }
+export type LitOpts = { vertexColors?: boolean; emitBoost?: number; side?: THREE.Side; grain?: number; grainScale?: number; patch?: number; fog?: number; tone?: number; wave?: boolean }
 
 /** Matériau de scène pour la matière `mat` (index dans MATS ou nom). */
 export function lit(mat: number | string, o: LitOpts = {}): THREE.ShaderMaterial {
@@ -161,6 +164,7 @@ export function lit(mat: number | string, o: LitOpts = {}): THREE.ShaderMaterial
       uUseVCol: { value: o.vertexColors ? 1 : 0 },
       uGrain: { value: o.grain ?? MATS[id].grain ?? 0.35 },
       uGrainScale: { value: o.grainScale ?? MATS[id].grainScale ?? 9 },
+      uWave: { value: o.wave ? 1 : 0 },
       uTone: { value: o.tone ?? 0 }, // 1 : le ton des sommets règle aussi l'éclat (plis d'un tissu, dalles)
       uPatch: { value: o.patch ?? MATS[id].patch ?? 0 },
       uFogK: { value: o.fog ?? 1 }, // 1 : la brume complète ; moins : l'objet reste dessiné au loin (les crêtes)

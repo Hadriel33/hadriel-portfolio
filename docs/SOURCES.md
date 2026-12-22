@@ -116,19 +116,31 @@ Passage recruteur (16 déc. 2026, `docs/AUDIT_RECRUTEUR.md`) : les textes des ex
 
 Fiche de personnage de la section `#cv` (`src/cvsheet.ts`, 9 déc. 2026) : les frises de l'onglet Expérience et de l'onglet Formation sont tracées depuis les dates du CV, sans rien ajouter. « auj. » est placé à décembre 2026 ; « · N mois » donne la durée ; une année seule (L1 2021, bac 2019) est un point, pas une durée. Aucun niveau ni jauge : les cases de domaines renvoient au comptage de `src/player.ts` ci-dessus.
 
-## Section IA (`src/iadata.ts`, 22 déc. 2026)
+## Graphique à manipuler des projets (`src/iadata.ts`, 22 déc. 2026)
 
-Un rapport interactif : cinq projets, un graphique, trois fiches, une chaîne « qui fait quoi ». Les séries sont lues directement dans `src/dossiers.ts` (aucune recopie) ; les chiffres des fiches y figurent aussi.
+L'ancienne section IA de l'accueil répétait les projets : elle est retirée. Son graphique interactif vit maintenant dans cinq pages projet (Écho, Nexta, Village Vivant, Post-it campus, Padel Snipe), en tête du tableau de bord. Les séries sont lues directement dans `src/dossiers.ts` ; celles qu'il montre sont retirées des volets (`HIDDEN`), pour ne rien dire deux fois.
 
-| Projet | Série du graphique | Fiches |
+- Écho : les « cas sur 30 » sont le pourcentage rapporté aux 30 cas du jeu séparé. Le seuil est un outil d'exploration : aucun texte ne dit que 90 % est le seuil réel.
+- Village Vivant : **calcul**, dit comme tel à l'écran (0,50 $ par heure, bornés par le plafond du jour, 3 $ dans le mod).
+- L'axe part toujours de zéro.
+
+## Décisions (`src/decisions.ts`, 22 déc. 2026)
+
+Une décision par projet, tirée d'un document daté. Quand aucun résultat n'est mesuré, le texte le dit. Orchestre à l'École et Audit MaCoque n'ont pas de bloc : aucune raison n'est écrite dans leurs dépôts.
+
+| Projet | Document d'origine | À savoir |
 |---|---|---|
-| Écho | réussite par version sur le jeu de test séparé (`dossiers.ts`, Écho, onglet IA). Les « cas sur 30 » sont le pourcentage rapporté aux 30 cas du jeu | 0 envoi sans validation humaine ; 0,5 ct par tâche réussie |
-| Nexta | 27 sources par origine, 12 Skills par machine, 28 actions par phase | 20 € par mois ; 4 minutes de lecture le lundi. Aucun chiffre financier, « le DG » |
-| Village Vivant | **calcul**, dit comme tel à l'écran : dépense maximale = 0,50 $ par heure, bornée par le plafond du jour (3 $ dans le mod) | 0,50 $ par heure ; aucun appel quand personne n'est en ligne |
-| Post-it campus | tri « Pour moi » juste : 73 % par mots-clés, 97 % par l'IA | modération 94 % ; arnaques 10 / 10 |
-| Padel Snipe | présence dans Brave Search, 28 relevés de mai à décembre 2026 | 2 992 commits ; environ 10 100 cas de test |
+| Padel Snipe | dépôt padel-snipe, `docs/product/SNIPE_OFFERT.md` (15 et 16/10/2026) ; lancement du 17/10 : `docs/design/PARCOURS_ACTIVATION.md` | le nombre de comptes n'est pas affiché ; effectif trop petit pour conclure |
+| Padel Snipe Smash | `docs/padel-pixel/docs/TOURNOIS.md` (19/10/2026) | « Un écran de plus à maintenir » est ma formulation |
+| Écho | dépôt ia-week-biped, `docs/donnees/09_base_clients_biped.md` (01/12/2026) : AUC 0,51 puis 0,84 sur 92 clients | les taux de retour qui se sont inversés ne sont pas affichés (données de Biped) ; signaux choisis sur les mêmes clients, c'est dit |
+| Post-it campus | dépôt entraide-campus, `docs/IA-DEFENSE.md`, `docs/ia/evaluation-moderation.md` (01/10/2026) | 0 annonce normale freinée sur 16 traitées ; 4 autres sont restées en attente (panne du service) |
+| Village Vivant | dépôt simscraft, `PLAN.md` (« Règle d'or », test de retrait 307 sur 307) | |
+| Nexta | dépôt Nexta, `docs/L5-b2b-praticiens.md` (cycles de vente ; 33 testeurs sur 50 passés par un kiné ou un ostéo) | aucun chiffre financier |
+| Rhinov | échange d'e-mails des 25/11 et 03/12/2026 | aucun nom de collègue |
 
-Le seuil d'Écho est un outil d'exploration pour le visiteur : aucun texte ne dit que 90 % est le seuil réel du projet. L'axe part toujours de zéro.
+## Arrêts de la marche (`STATIONS`, `src/journey.ts`)
+
+Data : décision d'Écho ci-dessus. UX/UI : `PARCOURS_ACTIVATION.md` (relier son compte dans le parcours, 15/10/2026). Tech : `TOURNOIS.md`. Marketing : `L5-b2b-praticiens.md`. IA : pas de fait chiffré, une position.
 
 ## Boîte à outils (`TOOLS` dans `src/content.ts`)
 
@@ -145,14 +157,14 @@ Sur le site, une source se lit en français courant, avec sa date : aucun chemin
 
 | Libellé affiché | Fichier ou document d'origine |
 |---|---|
-| Google Search Console, 28 jours glissants, relevés du 3 juin et du 2 nov. 2026, notés dans la stratégie SEO de Padel Snipe (`GSC`) | dépôt padel-snipe, `docs/seo/SEO_STRATEGY.md`, section 14 |
+| Google Search Console, relevés du 3 juin et du 2 nov. 2026 (`GSC`) | dépôt padel-snipe, `docs/seo/SEO_STRATEGY.md`, section 14 |
 | Google Search Console, 28 jours au 2 nov. 2026, relevé du 3 nov. | dépôt padel-snipe, `GSC_SNAPSHOT.md` du 03/11/2026 |
-| Journal des mentions par les IA, relevé chaque semaine dans Brave Search sur 12 puis 18 recherches commerciales, de mai à déc. 2026 (`BRAVE`) | dépôt padel-snipe, `AI_MENTIONS_LOG.md` |
+| Mon relevé hebdomadaire dans Brave Search, mai à déc. 2026 (`BRAVE`) | dépôt padel-snipe, `AI_MENTIONS_LOG.md` |
 | SEObserver, relevés du 1er juil. et du 3 nov. 2026 | dépôt padel-snipe, `docs/seo/SEO_STRATEGY.md` |
 | Comptage des articles du blog de Padel Snipe, 8 déc. 2026 | fichiers MDX de `apps/web/src/content/blog/*` |
 | padelsnipe.com, consignes aux robots, pages pour les IA et code de l'accueil, lus le 8 déc. 2026 | `padelsnipe.com/robots.txt`, `/llms.txt`, `/llms-full.txt` et code de la page d'accueil |
 | Lighthouse 12 sur padelsnipe.com/fr, mesuré le 8 déc. 2026 (`LH`) | rapport Lighthouse lancé depuis le conteneur de travail |
-| Historique GitHub de Padel Snipe et comptage dans le code, 8 déc. 2026 (`GH`) ; « … médiane publiée sur padelsnipe.com (relevé du 22 oct. 2026) » | API GitHub (`Link: rel="last"`, `per_page=1`) ; comptage des `*.test.ts(x)` ; `llms.txt` pour les 0,43 s |
+| GitHub et code de Padel Snipe, 8 déc. 2026 (`GH`) ; « … médiane publiée sur padelsnipe.com (relevé du 22 oct. 2026) » | API GitHub (`Link: rel="last"`, `per_page=1`) ; comptage des `*.test.ts(x)` ; `llms.txt` pour les 0,43 s |
 | Comptage dans le code de Padel Snipe, 8 déc. 2026 (schéma de l'architecture) | dépôt padel-snipe : `apps/`, `packages/`, `supabase/migrations` |
 | Guide de lancement des pubs Meta de Padel Snipe, 20 sept. 2026 (et « section 6 ») | dépôt padel-snipe, `docs/growth/ADS_LAUNCH_2026-09.md` |
 | Comptage du code JavaScript du jeu, 8 déc. 2026 | dépôt padel-snipe, `apps/web/public/jeu` |
@@ -168,7 +180,7 @@ Sur le site, une source se lit en français courant, avec sa date : aucun chemin
 | Journal de chantier de Village Vivant (et « étape 1 ») | dépôt simscraft, `ETAT_NUIT.md` (commit ec5c80e) |
 | Notes sur les filières de Village Vivant et capture d'une chaîne à trois maillons | dépôt simscraft, `FILIERES.md` et `captures-filieres/chaine_trois_maillons.png` |
 | Guide d'installation de Village Vivant, partie IA ; « Combien ça coûte ? » (pages projet et section IA, « Plafonner ») | dépôt simscraft, `LISEZMOI.txt` |
-| Livrables de Nexta : inventaire des sources, liste des Skills et feuille de route, rendus le 21 mai 2026 (`NX`) | dépôt Nexta, `data/sources.json`, `data/skills.json`, `data/roadmap.json` |
+| Livrables de Nexta, 21 mai 2026 (`NX`) | dépôt Nexta, `data/sources.json`, `data/skills.json`, `data/roadmap.json` |
 | Inventaire des sources de Nexta, regroupé par plateforme | dépôt Nexta, `data/sources.json` |
 | Présentation de Nexta (conformité) et description de la chaîne de traitement | dépôt Nexta, `README` (conformité) et `data/pipeline.json` |
 | Présentation technique de Nexta | dépôt Nexta, `README` (stack technique) |
@@ -190,3 +202,5 @@ Sur le site, une source se lit en français courant, avec sa date : aucun chemin
 
 Règle d'écriture : le jour reste collé à son mois à l'affichage (`srcHTML` dans `src/charts.ts`).
 
+
+Libellés raccourcis le 22 déc. 2026 (le détail reste ici) : « Mon e-mail à l'équipe sur le nouveau blog » = « Nouveau blog : 2 décisions à prendre », 25/11/2026 ; « Mon plan de marquage V2 » = diagnostic déco de Noël, validé par le partenaire le 23/11/2026 ; « Bilan chiffré d'Écho » = `docs/CHIFFRES.md` ; « Mon relevé hebdomadaire dans Brave Search » = `AI_MENTIONS_LOG.md`, 12 puis 18 recherches commerciales.

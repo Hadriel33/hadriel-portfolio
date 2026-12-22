@@ -40,7 +40,7 @@ class Prisms {
 }
 
 /** La route, ses bordures, ses places rondes et ses bornes. `lamps` : où brillent les petites lumières. */
-export function buildCauseway(pathX: (z: number) => number, z0: number, z1: number, plazas: Plaza[]) {
+export function buildCauseway(pathX: (z: number) => number, z0: number, z1: number, plazas: Plaza[], gap: readonly [number, number]) {
   const R = rng(77), P = new Prisms(), group = new THREE.Group()
   const at = (s: number, z: number): [number, number] => {
     // un point de la route : `s` mètres à droite de l'axe, perpendiculairement à la courbe
@@ -50,21 +50,23 @@ export function buildCauseway(pathX: (z: number) => number, z0: number, z1: numb
   const inPlaza = (x: number, z: number, m = 0) => plazas.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + m)
   const quad = (s0: number, s1: number, za: number, zb: number, y0: number, y1: number, k: number, tilt = 0) => P.add([at(s0, za), at(s1, za), at(s1, zb), at(s0, zb)], y0, y1, k, tilt)
   // les dalles : des rangées de deux ou trois, décalées d'une rangée à l'autre
+  // `gap` : là, la route manque (le gué, voir histoire.ts)
+  const hole = (a: number, b: number) => b < gap[0] && a > gap[1]
   let z = z0
   for (let row = 0; z > z1; row++) {
     const d = 0.78 + R() * 0.3, g = 0.032
     const cuts = row % 2 ? [-HALF, -HALF + 0.78 + R() * 0.3, HALF - 0.7 - R() * 0.3, HALF] : [-HALF, -0.15 + R() * 0.5, HALF]
-    for (let i = 0; i < cuts.length - 1; i++) {
+    if (!hole(z, z - d)) for (let i = 0; i < cuts.length - 1; i++) {
       quad(cuts[i] + g, cuts[i + 1] - g, z, z - d + g * 2, -0.7, DECK - R() * 0.01, 0.78 + R() * 0.34, (R() - 0.5) * 0.006)
     }
     z -= d
   }
   // le lit de la route, sombre, sous les joints
-  for (z = z0; z > z1; z -= 2) quad(-HALF, HALF, z, z - 2, -0.9, DECK - 0.03, 0.62)
+  for (z = z0; z > z1; z -= 1) if (!hole(z, z - 1)) quad(-HALF, HALF, z, z - 1, -0.9, DECK - 0.03, 0.62)
   // les bordures : deux rangs de pierres hautes, les lignes qui fuient
   for (const s of [-1, 1]) for (z = z0; z > z1;) {
     const d = 1.0 + R() * 0.25, m = at(s * (HALF + 0.12), z - d / 2)
-    if (!inPlaza(m[0], m[1], 0.05)) quad(s * HALF + (s < 0 ? -0.26 : 0.02), s * HALF + (s < 0 ? -0.02 : 0.26), z, z - d + 0.05, -0.9, DECK + 0.1 + R() * 0.025, 1.0 + R() * 0.25)
+    if (!inPlaza(m[0], m[1], 0.05) && !hole(z, z - d)) quad(s * HALF + (s < 0 ? -0.26 : 0.02), s * HALF + (s < 0 ? -0.02 : 0.26), z, z - d + 0.05, -0.9, DECK + 0.1 + R() * 0.025, 1.0 + R() * 0.25)
     z -= d
   }
   // les places rondes : un cœur, deux couronnes de dalles
@@ -93,12 +95,12 @@ export function buildCauseway(pathX: (z: number) => number, z0: number, z1: numb
   const B = new Prisms(), lamps: THREE.Vector3[] = [], beads = new Prisms()
   for (z = z0 - 9.6; z > z1 + 3; z -= 4.25) for (const s of [-1, 1]) {
     const [x, zz] = at(s * (HALF + 0.14), z)
-    if (inPlaza(x, zz, 0.35)) continue
+    if (inPlaza(x, zz, 0.35) || hole(zz + 0.4, zz - 0.4)) continue
     const box = (h: number, y0: number, y1: number, q: Prisms, k: number) => q.add([[x - h, zz + h], [x + h, zz + h], [x + h, zz - h], [x - h, zz - h]], y0, y1, k)
     box(0.115, -0.9, 0.5, B, 0.95); box(0.15, 0.5, 0.56, B, 1.15); box(0.15, 0.72, 0.77, B, 1.15); box(0.06, 0.56, 0.72, beads, 1)
     lamps.push(new THREE.Vector3(x, 0.64, zz))
   }
-  const posts = B.mesh('pavé', { grainScale: 6 }), glow = beads.mesh('lampe', { emitBoost: 1.15, grain: 0.05 })
+  const posts = B.mesh('pavé', { grainScale: 6 }), glow = beads.mesh('lampe', { emitBoost: 1.15, grain: 0.05, wave: true })
   posts.frustumCulled = glow.frustumCulled = false
   group.add(posts, glow)
   return { group, lamps, inPlaza }

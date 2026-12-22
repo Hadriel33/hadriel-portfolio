@@ -195,8 +195,8 @@ export function initCvSheet(sec: HTMLElement) {
   new IntersectionObserver(([en], obs) => {
     if (!en.isIntersecting) return
     root.classList.add('in'); obs.disconnect()
-    setTimeout(() => emblem.open(), reduced ? 0 : 650)
-  }, { threshold: 0, rootMargin: '0px 0px -18% 0px' }).observe(root) // un seuil en % ne se déclenche pas sur un bloc plus haut que l'écran (mobile)
+    emblem.open()
+  }, { threshold: 0, rootMargin: '0px 0px -4% 0px' }).observe(root) // un seuil en % ne se déclenche pas sur un bloc plus haut que l'écran (mobile)
   // le titre de section entre en se resserrant (.tt, main.ts) : déclenché sur l'en-tête, voir ia.ts
   const head = sec.querySelector<HTMLElement>('.cv-head')
   if (head) new IntersectionObserver(([en], obs) => { if (en.isIntersecting) { head.querySelector('h2')?.classList.add('in'); obs.disconnect() } }, { threshold: 0.3 }).observe(head)
@@ -217,13 +217,16 @@ function initEnv(sec: HTMLElement, cv: HTMLCanvasElement) {
   const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
   const GL = ['·', '.', ':', '+', '*', "'", '`', '·']
   for (let i = 0; i < NM; i++) { mx[i] = rnd(); my[i] = rnd(); mz[i] = 1 + Math.floor(rnd() * 3); mg[i] = Math.floor(rnd() * GL.length); sp[i] = 0.004 + rnd() * 0.01 }
-  let W = 0, H = 0, dpr = 1, visible = false, raf = 0, px = -1e4, py = -1e4, last = 0
+  let headY = 0, W = 0, H = 0, dpr = 1, visible = false, raf = 0, px = -1e4, py = -1e4, last = 0
   const fonts = ['', '', '', '']
   const resize = () => {
     W = cv.clientWidth; H = cv.clientHeight
     if (!W || !H) return
     dpr = Math.min(1.5, devicePixelRatio || 1)
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr)
+    // jamais un glyphe sur le texte d'en-tête
+    const l = sec.querySelector('.cv-head')?.getBoundingClientRect(), q = cv.getBoundingClientRect()
+    headY = l ? l.bottom - q.top : 0
     for (let z = 1; z <= 3; z++) fonts[z] = `${(22 / z).toFixed(1)}px ${FONT}`
   }
   const prog = () => { const r = sec.getBoundingClientRect(); return (innerHeight - r.top) / (innerHeight + r.height) }
@@ -243,6 +246,7 @@ function initEnv(sec: HTMLElement, cv: HTMLCanvasElement) {
         if (!reduced) { my[i] -= sp[i] * dt * (4 - z) * 0.6; if (my[i] < -0.05) { my[i] += 1.1; mx[i] = rnd() } }
         const x = mx[i] * W
         const y = ((my[i] - p * (0.9 / z) + 3) % 1.1 - 0.05) * H
+        if (y < headY && x > W * 0.04 && x < W * 0.96) continue
         const d = Math.hypot(x - px, y - py)
         const lit = Math.max(0, 1 - d / 240)
         const al = (0.07 + 0.2 / z) + lit * 0.6

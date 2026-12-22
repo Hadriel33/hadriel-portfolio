@@ -1,27 +1,9 @@
-/* Section #ia : un rapport interactif, dans la matière du site.
-   VOICE   un tableau de bord qu'on manipule : un projet, une question, une réponse chiffrée
-   IDEA    le graphique est un paysage au couchant : des tours de glyphes posées sur l'eau, comme la chaussée du voyage
-   COLOUR  la nuit et ses filets ; un seul accent à la fois, celui du projet choisi ; vert, bleu, lime pour IA, outil, humain
-   TYPE    Anybody pour les chiffres et les titres, Ronzino pour le texte, Departure Mono 11 px pour les axes et la source
-   LAYOUT  bureau : filtre en haut, graphique large et trois fiches à droite, la chaîne en bas ; mobile : une colonne */
-.ia { background: var(--night); color: var(--ink); }
-.ia.sec { padding-bottom: var(--s9); }
-.ia .lead { color: #d9d5e0; }
-.bi { --acc: #59c96b; border: 1px solid var(--line2); background: var(--panel); }
+/* Le graphique à manipuler d'une page projet (src/ia.ts) : une vue, une barre choisie, un réglage, et la chaîne « qui
+   fait quoi ». Le graphique est un paysage au couchant, des tours de glyphes posées sur l'eau, comme la chaussée. Un
+   seul accent, celui du projet ; vert, bleu, lime pour IA, outil, humain. */
+.bi { border: 1px solid var(--line2); background: var(--panel); }
 .bi button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
 .bi [hidden] { display: none !important; }
-
-/* le filtre : cinq projets */
-.bi-slice { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: 1px solid var(--line2); }
-.bi-slice button { position: relative; display: grid; gap: var(--s1); align-content: start; padding: var(--s4) var(--s4) calc(var(--s4) + 2px); border-right: 1px solid var(--line); transition: background-color .25s; }
-.bi-slice button:last-child { border-right: 0; }
-.bi-slice b { font: italic 900 22px/1.05 var(--title); font-stretch: var(--tw2); word-spacing: .12em; color: #bdb8cc; transition: color .25s; }
-.bi-slice span { font: 400 14px/1.35 var(--text); color: var(--dim); }
-.bi-slice button::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--acc); transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s var(--ease); }
-.bi-slice button:hover { background: rgba(178, 170, 220, .06); }
-.bi-slice button:hover b, .bi-slice [aria-selected="true"] b { color: var(--ink); }
-.bi-slice [aria-selected="true"] { background: rgba(178, 170, 220, .1); }
-.bi-slice [aria-selected="true"]::after { transform: none; }
 
 .bi-body { display: grid; grid-template-columns: minmax(0, 1fr) 296px; }
 
@@ -67,9 +49,8 @@
 .bi-read { grid-column: 1 / -1; margin: 0; padding: var(--s4) var(--s5); min-height: 56px; font: 400 var(--t7)/1.5 var(--text); color: #e6e2ec; border-top: 1px solid var(--line2); }
 
 /* les trois fiches */
-.bi-side { display: grid; grid-template-rows: 1.5fr 1fr 1fr; }
+.bi-side { display: grid; }
 .bi-card { padding: var(--s5); display: grid; align-content: center; gap: var(--s2); }
-.bi-card + .bi-card { border-top: 1px solid var(--line); }
 .bi-card p { margin: 0; }
 .bi-card .bi-v { font: italic 900 var(--t4)/.95 var(--title); font-stretch: var(--tw2); word-spacing: .12em; white-space: nowrap; }
 .bi-card .bi-d { font: 400 var(--t7)/1.45 var(--text); color: #c3bfd0; text-wrap: balance; }
@@ -102,23 +83,15 @@
 .bi-table td:nth-child(2) { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 @media (max-width: 1100px) {
-  .bi-slice span { display: none; }
   .bi-body { grid-template-columns: minmax(0, 1fr); }
   .bi-main { border-right: 0; }
-  .bi-side { grid-template: none / 1.4fr 1fr 1fr; border-top: 1px solid var(--line2); }
-  .bi-card + .bi-card { border-top: 0; border-left: 1px solid var(--line); }
+  .bi-side { border-top: 1px solid var(--line2); }
   .bi-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bi-flow li:nth-child(2) { border-right: 0; } .bi-flow li:nth-child(2)::after { display: none; }
   .bi-flow li:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .bi-foot { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 700px) {
-  .bi { margin-inline: calc(var(--gut) * -1 + 8px); }
-  .bi-slice { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .bi-slice button { grid-column: span 2; padding: var(--s3); min-height: 48px; align-content: center; border-bottom: 1px solid var(--line); }
-  .bi-slice button:nth-child(n + 4) { grid-column: span 3; border-bottom: 0; }
-  .bi-slice button:nth-child(3) { border-right: 0; }
-  .bi-slice b { font-size: 18px; }
   .bi-main { grid-template-columns: minmax(0, 1fr); }
   .bi-main figcaption { padding: var(--s5) var(--s4) var(--s2); }
   .bi-ctl { padding: var(--s2) var(--s4) var(--s4); }
@@ -126,10 +99,7 @@
   .bi-line { grid-template-columns: auto minmax(0, 1fr) 6ch; min-height: 44px; }
   .bi-plot { height: 320px; }
   .bi-read { padding: var(--s4); }
-  .bi-side { grid-template: none / 1fr 1fr; }
-  .bi-pick { grid-column: 1 / -1; }
   .bi-card { padding: var(--s4); }
-  .bi-card.bi-f0, .bi-card.bi-f1 { border-top: 1px solid var(--line); } .bi-card.bi-f0 { border-left: 0; }
   .bi-flow { grid-template-columns: minmax(0, 1fr); }
   .bi-flow li { border-right: 0; padding: var(--s4); display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: var(--s3); }
   .bi-flow li + li { border-top: 1px solid var(--line); }

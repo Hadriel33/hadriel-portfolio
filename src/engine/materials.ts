@@ -88,7 +88,9 @@ export const MATS: Mat[] = [
   // restent légers, ce sont les joints et la bordure qui dessinent la fuite vers la porte
   { name: 'pavé', ramp: ' .,:-=+#', edge: '=|/\\', color: '#a8958c', shine: 0.12, grain: 0.45, grainScale: 3.2, patch: 0.35, dither: 1.2, bright: 0.62, haze: 0.8 },
   // les nénuphars : des disques sombres et mats, posés sur le reflet
-  { name: 'nénuphar', ramp: ' ..:;oo0', edge: '    ', color: '#5f8f70', grain: 0.3, dither: 1.1, bright: 0.5 },
+  { name: 'nénuphar', ramp: '   ..,::', edge: '    ', color: '#4f7f78', grain: 0.3, dither: 1.3, bright: 0.34 },
+  // les ronces qui barrent la route avant la lame : presque noires, un bord vert
+  { name: 'ronce', ramp: ' .,;%&#8', edge: '~|/\\', color: '#6a8f4e', grain: 0.5, dither: 1.1, bright: 0.72, haze: 0.4 },
 ]
 export const MAT = Object.fromEntries(MATS.map((m, i) => [m.name, i])) as Record<string, number>
 

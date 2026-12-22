@@ -11,6 +11,7 @@ import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
 import { makeGround, makeRock, makeTorch, Grass, Sparks, rng, fbm, logoGeometry } from './engine/props'
 import { Hero, lantern, blade, snakeCoil, bootMesh, type Piece } from './engine/hero'
 import { buildSanctuary } from './sanctuaire'
+import { FORD, buildFord, buildThorns, buildFolk, buildGate, Companion } from './histoire'
 import { buildCauseway, buildLilies, pillar, DECK, WATER, type Plaza } from './chaussee'
 
 export type WorldState = {
@@ -44,14 +45,15 @@ const HOME_YAW = Math.PI + 0.42
 const GATE_Z = -96
 const HALL_Z = -112
 
-type Station = { piece: Piece; skill: string; name: string; line: string; z: number; side: number }
-// Une ligne par étape : un fait réel, déjà sourcé dans le site (content.ts, dossiers.ts).
+type Station = { piece: Piece; skill: string; name: string; block: string; line: string; z: number; side: number }
+// Cinq arrêts, dans l'ordre où un produit se fait. `block` : ce qui bloque la route ; `line` : comment je m'y prends, et
+// un fait vrai (docs/SOURCES.md, « Arrêts »). Aucun chiffre ici : ils sont dans les projets.
 const STATIONS: Station[] = [
-  { piece: 'lanterne', skill: 'Data', name: 'la lanterne', line: '64 388 conversations du Compagnon IA analysées, chez Rhinov.', z: -13, side: 1 },
-  { piece: 'bottes', skill: 'UX/UI', name: 'les bottes', line: 'Orchestre à l’École : la jauge de don et le parcours d’un élève en 5 étapes, prototypés en code.', z: -30, side: -1 },
-  { piece: 'lame', skill: 'Tech', name: 'la lame', line: 'Village Vivant : 117 820 lignes de Java, dans 471 fichiers.', z: -47, side: 1 },
-  { piece: 'cape', skill: 'Marketing', name: 'la cape', line: 'Padel Snipe : ×11 impressions Google en 5 mois.', z: -64, side: -1 },
-  { piece: 'serpent', skill: 'IA', name: 'le serpent', line: 'Écho : 93 % de cas réussis sur un jeu de test séparé (28 sur 30).', z: -81, side: 1 },
+  { piece: 'lanterne', skill: 'Data', name: 'la lanterne', block: 'La route est dans le noir.', line: 'Je regarde les chiffres avant de choisir, même quand ils me donnent tort. Sur Écho, ils ont contredit ma première analyse. Je l’ai jetée.', z: -13, side: 1 },
+  { piece: 'bottes', skill: 'UX/UI', name: 'les bottes', block: 'La route s’arrête dans l’eau.', line: 'Je cherche l’endroit où les gens décrochent, et j’y pose une pierre. Sur Padel Snipe, on relie désormais son compte sans changer de page.', z: -30, side: -1 },
+  { piece: 'lame', skill: 'Tech', name: 'la lame', block: 'Des ronces barrent le passage.', line: 'Construire, c’est aussi couper. Dans Padel Snipe Smash, personne n’utilisait la ligue. Je l’ai retirée pour des tournois qu’on peut jouer seul.', z: -47, side: 1 },
+  { piece: 'cape', skill: 'Marketing', name: 'la cape', block: 'La route est belle, mais vide.', line: 'Il faut des gens, et les bons d’abord. Pour Nexta, j’ai commencé par les kinés : ceux qui cherchaient une solution passaient déjà par eux.', z: -64, side: -1 },
+  { piece: 'serpent', skill: 'IA', name: 'le serpent', block: 'La porte est fermée.', line: 'L’IA passe là où je ne passe pas. Elle avance à côté de moi, et c’est moi qui choisis la route.', z: -81, side: 1 },
 ]
 
 // les glyphes et la couleur de chaque pièce (éclats, lumière, symbole gravé)
@@ -212,7 +214,7 @@ function labelEl(s: Station) {
   const el = document.createElement('div')
   el.className = 'st-label'
   el.setAttribute('aria-hidden', 'true')
-  el.innerHTML = `<span class="st-skill">${s.skill}</span><span class="st-piece">${s.name}</span><span class="st-line">${s.line}</span>`
+  el.innerHTML = `<span class="st-block">${s.block}</span><span class="st-skill">${s.skill}</span><span class="st-line">${s.line}</span>`
   el.style.opacity = '0'
   return el
 }
@@ -241,7 +243,7 @@ function textJourney(host: HTMLElement): WorldAPI {
   const box = document.createElement('div')
   box.className = 'jfb-steps'
   box.innerHTML = `<p class="jfb-k">Le voyage</p>` + STATIONS.map((s, i) =>
-    `<div class="jfb-step" data-i="${i}"><span class="st-skill">${s.skill}</span><span class="st-piece">${s.name}</span><span class="st-line">${s.line}</span></div>`).join('')
+    `<div class="jfb-step" data-i="${i}"><span class="st-block">${s.block}</span><span class="st-skill">${s.skill}</span><span class="st-line">${s.line}</span></div>`).join('')
   host.appendChild(box)
   const steps = [...box.querySelectorAll<HTMLElement>('.jfb-step')]
   return {
@@ -351,6 +353,8 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   // crêtes, puis les shaders (compilés en trois fois), puis la première image ; le reste du décor suit (voir `jobs`).
   const boot: (() => void)[] = []
 
+  type Torch = { flame: THREE.Mesh | null; p: THREE.Vector3; camp?: boolean; road?: boolean; folk?: { k: number } }
+  const torches: Torch[] = []
   // --- l'eau, la chaussée, les îlots ---
   // La route est plate, à 35 cm au-dessus de l'eau ; tout le reste est de l'eau, d'où sortent quelques îlots bas.
   const PLAZAS: Plaza[] = [
@@ -382,10 +386,19 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   water.position.set(0, WATER, -55)
   scene.add(water)
   let deck: THREE.Object3D | null = null
+  // l'histoire (histoire.ts) : ce qui bloque à chaque arrêt, et ce que la pièce débloque
+  let ford: ReturnType<typeof buildFord> | null = null, thorns: ReturnType<typeof buildThorns> | null = null, folk: ReturnType<typeof buildFolk> | null = null, grille: ReturnType<typeof buildGate> | null = null
+  const snake = new Companion(pathX)
+  scene.add(snake.root)
+  let wave = 0, crowd = 0, snakeZ = 0, snakeOff = 0.8 // la lumière qui court sur la route, les gens qui arrivent, le serpent
+  const lampFront = () => mix(STATIONS[0].z + 1.5, GATE_Z - 4, wave)
   boot.push(() => {
-    const cw = buildCauseway(pathX, START_Z + 11, GATE_Z + 4, PLAZAS)
+    const cw = buildCauseway(pathX, START_Z + 11, GATE_Z + 4, PLAZAS, FORD)
     deck = cw.group
     scene.add(cw.group)
+    ford = buildFord(pathX, scene); thorns = buildThorns(pathX, scene); folk = buildFolk(pathX, scene); grille = buildGate(pathX(GATE_Z), GATE_Z, scene)
+    // les feux des gens comptent parmi les lumières, une fois allumés
+    for (const f of folk.folk) torches.push({ flame: null, p: f.p, folk: f })
   })
 
   // --- le décor se construit par morceaux, après la première image ---
@@ -414,7 +427,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   for (const r of rocks) jobs.push(() => {
     const rk = makeRock(r.s, r.i + 3)
     rk.position.set(r.x, Math.max(H(r.x, r.z), WATER) - 0.08, r.z)
-    rk.rotation.y = r.ry
+    rk.rotation.y = r.ry; rk.scale.set(1.25, 0.62, 1.1) // plats, à demi noyés
     scene.add(rk)
     if (import.meta.env.DEV) rockList.push(rk)
   })
@@ -470,6 +483,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   // les restes d'une grande allée : des piles en ruine par paires, de plus en plus petites vers la porte
   for (let i = 0; i < 7; i++) for (const sd of [-1, 1]) {
     const z = START_Z - 8 - i * 13, x = pathX(z) + sd * (8.6 + ((i * 7 + sd) % 3) * 0.35), hh = [4.2, 2.0, 4.9, 3.0, 4.6, 1.5, 3.8, 5.0][(i * 3 + (sd > 0 ? 0 : 5)) % 8]
+    if (STATIONS.some((s) => s.side === sd && z < s.z + 2 && z > s.z - 13)) continue // jamais derrière une stèle : c'est elle qu'on regarde
     jobs.push(() => {
       const pl = pillar(i * 2 + sd, hh)
       pl.position.set(x, WATER - 0.5, z); pl.rotation.y = 0.1 * sd
@@ -479,7 +493,6 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   }
 
   // --- torches le long du sentier ---
-  const torches: { flame: THREE.Mesh; p: THREE.Vector3; camp?: boolean }[] = []
   jobs.push(() => {
     for (let z = START_Z - 5, k = 0; z > GATE_Z + 2; z -= 8.5, k++) {
       const side = k % 2 ? -1 : 1
@@ -492,7 +505,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       t.group.position.set(x, DECK + 0.1, z)
       scene.add(t.group)
       t.group.updateMatrixWorld(true)
-      torches.push({ flame: t.flame, p: t.flame.getWorldPosition(V()).add(V(0, 0.15, 0)) })
+      torches.push({ flame: t.flame, p: t.flame.getWorldPosition(V()).add(V(0, 0.15, 0)), road: true })
     }
   })
 
@@ -552,7 +565,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   const sr = document.createElement('ol')
   sr.className = 'sr-only'
   sr.setAttribute('aria-label', 'Les étapes du voyage')
-  sr.innerHTML = STATIONS.map((s) => `<li>${s.skill}, ${s.name} : ${s.line}</li>`).join('')
+  sr.innerHTML = STATIONS.map((s) => `<li>${s.block} ${s.skill}, ${s.name} : ${s.line}</li>`).join('')
   host.parentElement?.appendChild(sr)
 
   // --- la porte de pierre et la salle ---
@@ -682,7 +695,6 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   let first = true
   let flashT = -9
   const flashCol = new THREE.Color()
-  let snakeLeft = false
   let viewShift = 0
   let hallK = 0
   const tmp = V(), proj = V()
@@ -701,7 +713,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   // le cadre, aucun saule, aucune torche ne passe sous le menu (plans vérifiés par projection, voir `__journey`).
   // Bureau : la caméra se tient en retrait, le plus souvent du côté opposé à la stèle ; le voyageur sur un tiers, la
   // stèle sur l'autre, l'étiquette dans la place libre à côté de lui. Lanterne en contre-plongée, bottes en plongée.
-  const SHOT_D: number[][] = [[-0.25, 0.85, 4.95, 1.25, 0.21], [-1.8, 2.45, 5.8, 1.6, 0.36], [-1.45, 1.35, 4.8, 1.15, 0.22], [-1.95, 1.65, 5.4, 1.4, 0.31], [0.9, 1.25, 6.45, 1.75, 0.29]]
+  const SHOT_D: number[][] = [[-0.25, 0.95, 5.5, 1.5, 0.21], [-1.8, 2.45, 5.8, 1.6, 0.36], [-1.45, 1.35, 4.8, 1.15, 0.22], [-1.95, 1.65, 5.4, 1.4, 0.31], [0.9, 1.25, 6.45, 1.75, 0.29]]
   // téléphone : plus loin et plus en biais (le cadre est étroit), le voyageur et la stèle côte à côte sous l'étiquette
   const SHOT_M: number[][] = [[-3.5, 0.8, 5.3, 1.8, 0.32], [-4.4, 2.55, 5.2, 1.7, 0.7], [-4.25, 1.45, 4.65, 1.7, 0.31], [-3.4, 2.05, 6.2, 1.85, 0.32], [-3.55, 1.3, 4.85, 1.7, 0.36]]
   function shotFor(o: StopObj, hp: THREE.Vector3, nw: boolean, outCam: THREE.Vector3, outLook: THREE.Vector3) {
@@ -729,6 +741,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     const dt = Math.min(raw, 1 / 20)
     t += dt
     if (t > 2 && level < 3 && !jobs.length) { slow = raw > 1 / 38 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90) { slow = 0; degrade() } }
+    sky.fogNear = mix(15, 21, sss(wave)); sky.fogFar = mix(66, 84, sss(wave)) // la lanterne ouvre la vue
     applyLights()
     sky.time = reduced ? 0 : t
     const open = sss(S.open), leave = sss(S.leave), d = clamp(S.dive)
@@ -783,20 +796,33 @@ function initWorld3D(host: HTMLElement): WorldAPI {
         o.hk += (nearStop - o.hk) * Math.min(1, dt * (nearStop ? 2.2 : 3.5))
         // la pièce se forme sur lui pendant que les éclats arrivent
         o.level += ((o.done ? 1 : 0) - o.level) * Math.min(1, dt * (reduced ? 20 : 2.6))
-        // à la porte, le serpent quitte l'épaule du voyageur : il devient le guide du reste du site (mascot.ts)
-        if (o.s.piece === 'serpent') {
-          const gone = sss((d - 0.9) / 0.03)
-          if (gone > 0.5 && !snakeLeft) {
-            snakeLeft = true
-            const sn = hero.pieces.serpent[0]
-            if (!reduced && sn && o.level > 0.5) {
-              const p0 = sn.getWorldPosition(sv)
-              for (let i = 0; i < 40; i++) sparks.emit(p0.x, p0.y, p0.z, (Math.random() - 0.5) * 1.2, 1.2 + Math.random() * 1.6, 1.4 + Math.random(), 0.8 + Math.random() * 0.4, 'vVA<>'[Math.floor(Math.random() * 5)], PIECE_COL.serpent, 0.18)
-            }
-          } else if (gone < 0.5) snakeLeft = false
-          hero.equip('serpent', o.level * (1 - gone))
-        } else hero.equip(o.s.piece, o.level)
+        // le serpent ne monte pas sur lui : il marche à côté (Companion), l'épaule reste libre
+        hero.equip(o.s.piece, o.s.piece === 'serpent' ? 0 : o.level)
       }
+      // --- l'histoire : ce que chaque pièce débloque ---
+      const L = (k: number) => stationObjs.find((o) => o.s === STATIONS[k])?.level ?? 0
+      const run = (v: number, to: number, up: number, down: number) => (reduced ? to : v + clamp(to - v, -down * dt, up * dt))
+      const emit = reduced ? null : (sparks.emit.bind(sparks) as Parameters<NonNullable<typeof ford>>[3])
+      wave = run(wave, L(0) > 0.3 ? 1 : 0, 0.32, 1.2) // la lumière court de borne en borne, jusqu'à la porte
+      LIGHTS.uWaveZ.value = lampFront()
+      crowd = run(crowd, L(3) > 0.3 ? 1 : 0, 0.4, 1)
+      ford?.(L(1), heroZ, dt, emit); thorns?.(L(2), emit); folk?.update(crowd, t, emit)
+      // le serpent descend de sa stèle, rejoint le voyageur et avance à son pas ; à la porte il passe devant, se glisse
+      // entre les barreaux, et la grille monte. Derrière la porte, il devient le guide du site (mascot.ts).
+      const lvS = L(4), so = stationObjs.find((o) => o.s === STATIONS[4])
+      const ahead2 = sss((d - 0.868) / 0.034), inGate = sss((d - 0.9) / 0.03)
+      snake.root.visible = lvS > 0.02 && inGate < 0.6
+      if (so && lvS > 0.02) {
+        const from = STATIONS[4].z + 0.6, beside = heroZ - 0.35
+        const zt = mix(mix(from, beside, sss(lvS)), GATE_Z - 2.2, ahead2)
+        const offT = mix(mix(STATIONS[4].side * 2.0, 0.82, sss(lvS)), 0.19, sss((d - 0.862) / 0.02))
+        const kz = Math.min(1, dt * 7)
+        if (!snakeZ || lvS < 0.05) { snakeZ = zt; snakeOff = offT }
+        const z0 = snakeZ
+        snakeZ += (zt - snakeZ) * kz; snakeOff += (offT - snakeOff) * kz
+        snake.update(snakeZ, snakeOff, snakeZ > z0 + 0.002 ? 1 : -1, Math.abs(snakeZ - z0) / Math.max(dt, 1e-3), t, dt)
+      }
+      grille?.(sss((d - 0.896) / 0.03))
       hero.update(dt)
       reeds.mat.uniforms.uPush.value.copy(hero.root.position)
     }
@@ -867,11 +893,15 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     // attend (7). Dans la salle, le voyageur est resté à la porte : son appoint va à un sixième brasero, la lumière
     // de la pièce va à la baie ; les torches retenues sont les plus proches de ce que la caméra regarde.
     lightRef.copy(camS).lerp(lookS, hall)
+    const front = lampFront()
+    const lighted = (o: Torch) => (o.folk ? o.folk.k > 0.5 : !o.road || o.p.z > front)
+    for (const o of torches) if (o.road && o.flame) o.flame.visible = o.p.z > front
     const inHall = hall > 0.5
     // les plus proches, triées par insertion dans deux petits tableaux (pas de tableau ni d'objet par image)
     const nMax = inHall ? 6 : 5
     let nN = 0
     for (let i = 0; i < torches.length; i++) {
+      if (!lighted(torches[i])) continue
       const dd = torches[i].p.distanceToSquared(lightRef)
       if (nN === nMax && dd >= nearD[nN - 1]) continue
       let j = nN < nMax ? nN++ : nMax - 1
@@ -885,10 +915,10 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       const camp = o.camp
       // dans la salle, les braseros portent plus loin : des flaques chaudes sur les dalles et les colonnes
       // dans la salle, les braseros des niches font des flaques chaudes serrées : la roche autour reste sombre
-      setPoint(1 + j, o.p, (camp ? 7 : 5.5) * (1 - hallK * 0.18), '#ff9a3c', (camp ? 2.6 : 2.0) * fl * (1 + hallK * 0.25))
+      setPoint(1 + j, o.p, (camp ? 7 : o.folk ? 3.6 : 5.5) * (1 - hallK * 0.18), '#ff9a3c', (camp ? 2.6 : 2.0) * fl * (1 + hallK * 0.25))
       // de tout près, le cœur de braise deviendrait un gros cône plein : il s'efface, les étincelles font la flamme
       const nk = 0.12 + 0.88 * sss((Math.sqrt(o.p.distanceToSquared(camS)) - 1.6) / 3.2)
-      o.flame.scale.set(nk, fl * 1.1 * nk, nk)
+      if (o.flame) o.flame.scale.set(nk, fl * 1.1 * nk, nk)
     }
     for (const o of stationObjs) {
       o.item.visible = !o.done
@@ -925,6 +955,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       if (reduced) break
       for (let j = 0; j < Math.min(4, nN); j++) {
         const p = torches[nearI[j]].p
+        if (torches[nearI[j]].folk) continue // des lanternes : une lumière, pas de flamme
         if (Math.random() < 0.7) sparks.emit(p.x + (Math.random() - 0.5) * 0.15, p.y, p.z + (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.25, 0.7 + Math.random() * 0.9, (Math.random() - 0.5) * 0.25, 0.5 + Math.random() * 0.8, FIRE[Math.floor(Math.random() * FIRE.length)], fireC[Math.floor(Math.random() * 3)], 0.15 + Math.random() * 0.1)
         // les flammes : des langues de glyphes, serrées à la base, qui montent en s'effilant (plus grandes au feu de camp)
         const camp = torches[nearI[j]].camp
@@ -946,6 +977,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     for (const o of stationObjs) {
       const vis = sss(o.hk) * (1 - gate)
       o.el.classList.toggle('on', vis > 0.52)
+      o.el.classList.toggle('got', o.level > 0.3) // l'obstacle d'abord ; la réponse quand il a ramassé la pièce
       // le panneau et son texte arrivent ensemble (jamais un cadre vide à moitié transparent)
       o.el.style.opacity = sss((vis - 0.5) / 0.3).toFixed(3)
       o.el.style.visibility = vis < 0.5 ? 'hidden' : ''
@@ -956,13 +988,14 @@ function initWorld3D(host: HTMLElement): WorldAPI {
         const heroX = (proj.x * 0.5 + 0.5) * w
         o.stele.getWorldPosition(proj); proj.project(camera)
         const steleRight = proj.x > 0
-        const nwL = w < 760, PW = 320, M = Math.max(40, w * 0.06)
-        let side = 0, sx = w / 2, sy = nwL ? h * 0.2 : Math.max(150, h * 0.19)
+        const nwL = w < 760, PW = Math.min(380, w * 0.3), M = Math.max(40, w * 0.06)
+        let side = 0, sx = w / 2, sy = nwL ? 76 : 88 // en haut au centre : sous le menu, jamais dessous
         if (!nwL) {
           if (steleRight && M + PW < heroX - 70) { side = 1; sx = M; sy = h * 0.4 }
           else if (!steleRight && w - M - PW > heroX + 70) { side = -1; sx = w - M; sy = h * 0.4 }
         }
-        o.el.style.transform = `translate(${sx.toFixed(0)}px, ${sy.toFixed(0)}px) translate(${side > 0 ? '0' : side < 0 ? '-100%' : '-50%'}, -50%)`
+        o.el.style.transform = `translate(${sx.toFixed(0)}px, ${sy.toFixed(0)}px) translate(${side > 0 ? '0' : side < 0 ? '-100%' : '-50%'}, ${side ? '-50%' : '0'})`
+        o.el.style.width = side ? PW + 'px' : ''
         o.el.classList.toggle('mid', side === 0)
         o.el.classList.toggle('left', side < 0)
       }
@@ -998,7 +1031,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   }
   setTimeout(runBoot, 0)
 
-  if (import.meta.env.DEV) (window as any).__journey = { scene, LIGHTS, camera, stationObjs, hz: () => heroZ, pathX, H, shotFor, SHOT_D, SHOT_M, jobs, trunks, torches, rockList }
+  if (import.meta.env.DEV) (window as any).__journey = { scene, LIGHTS, camera, stationObjs, hz: () => heroZ, pathX, H, shotFor, SHOT_D, SHOT_M, gr, jobs, trunks, torches, rockList }
   return {
     set: (s) => Object.assign(S, s),
     layout: () => {},
