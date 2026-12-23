@@ -268,6 +268,12 @@ if (url) {
     const revenu = await q.waitForFunction(() => scrollY <= 2 && !document.querySelector('.nuit'), null, { timeout: 20000 }).catch(() => null)
     if (!revenu) faute('Boucle', '« Reprendre la route » ne ramène pas au départ')
     await attend((l, n) => l === 0 && n > 0.9, 'de retour, il n’est pas assis dans la nuit')
+    // insister au bas de la page fait la même chose ; un seul cran, non
+    await q.evaluate(() => scrollTo(0, 1e7)); await q.waitForTimeout(4000); await q.evaluate(() => scrollTo(0, 1e7)); await q.waitForTimeout(1500); await q.mouse.move(300, 300)
+    await q.mouse.wheel(0, 100); await q.waitForTimeout(700); await q.mouse.wheel(0, 100); await q.waitForTimeout(6000)
+    if (await q.evaluate(() => scrollY < 100 || !!document.querySelector('.nuit'))) faute('Boucle', 'un petit geste au bas de la page ne se relâche pas')
+    for (let i = 0; i < 12; i++) { await q.mouse.wheel(0, 120); await q.waitForTimeout(90) }
+    if (!(await q.waitForFunction(() => scrollY <= 2 && !document.querySelector('.nuit'), null, { timeout: 20000 }).catch(() => null))) faute('Boucle', 'insister au bas de la page ne ramène pas au départ')
     await q.close()
   }
   // la feuille du CV en vol : on remonte d'un coup, elle ne reste pas collée à l'écran

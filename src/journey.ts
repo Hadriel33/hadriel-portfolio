@@ -701,7 +701,10 @@ function initWorld3D(host: HTMLElement): WorldAPI {
   addEventListener('pointermove', (e) => { pointer.x = (e.clientX / w) * 2 - 1; pointer.y = (e.clientY / h) * 2 - 1 }, { passive: true })
 
   const clock = new THREE.Clock()
+  let ecart = 0 // ce qu'il reste à la caméra pour être en place
   let t = 0, heroZ = START_Z, heroYaw = HOME_YAW, acc = 0
+  // la boucle (src/boucle.ts) : dans le noir, tout revient au départ d'un coup, sans course ni glissement de caméra
+  addEventListener('voyage:depart', () => { first = true; heroZ = START_Z; rise = 0 })
   const cam = V(), look = V(), camS = V(), lookS = V()
   let first = true
   let flashT = -9
@@ -899,6 +902,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     if (first) { camS.copy(cam); lookS.copy(look); first = false }
     const ks = Math.min(1, dt * 4)
     camS.lerp(cam, ks); lookS.lerp(look, ks)
+    ecart = camS.distanceTo(cam)
     camera.position.copy(camS)
     camera.lookAt(lookS)
     // en portrait, la salle s'ouvre un peu plus large : la baie ne passe pas derrière le titre
@@ -1043,7 +1047,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
       return
     }
     gr.render()
-    host.dataset.depart = `${rise.toFixed(2)} ${night.toFixed(2)}` // (contrôles : assis ou debout, nuit ou aube)
+    host.dataset.depart = `${rise.toFixed(2)} ${night.toFixed(2)} ${ecart.toFixed(2)}` // assis ou debout, nuit ou aube, caméra en place (src/boucle.ts et les contrôles)
     if (!shownOnce) { shownOnce = true; host.classList.add('on') }
   }
   // les shaders, chacun dans sa tâche (la scène dans le tampon de la grille, la couche fine, la passe de glyphes) : la

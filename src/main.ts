@@ -5,6 +5,7 @@
 // Au clic sur la carte du centre : on entre dans la carte, entre les glyphes de son affiche, et la page projet
 // apparaît dans la nuit, son diorama en grand dans l'en-tête (src/matrix.ts, src/dioramas.ts). Entre les parties, la précédente se défait en caractères (src/curtain.ts).
 import Lenis from 'lenis'
+import { initBoucle } from './boucle'
 import '@fontsource-variable/anybody/wdth.css'
 import '@fontsource-variable/anybody/wdth-italic.css'
 import '@fontsource/departure-mono/400.css'
@@ -127,7 +128,6 @@ function frame() {
   aHero.style.setProperty('--open', open.toFixed(3))
   aHero.style.setProperty('--leave', leave.toFixed(3))
   aHero.style.visibility = leave >= 1 ? 'hidden' : ''
-  heroSpec.style.visibility = open >= 0.5 ? 'hidden' : '' // le cadre est éteint : son lien vers le CV ne se clique plus
   // les deux mots montent ensemble (à deux vitesses, « Dié » passait sur « Hadriel ») et s'éteignent avant le menu
   words.forEach((w) => { w.style.transform = `translateY(${(-sss(leave) * H * 0.5).toFixed(1)}px)`; w.style.opacity = (1 - ss((leave - 0.15) / 0.4)).toFixed(3) })
   const narrow = W < 760
@@ -174,7 +174,7 @@ const SECS = ['contact'].flatMap((id) => {
   const wrap = sec?.querySelector<HTMLElement>('.wrap')
   return sec && wrap ? [{ id, idTop: id + '-haut', idBot: id + '-bas', sec, wrap, head: sec.querySelector<HTMLElement>('h2') }] : []
 })
-const heroFoot = $('.foot', aHero), heroSpec = $('.spec', aHero), heroRole = $('.role', aHero), mxHead = $('.mx-head')
+const heroFoot = $('.foot', aHero), heroRole = $('.role', aHero), mxHead = $('.mx-head')
 let secDock = ''
 const rng = document.createRange()
 const B = { id: '', x1: 0, x2: 0, y: 0, top: 0 }
@@ -547,17 +547,10 @@ async function goTo(target: number | HTMLElement) {
   if (lenis) lenis.scrollTo(target, { duration: 1.6, onComplete: () => { moving = false; aim() } })
   else { target.scrollIntoView(); moving = false }
 }
-// La boucle : à la fin, il est assis au feu, équipé et entouré ; au début, au même feu, seul et sans rien. « Reprendre la
-// route » passe par la nuit et retombe sur la même image. On ne remonte pas tout le site à l'envers.
-$('.again').addEventListener('click', (e) => {
-  e.preventDefault(); e.stopImmediatePropagation()
-  goStop?.(); going = false
-  const n = document.createElement('div'); n.className = 'nuit'; document.body.append(n); void n.offsetWidth; n.classList.add('on')
-  setTimeout(() => {
-    if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else scrollTo(0, 0)
-    setTimeout(() => { n.classList.remove('on'); setTimeout(() => n.remove(), 700) }, 420)
-  }, 520)
-})
+// La boucle : à la fin, il est assis au feu, équipé et entouré ; au début, au même feu, seul et sans rien. En insistant au
+// bas de la page, ou avec « Reprendre la route », la nuit se referme et se rouvre sur le départ (src/boucle.ts).
+const repartir = initBoucle({ lenis, reduced, libre: () => !openId && !going && !goStop, avant: () => { goStop?.(); going = false } })
+$('.again').addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); void repartir() })
 $$<HTMLAnchorElement>('a[href^="#"]:not(.pj-next, .again)').forEach((a) => a.addEventListener('click', (e) => {
   const pAttr = a.dataset.p
   const el = document.querySelector<HTMLElement>(a.getAttribute('href')!)

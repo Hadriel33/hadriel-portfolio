@@ -63,7 +63,7 @@ html.lenis, html.lenis body { height: auto; }
 html.pj-open, html.pj-open body { overflow: hidden; }
 body { margin: 0; background: var(--night); color: var(--ink); font: 400 var(--t6)/1.55 var(--text); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 /* Departure Mono est une police pixel : pas de lissage qui la rendrait floue */
-.mono, kbd, code, .console, .hint, .tag-box small, .eyebrow, .ch-src, .ch-type, .spec, .db-tabs, .db-q, .rs, .pj-path, .bubble-z, .cur .lbl { -webkit-font-smoothing: none; }
+.mono, kbd, code, .console, .hint, .tag-box small, .eyebrow, .ch-src, .ch-type, .db-tabs, .db-q, .rs, .pj-path, .bubble-z, .cur .lbl { -webkit-font-smoothing: none; }
 img, svg, canvas { display: block; max-width: 100%; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
@@ -129,25 +129,16 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .role { position: absolute; left: var(--gut); top: calc(clamp(84px, 14vh, 136px) + clamp(60px, 11.5vw, 184px) * 1.76); font: 400 22px/1.2 var(--mono); color: var(--paper); opacity: calc(1 - var(--leave) * 2); }
 .role b, .role span { display: block; }
 .role b { font: 700 var(--t5)/1.3 var(--text); color: var(--ink); margin-bottom: var(--s2); }
-.spec { position: absolute; right: var(--gut); top: clamp(84px, 14vh, 136px); margin: 0; width: 330px; font: 400 var(--t7)/1.35 var(--text); border: 1px solid var(--line2); background: rgba(var(--night-rgb), .6); backdrop-filter: blur(4px); opacity: calc(1 - var(--open) * 2); }
-.spec div { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s2) var(--s3); border-top: 1px solid var(--line); }
-.spec div:first-child { border-top: 0; }
-.spec dt { color: var(--dim); }
-.spec dd { margin: 0; color: var(--paper); }
-.spec .live::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--lime); }
-/* le CV imprimable, à portée dès l'accueil : un lien souligné, rose au survol comme tout ce qui se clique */
-.spec a { color: var(--paper); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--hot); }
-.spec a:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
-@media (hover: hover) { .spec a:hover { color: var(--hot); } }
 .foot { position: absolute; left: var(--gut); bottom: clamp(var(--s5), 6vh, var(--s8)); max-width: min(520px, 60vw); opacity: calc(1 - var(--open) * 2.2); display: grid; gap: var(--s4); }
 .pitch { font-size: var(--t5); line-height: 1.45; text-wrap: balance; }
+.now { font: 500 var(--t6)/1.45 var(--text); color: var(--paper); margin-top: calc(-1 * var(--s2)); } .now span { display: block; }
 .go { display: flex; align-items: center; gap: var(--s5); }
 .go a { display: inline-flex; align-items: center; min-height: 52px; padding: 0 var(--s5); background: var(--ink); color: var(--night); font: 600 17px/1 var(--text); text-decoration: none; transition: background-color .2s; }
 @media (hover: hover) { .go a:hover { background: #ffc46b; } }
 /* au bout de la route : on repart du même feu */
 .again { display: inline-block; margin-top: var(--s6); padding: var(--s3) 0; font: 500 var(--t5)/1.3 var(--text); color: #ffc98a; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 @media (hover: hover) { .again:hover { color: var(--ink); } }
-.nuit { position: fixed; inset: 0; z-index: 80; background: var(--night); opacity: 0; pointer-events: none; transition: opacity .5s ease; } .nuit.on { opacity: 1; }
+.nuit { position: fixed; inset: 0; z-index: 80; width: 100%; height: 100%; pointer-events: none; }
 /* repère de défilement : un trait de 1 px où descend un segment citron, et un mot */
 .hint { display: flex; align-items: center; gap: var(--s3); font: 400 var(--t7)/1 var(--text); color: #c9c5d3; }
 .hint .k { position: relative; width: 1px; height: 24px; background: var(--line2); overflow: hidden; }
@@ -156,24 +147,10 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 @media (max-width: 760px) {
   .foot { max-width: none; right: var(--gut); }
   .role { font: 400 var(--t7)/1.35 var(--text); } .role b { margin-bottom: var(--s1); }
-  /* le poste reste au-dessus de la ligne de flottaison : deux lignes sous les rôles, sans cadre, loin du voyageur */
-  .spec { left: var(--gut); right: var(--gut); width: auto; top: calc(clamp(84px, 14vh, 136px) + clamp(60px, 11.5vw, 184px) * 1.76 + 52px);
-    display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); border: 0; background: none; backdrop-filter: none; color: #c9c5d3; }
-  .spec div { padding: 0; border: 0; gap: 0; }
-  .spec div:first-child { flex-basis: 100%; } .spec .spec-l { display: none; }
-  .spec div + div + div::before { content: '·'; color: var(--dim); margin-right: var(--s3); }
-  .spec dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .spec dd { color: inherit; }
-  .spec .live { color: var(--paper); }
-  /* le CV sur sa propre ligne, avec son étiquette (les autres se lisent seules) */
-  .spec .spec-cv { flex-basis: 100%; gap: var(--s3); justify-content: flex-start; }
-  .spec .spec-cv::before { content: none !important; }
-  .spec .spec-cv dt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-  /* le poste et la ligne des rôles passent devant les bandes de glyphes du ciel : un voile de nuit très doux derrière
+  /* la ligne des rôles passe devant les bandes de glyphes du ciel : un voile de nuit très doux derrière
      eux, sans bord ni cadre, qui s'éteint avant les côtés et avant le voyageur */
-  .spec { isolation: isolate; }
-  .role, .title { z-index: 1; } /* le voile passe derrière le nom, jamais dessus */
-  .spec::before { content: ''; position: absolute; z-index: -1; pointer-events: none; left: calc(-1 * var(--gut)); right: calc(-1 * var(--gut)); top: -46px; bottom: -30px;
+  .role { isolation: isolate; z-index: 1; } .title { z-index: 2; } /* le voile passe derrière le nom, jamais dessus */
+  .role::before { content: ''; position: absolute; z-index: -1; pointer-events: none; left: calc(-1 * var(--gut)); right: calc(-1 * var(--gut)); top: -16px; bottom: -40px;
     background: radial-gradient(ellipse 72% 62% at 36% 50%, rgba(var(--night-rgb), .8) 0%, rgba(var(--night-rgb), .62) 45%, rgba(var(--night-rgb), .22) 78%, rgba(var(--night-rgb), 0) 100%); }
   /* l'accroche passe devant les jambes du voyageur : un fond de nuit derrière elle */
   .foot::before { content: ''; position: absolute; z-index: -1; pointer-events: none; left: calc(-1 * var(--gut)); right: calc(-1 * var(--gut)); top: calc(-1 * var(--s8)); bottom: calc(-1 * var(--s8));
