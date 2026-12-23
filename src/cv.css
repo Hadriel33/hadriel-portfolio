@@ -4,9 +4,6 @@
    TYPE    cinq corps, pas un de plus : 36 pt (nom), 14 pt (sections, poste), 10,5 pt (intitulés), 9 pt (texte), 8,25 pt
            (Departure Mono, 11 px : dates et repères)
    SPACE   une seule échelle, en mm : 1, 2, 4, 6, 8, 12. Marges de page 16 mm. */
-@font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Regular.woff2') format('woff2'); font-weight: 400; }
-@font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Medium.woff2') format('woff2'); font-weight: 500; }
-@font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Bold.woff2') format('woff2'); font-weight: 700; }
 :root, :host { --ink: #15131a; --mut: #5d5a66; --rule: #dcd9e3; --indigo: #2b2c72; --ember: #d9622e; --night: #0b0a1a;
   --mono: 'Departure Mono', ui-monospace, monospace; --title: 'Anybody Variable', 'Arial Narrow', sans-serif; --text: 'Ronzino', system-ui, sans-serif; }
 * { box-sizing: border-box; min-width: 0; margin: 0; padding: 0; }

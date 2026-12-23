@@ -1,0 +1,7 @@
+/* Les polices, allégées par scripts/polices.py (originaux dans polices/ et node_modules). Anybody n'existe ici qu'en italique. */
+@font-face { font-family: 'Anybody Variable'; src: url('./fonts/Anybody-Italic.woff2') format('woff2-variations'); font-style: italic; font-weight: 700 900; font-stretch: 62% 120%; font-display: swap; }
+@font-face { font-family: 'Departure Mono'; src: url('./fonts/DepartureMono.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Oblique.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }

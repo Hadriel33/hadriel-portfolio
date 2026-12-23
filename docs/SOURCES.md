@@ -4,7 +4,7 @@
 |---|---|
 | Écho : AUC 0,84, fiabilité 64 % → 98 % (47 cas), 93 % (28/30), 59 % vs 18 % de retour | Deck et dossier « Écho pour Biped » (AI Week, déc. 2026), repo ia-week-biped |
 | Post-it campus : 97 % vs 73 %, 94 % de modération, 10/10 arnaques bloquées, 4 000+ étudiants | Deck « Post-it campus », repo entraide-campus |
-| Padel Snipe : ~190 comptes (01/12/2026), 5 langues, 81 articles, 60 clubs | repo padel-snipe |
+| Padel Snipe : 166 comptes au 23/12/2026 (l'ancien « ~190 » comptait 38 comptes de test et les siens), 5 langues, 81 articles, 60 clubs | repo padel-snipe |
 | Smash : ~55 000 lignes, moteur 60 i/s, Glicko-2, saisons de 4 semaines | repo padel-snipe (apps/web/public/jeu) |
 | Rhinov : 64 388 conversations, 7,06 % de conversion, 4,17/5 ; paid 35 % du trafic / 12 % des achats ; ×4,8 | Inventaire Compagnon IA, Insights ads |
 | MaCoque : 15 000 commandes/mois, 6 constats, 8 axes | Audit MaCoque (nov. 2026) |
@@ -259,3 +259,16 @@ Les chiffres internes de Rhinov, les noms de collègues et les comptes rendus de
 | oae | le prototype de la jauge (`lp-oae/jaugedons.html`) |
 | smash-1 à 3 | clips marketing du jeu (`docs/padel-pixel/marketing/videos`), sans le son |
 Le cockpit de Nexta n'est pas filmé : il affiche des chiffres financiers.
+
+## Passe du 23 déc. 2026 (soir) : des résultats
+Totaux lus dans la base de Padel Snipe, jamais une ligne nominative ; comptes de test et comptes d'Hadriel exclus.
+| Fait | Source |
+| --- | --- |
+| 166 comptes ; 206 terrains réservés (hors annulés et libérés) pour 28 joueurs dans 26 clubs ; 13 en septembre, 50 en octobre, 54 en novembre, 70 du 1er au 23 décembre | tables `users` et `bookings`, 23/12/2026 |
+| Essai offert : 11 premières réservations offertes et réussies depuis le 21/10, 5 abonnements ensuite | table `free_snipe_grants` (source `first`) |
+| Coach cadeaux : 32 retours triés (26, 5, 1), outil public depuis le 09/11/2026 | feuille de tri ; `coachcadeaux.maisonsdumonde.com` |
+| MaCoque : Hadriel tient la liste des améliorations et le carnet de bord | toutes les révisions du tableau sont de lui |
+| Nexta : 169 cabinets trouvés et classés (109 à Paris le 21/05, 60 à Bordeaux le 22/05) | dépôt Nexta, `data/outputs/b2b-2026-05-2*` |
+
+Nexta : on écrit « un tableau de bord qui se lit en quatre minutes », rien sur son usage après la livraison (non vérifié).
+Aucun mot d'un partenaire n'est cité sans son accord écrit.

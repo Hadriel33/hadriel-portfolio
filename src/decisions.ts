@@ -11,8 +11,8 @@ export const DECISIONS: Record<string, Decision> = {
       { t: 'Une réservation offerte à chaque nouvel inscrit', why: 'Déjà écartée en juin : il suffisait de recréer un compte pour recommencer.' },
       { t: 'Une réservation offerte par compte Playtomic, Anybuddy ou Playbypoint relié', why: 'Elle ne compte que si elle réussit, et elle donne une raison de faire les deux étapes.', kept: true },
     ],
-    after: 'En ligne depuis le 17 octobre 2026. Il est encore trop tôt pour conclure.',
-    src: 'Document produit « Snipe offert », 15 et 16 oct. 2026',
+    after: 'Depuis octobre, 11 joueurs gratuits ont eu leur premier terrain offert, et 5 se sont abonnés ensuite. Peu de monde encore, mais avant, personne n’allait au bout.',
+    src: 'Document produit « Snipe offert », 15 et 16 oct. 2026 ; résultat relevé dans la base le 23 déc. 2026',
   },
   smash: {
     title: 'Retirer une fonction que personne n’utilisait',

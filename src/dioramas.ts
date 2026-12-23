@@ -686,11 +686,16 @@ export function mountDioramas(root: HTMLElement, fallback: (el: HTMLElement) => 
 
   // en attendant la salle : les images fixes se préparent une par une, quand le navigateur a du temps
   const ric: (f: () => void) => void = 'requestIdleCallback' in window ? (f) => requestIdleCallback(() => f(), { timeout: 2000 }) : (f) => setTimeout(f, 120)
+  let defile = -1e4, faite = performance.now()
+  addEventListener('scroll', () => { defile = performance.now() }, { passive: true })
   function idle() {
     if (dead || pg) return // une page ouverte : la file reprend à sa fermeture
     const c = nextDirty()
     if (!c) return
-    if (!state.show) snap(c)
+    // jamais pendant qu'on défile (une carte coûte quelques millisecondes) : on attend une pause, trois secondes au plus
+    const t = performance.now()
+    if (!state.show && t - defile < 350 && t - faite < 3000) { setTimeout(idle, 200); return }
+    if (!state.show) { snap(c); faite = t }
     ric(idle)
   }
   function nextDirty() {

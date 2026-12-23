@@ -6,9 +6,7 @@
 // apparaît dans la nuit, son diorama en grand dans l'en-tête (src/matrix.ts, src/dioramas.ts). Entre les parties, la précédente se défait en caractères (src/curtain.ts).
 import Lenis from 'lenis'
 import { initBoucle } from './boucle'
-import '@fontsource-variable/anybody/wdth.css'
-import '@fontsource-variable/anybody/wdth-italic.css'
-import '@fontsource/departure-mono/400.css'
+import './polices.css'
 import { initCurtains } from './curtain'
 import { initSon } from './son'
 import { DOSSIERS } from './dossiers'

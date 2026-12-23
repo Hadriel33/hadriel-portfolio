@@ -6,6 +6,8 @@
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+// le décodeur en JavaScript pur : l'aperçu peut refuser le WebAssembly, et le modèle est petit (quelques millisecondes)
+import { MeshoptDecoder } from './meshopt.js'
 import { lit, setPoint, LIGHTS } from './lit'
 import { MATS } from './materials'
 
@@ -412,7 +414,7 @@ async function modelJSON(url: string) {
 export async function loadModel(url: string) {
   if (!modelCache.has(url)) modelCache.set(url, modelJSON(url))
   const text = await modelCache.get(url)!
-  return new GLTFLoader().parseAsync(text, url.replace(/[^/]*$/, ''))
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(text, url.replace(/[^/]*$/, ''))
 }
 
 /** Le contre-jour propre au voyageur : un liseré de lumière sur son contour, de la couleur et du côté qu'on veut,

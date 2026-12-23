@@ -234,6 +234,7 @@ export const DOSSIERS: Record<string, Dossier> = {
       { src: './shots/rhinov/m-accueil.webp', alt: 'L’accueil sur téléphone', mobile: true },
       { src: './shots/rhinov/m-noel.webp', alt: 'Mon Salon de Noël sur téléphone', mobile: true },
       { src: './shots/rhinov/m-realisations.webp', alt: '« Nos réalisations » sur téléphone', mobile: true },
+      { src: './shots/rhinov/coach.webp', alt: 'Le Coach cadeaux de Maisons du Monde : on décrit la personne, l’IA propose des cadeaux', cap: 'Le Coach cadeaux de Maisons du Monde, en ligne depuis le 9 novembre 2026. J’en ai trié les retours avant la sortie.', tel: '1.15 @ 88% 50%' },
     ],
     kpis: [
       { v: '2 109', l: 'anciennes adresses du blog testées avant la mise en ligne, puis après', src: RH_BLOG },
@@ -369,7 +370,7 @@ export const DOSSIERS: Record<string, Dossier> = {
       { src: './shots/nexta/fil-rouge.webp', alt: 'Le fil rouge du cockpit : de l’audit à la décision', cap: 'Le fil du cockpit : un indicateur qui passe au rouge déclenche une action.' },
     ],
     kpis: [
-      { v: '4 min', l: 'de lecture le lundi, pour le DG', src: 'Présentation de Nexta' },
+      { v: '4 min', l: 'de lecture, le lundi', src: 'Présentation de Nexta' },
       { v: '12', l: 'recommandations, chacune liée à un indicateur', src: NX },
       { v: '13', l: 'pages dans le cockpit', src: 'Pages du cockpit de Nexta' },
       { v: '20 €', l: 'par mois pour tout faire tourner', src: 'Présentation technique de Nexta' },
@@ -386,11 +387,11 @@ export const DOSSIERS: Record<string, Dossier> = {
         id: 'plan', label: 'Plan', intro: 'Un plan sur 90 jours en trois temps : couper ce qui ne rapporte pas, reconstruire sur ce qui marche, puis tester. Chaque action pointe vers un indicateur et une machine.',
         charts: [
           { type: 'bars', title: 'Actions du plan, par phase', unit: 'actions', items: [{ label: 'J0 à J30 : stopper les fuites', v: 12 }, { label: 'J31 à J60 : reconstruire', v: 7 }, { label: 'J61 à J90 : industrialiser, tester', v: 9 }], src: 'Feuille de route de Nexta' },
-          { type: 'funnel', title: 'Le fil rouge du cockpit', steps: [{ k: 'Audit', v: '27 sources' }, { k: 'Constats', v: '3, chiffrés' }, { k: 'Recommandations', v: '12, classées par impact' }, { k: 'Indicateurs', v: 'suivis chaque semaine' }, { k: 'Machines IA', v: 'SEO, B2B, Data' }, { k: 'Décision', v: 'le digest du lundi relance la boucle' }], src: 'Cockpit Nexta, page Roadmap' },
+          { type: 'funnel', title: 'Le fil rouge du cockpit', steps: [{ k: 'Audit', v: '27 sources' }, { k: 'Constats', v: '3, chiffrés' }, { k: 'Recommandations', v: '12, classées par impact' }, { k: 'Indicateurs', v: 'réunis sur une page' }, { k: 'Machines IA', v: 'SEO, B2B, Data' }, { k: 'Décision', v: 'le digest du lundi relance la boucle' }], src: 'Cockpit Nexta, page Roadmap' },
         ],
       },
       {
-        id: 'ia', label: 'IA', intro: 'Un clic dans le cockpit lance une routine Claude. Elle lit la tâche, charge le bon Skill et la mémoire de la marque, puis rend un fichier que le DG lit le lundi.',
+        id: 'ia', label: 'IA', intro: 'Un clic dans le cockpit lance une routine Claude. Elle lit la tâche, charge le bon Skill et la mémoire de la marque, puis rend un fichier prêt à lire.',
         charts: [
           { type: 'flow', title: 'Du clic à la décision', nodes: [
             { id: 'ck', label: 'Cockpit', sub: 'un clic sur une action', col: 0, row: 0 },
@@ -398,7 +399,7 @@ export const DOSSIERS: Record<string, Dossier> = {
             { id: 'rt', label: 'Routine Claude', sub: 'lit la file d’attente', col: 2, row: 0 },
             { id: 'sk', label: 'Skill versionné', sub: 'prompt et mémoire de marque', col: 0, row: 1 },
             { id: 'out', label: 'Sortie', sub: 'un fichier commité', col: 1, row: 1 },
-            { id: 'dg', label: 'Le DG', sub: 'lit le digest du lundi', col: 2, row: 1 },
+            { id: 'dg', label: 'Le DG', sub: 'reçoit une synthèse à lire', col: 2, row: 1 },
           ], links: [['ck', 'fn'], ['fn', 'rt'], ['rt', 'sk'], ['sk', 'out'], ['out', 'dg']], src: 'Consignes de travail de Claude pour Nexta, la chaîne de bout en bout' },
           { type: 'bars', title: 'Skills par machine', unit: 'Skills', items: [{ label: 'Data Analyst', v: 6 }, { label: 'SEO', v: 3 }, { label: 'B2B praticiens', v: 3 }], src: 'Consignes des routines et liste des Skills de Nexta' },
           { type: 'list', title: 'Ce que ça coûte', items: [{ k: 'Abonnement', v: 'Claude Pro, 20 € par mois' }, { k: 'Clé d’API payante', v: 'aucune' }, { k: 'Dépendances', v: 'aucune : HTML, CSS, JS' }, { k: 'Pages du cockpit', v: '13' }, { k: 'Lecture', v: '4 minutes le lundi' }], src: 'Présentation de Nexta et pages du cockpit' },

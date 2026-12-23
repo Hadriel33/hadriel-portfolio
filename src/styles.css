@@ -6,10 +6,6 @@
    SPACE   une seule échelle d'espacement (--s1 à --s11, base 4 px), utilisée partout
    RÈGLES  .claude/skills/da-monde-en-glyphes/SKILL.md */
 
-@font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Ronzino'; src: url('./fonts/ronzino/Ronzino-Oblique.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
 :root {
   color-scheme: dark;
   /* la nuit qui suit le crépuscule du voyage : un bleu-violet très sombre (elle était presque noire, #07060b) ;

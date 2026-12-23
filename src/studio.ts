@@ -1,7 +1,7 @@
 // Atelier du moteur v6 (dev uniquement, hors publication) : une scène de test avec le voyageur, du sol, de
 // l'herbe, des rochers, un saule et deux torches. Tous les réglages du moteur se font ici, à l'œil, avec une
 // référence affichable à côté. `window.studio` permet aux scripts de capture de piloter la scène.
-import '@fontsource/departure-mono'
+import './polices.css'
 import * as THREE from 'three'
 import GUI from 'lil-gui'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'

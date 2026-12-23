@@ -1,0 +1,2 @@
+type D = (target: Uint8Array, count: number, size: number, source: Uint8Array, filter?: string) => void
+export const MeshoptDecoder: { supported: boolean; ready: Promise<void>; decodeVertexBuffer: D; decodeIndexBuffer: D; decodeIndexSequence: D; decodeGltfBuffer: (target: Uint8Array, count: number, size: number, source: Uint8Array, mode: string, filter?: string) => void; decodeGltfBufferAsync: (count: number, size: number, source: Uint8Array, mode: string, filter?: string) => Promise<Uint8Array> }

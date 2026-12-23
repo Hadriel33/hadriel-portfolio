@@ -94,7 +94,7 @@ export const PROJECTS: Project[] = [
     ],
     stack: ['Next.js', 'Supabase', 'BullMQ', 'Railway', 'Stripe', 'Capacitor'],
     figures: [
-      { v: '190', l: 'comptes créés, environ' },
+      { v: '206', l: 'terrains réservés' },
       { v: '5', l: 'langues' },
       { v: '81', l: 'articles SEO' },
     ],
@@ -193,7 +193,7 @@ export const PROJECTS: Project[] = [
     id: 'nexta',
     title: 'Nexta',
     kind: 'Pilotage marketing pour un dirigeant · ESD',
-    pitch: 'Une jeune marque de santé vendait en ligne, avec des chiffres éparpillés partout. Je les ai croisés, j’ai écrit le plan des 90 jours et livré un tableau de bord que le DG lit en quatre minutes le lundi.',
+    pitch: 'Une jeune marque de santé vendait en ligne, avec des chiffres éparpillés partout. Je les ai croisés, j’ai écrit le plan des 90 jours et livré un tableau de bord qui se lit en quatre minutes.',
     role: 'Seul : audit, plan d’acquisition, CRM, dashboards, IA et pitch, livrés au DG.',
     did: [
       'Audit sur 27 sources croisées : commandes, GA4, Google Ads, Meta, enquête client, CRM',
@@ -261,9 +261,9 @@ export const CV = {
         'Nouveau blog en ligne en décembre 2026 : 768 articles repris, 2 109 anciennes adresses testées. Assistant IA : 64 388 conversations analysées.',
       ] },
     { when: 'mai 2024 · 4 mois', what: 'Product owner / manager, stage', where: 'Rhinov', text: 'Parrainage, parcours B2B, fiche produit, formulaires co-brandés partenaires.', a4: 'Mai 2024, 4 mois', pts: ['Parrainage, parcours B2B, fiche produit, formulaires co-brandés.'] },
-    { when: '2026 – auj.', what: 'Fondateur', where: 'Padel Snipe', text: 'SaaS en production qui réserve les terrains de padel à la seconde où ils s’ouvrent : produit, code, SEO et marque, seul (2 992 commits, ×11 impressions Google en 6 mois, ~190 comptes). Et le jeu vidéo Padel Snipe Smash.', now: true,
+    { when: '2026 – auj.', what: 'Fondateur', where: 'Padel Snipe', text: 'SaaS en production qui réserve les terrains de padel à la seconde où ils s’ouvrent : produit, code, SEO et marque, seul (2 992 commits, ×11 impressions Google en 6 mois, 166 comptes, 206 terrains réservés). Et le jeu vidéo Padel Snipe Smash.', now: true,
       a4: 'Mars 2026 – aujourd’hui', pts: [
-        'Un service en ligne qui réserve les terrains de padel dès qu’ils s’ouvrent. Environ 190 comptes créés.',
+        'Un service en ligne qui réserve les terrains de padel dès qu’ils s’ouvrent. 166 comptes, 206 terrains réservés.',
         'Produit, code, SEO et marque, seul : 2 992 commits, impressions Google multipliées par 11 en 6 mois (604 à 6 990).',
       ] },
     { when: 'avr. 2023 · 2 mois', what: 'Community manager, stage', where: 'Espace Santé Étudiant', text: 'Supports visuels, cahier des charges, campagne promotionnelle estivale.', a4: 'Avril 2023, 2 mois', pts: ['Supports visuels, cahier des charges, campagne promotionnelle.'] },

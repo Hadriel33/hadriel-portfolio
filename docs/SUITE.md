@@ -45,6 +45,9 @@ Voir docs/SOURCES.md, « Passe du 23 déc. ». Disponible en septembre 2027.
 ## Fait le 23 déc. (neuvième passe : la mise en page)
 Un rythme (trois écarts), une grille (deux colonnes), quatre tailles de titres, partout. Bottes, cape et serpent redessinés en 3D (`hero.ts` : bootMesh, capeMesh, snakeRest). Captures et clips refaits en double définition. Voir SKILL.md, « Espacements ».
 
+## Fait le 23 déc. (dixième passe : résultats et poids)
+Résultats vérifiés (docs/SOURCES.md, « Passe du 23 déc. (soir) »), Nexta avec son clip, Coach cadeaux dans Rhinov. Première charge de 776 à 519 Ko : polices réduites (`scripts/polices.py`), modèle compressé (`scripts/modele.mjs`, original dans `modeles/`), préchargement. Les cartes de la salle ne se préparent plus pendant un scroll.
+
 ## Il manque, côté Hadriel
 - Relire les neuf récits (`src/recits.ts`) : ils parlent à la première personne.
 - Une phrase de son responsable chez Rhinov, avec son accord écrit.
