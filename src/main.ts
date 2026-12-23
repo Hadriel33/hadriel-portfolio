@@ -9,6 +9,7 @@ import '@fontsource-variable/anybody/wdth.css'
 import '@fontsource-variable/anybody/wdth-italic.css'
 import '@fontsource/departure-mono/400.css'
 import { initCurtains } from './curtain'
+import { initSon } from './son'
 import { DOSSIERS } from './dossiers'
 import { initWorld, JOURNEY } from './journey'
 import { initMascot, type Dock } from './mascot'
@@ -104,6 +105,10 @@ const aHero = $('#a-hero'), aMatrix = $('#a-matrix')
 let curU = 0, centerI = 0, matrixOn = false
 const stageP = () => { const r = stage.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight)) }
 
+const sonBtn = $<HTMLButtonElement>('#son'), contactSec = $('#contact')
+const auFeu = () => contactSec.getBoundingClientRect().top < innerHeight * 0.5
+const son = 'AudioContext' in window ? initSon(sonBtn, () => auFeu() ? { marche: 0, feu: 1, pieces: 5, salle: 0 } : world.etat()) : null
+let sonIci = true
 function frame() {
   const p = stageP()
   const H = innerHeight, W = innerWidth
@@ -155,6 +160,8 @@ function frame() {
   mascot.setDock(dockFor(W, H, narrow, leave, mk, nearest))
   navTone()
   const cr = cvSec.getBoundingClientRect(); nav.classList.toggle('solid', cr.top < 60 && cr.bottom > 60)
+  // le son suit le monde : pendant la marche, dans la salle, et au feu de la fin ; ailleurs il se tait (src/son.ts)
+  if (son) { const ici = !openId && (stage.getBoundingClientRect().bottom > H * 0.6 || auFeu()); if (ici !== sonIci) { sonIci = ici; sonBtn.hidden = !ici; son.taire(!ici) } }
   setAct(openId ? 'projet:' + openId : p < T.leave[1] ? 'rise' : p < T.matrix[0] ? 'dive' : p < 0.995 ? 'matrix' : '')
 }
 // ---------- les perchoirs de Zéro ----------

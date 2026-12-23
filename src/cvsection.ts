@@ -16,6 +16,8 @@ export function initCv(sec: HTMLElement, { typo, reduced }: { typo: (n: Node) =>
   // un A4 fait 210 mm : on l'agrandit ou on le réduit à la largeur de sa colonne (sur téléphone, sa mise en page mobile)
   const fit = () => { host.style.zoom = innerWidth > 820 ? String(box.clientWidth / ((210 / 25.4) * 96)) : '1' }
   fit(); new ResizeObserver(fit).observe(box)
+  const more = sec.querySelector<HTMLButtonElement>('.cvp-more')!
+  more.addEventListener('click', () => { box.classList.add('tout'); more.setAttribute('aria-expanded', 'true') })
   // elle sort du sac et se pose ici (feuille3d.ts)
   if (!reduced) import('./feuille3d').then((m) => m.voler(sec, box, root.querySelector<HTMLElement>('.page')!)).catch(() => {})
 }

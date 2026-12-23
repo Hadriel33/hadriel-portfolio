@@ -234,3 +234,17 @@ Récits (`src/recits.ts`) : mêmes faits que `dossiers.ts` et `content.ts`, remi
 - Post-it campus : pages publiques de entraide-campus.vercel.app, 22 déc. 2026.
 
 Orchestre à l'École : récit tiré de la page de campagne (`lp-oae/index.html`, sections « Deux mots, un double accord », parcours, activations). Brief introuvable le 22 déc. dans le Drive et les mails reliés (compte Rhinov) : pas de décision racontée tant qu'il n'est pas retrouvé.
+
+## Passe du 23 déc. 2026 (rôle, résultats, disponibilité)
+| Fait affiché | Source |
+|---|---|
+| Disponible en septembre 2027 | Hadriel, 23 déc. 2026 |
+| Rhinov : nouveau blog en ligne le 17 déc. 2026, 768 articles repris, 0,4 s au lieu de 4,7 s | échange d'e-mails de l'équipe, 21 déc. 2026 (il y est cité comme ayant mené la migration avec le Product Owner) |
+| Rhinov : 2 109 adresses retestées en production, 889 à la même adresse, 1 141 par une redirection, 78 par deux, 1 sans page | son e-mail du 22 déc. 2026. La place des cases à l'écran est tirée au sort |
+| Rhinov : trois règles du tiroir d'options | son cahier des charges « Fiche produit évols », déc. 2025 ; noms et prix relevés sur rhinov.fr (salon) le 23 déc. 2026 |
+| Padel Snipe : 6 990 affichages et position 23,5 sur 28 jours | relevé Search Console du dépôt, 22 déc. 2026 ; départ 604 en juin |
+| Padel Snipe : 16 recherches sur 18 le 21 déc. | relevé hebdomadaire Brave du dépôt |
+| Nexta : atelier de l'ESD, livré au DG | textes du cockpit Nexta |
+| Audit MaCoque : en groupe, première piste écartée, 83 configurateurs, 102 améliorations | carnet de bord et liste du groupe, 17 déc. 2026. L'ancienne page (« Promesse tenue ») décrivait la piste abandonnée |
+
+Les chiffres internes de Rhinov, les noms de collègues et les comptes rendus de réunion ne sont jamais repris.

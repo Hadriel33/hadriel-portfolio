@@ -30,7 +30,7 @@ Trois voix, auto-hébergées.
 |---|---|---|
 | Titres, gros chiffres | Anybody Variable (`--title`) | italique 900, `font-stretch: var(--tw)` (62 %), chiffres `var(--tw2)` (78 %), `word-spacing: .12em`, interligne 0,86 à 0,9 |
 | Texte courant | Ronzino (`--text`, Collletttivo, OFL) | 400 / 500 / 700, 17 px / 1,55 |
-| Étiquettes, sources, interface | Departure Mono (`--mono`) | **11 ou 22 px uniquement**, jamais de faux gras |
+| Glyphes, ligne des rôles, sources des graphiques | Departure Mono (`--mono`) | **11 ou 22 px uniquement**, jamais de faux gras. Jamais pour une information utile en 11 px : ces textes sont en Ronzino, 14 px au moins |
 
 Échelle : `--t1` à `--t7` dans `:root` (de clamp(64px, 12vw, 200px) à 15 px). Rien en dehors.
 Les titres de section entrent larges et se resserrent sur l'axe de largeur (classe `.tt`).
@@ -64,7 +64,7 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 - **L'histoire (`src/histoire.ts`, 22 déc.)** : la route est la vie d'un produit. On part dans le flou ; à chaque arrêt quelque chose bloque, et la pièce débloque la suite sous nos yeux. Data : la route est dans le noir, la lanterne allume les bornes une à une. UX/UI : la route s'arrête dans l'eau, des pierres montent sous ses pas. Tech : des ronces, la lame les coupe. Marketing : la route est vide, des gens arrivent, une lanterne à la main. IA : la grille est fermée, le serpent marche à côté du voyageur, se glisse entre les barreaux, la grille se lève. Un arrêt sans obstacle n'a pas de raison d'être.
 - L'arrêt : le voyageur s'arrête, se tourne, ramasse la pièce ; l'étiquette dit d'abord ce qui bloque, puis (pièce ramassée) la compétence et comment il s'y prend. Un aimant doux cale la page sur l'arrêt.
 - **Pas de redite** : un fait se dit à un seul endroit. Accueil : la promesse, sans chiffre. Arrêts : la façon de travailler, sans chiffre. Cartes : un fait. Page projet : les captures, une décision, les chiffres. CV : le parcours.
-- Une décision par projet (`src/decisions.ts`) : ce qui bloquait, les pistes, celle gardée et pourquoi, ce que ça a donné. S'il n'y a pas de résultat mesuré, on l'écrit.
+- Une décision par projet (`src/decisions.ts`) : ce qui bloquait, les pistes, celle gardée et pourquoi, ce que ça a donné. On ne prétend jamais un résultat ; on ne répète pas non plus « pas de résultat » d'une page à l'autre.
 - Aucun contenu ne dépend d'une animation pour être lisible (la fiche du CV restait vide sur un appareil lent).
 - Graphique à manipuler (`src/ia.ts`, données `src/iadata.ts`) : Écho (le seuil de mise en ligne) et Padel Snipe (la visibilité dans les moteurs d'IA), dans leur page, sans cadre.
 - Le sac (`src/toolbox.ts`) : 22 outils, une couleur chacun (choix d'Hadriel), le nom en vrai texte net, un motif au grain fin qui montre l'usage. Quatre tuiles larges pour le poste visé (Figma, Redmine, GA4, Claude Code), les autres rangées par métier, puis une ligne « Aussi dans le sac ». N'oublier aucun outil. Aucun logo copié.
@@ -75,6 +75,9 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 - Le pont est froid et sombre (violet), le voyageur clair : ils ne sont jamais de la même famille.
 - Le corps du voyageur : mannequin animé CC0 de Quaternius (voir `docs/SOURCES.md`), habillé d'enveloppes moulées sur le corps.
 - Perf : le monde ne se dessine pas hors de l'écran, densité de pixels plafonnée à 1,5, qualité qui baisse d'elle-même si les images ralentissent. Aucune allocation lourde par image.
+
+## Le son
+Fabriqué sur place (`src/son.ts`) : feu, eau, pas, une note par pièce. Coupé au départ, un seul bouton « Son » en bas à droite, dans le monde et au feu de la fin. Il se tait dans les projets.
 
 ## Les transitions
 - Entre deux parties, la suivante grignote le bas de celle qui part, à sa couleur exacte (`src/curtain.ts`) : jamais de ligne ni de bande entre deux sections. Au rythme du scroll, rien ne joue tout seul.
@@ -90,9 +93,11 @@ Chaque projet a un accent de nuit (le plus proche de la palette des matières) p
 
 ## Page projet
 Chaque projet est un lieu, pas une fiche. Hadriel, 22 déc. : « ne pas avoir des patterns IA ».
-- Ordre : l'ouverture plein écran, la première image en grand, l'histoire écrite (`src/recits.ts`), les autres images, la chose à essayer (`src/essais.ts`), la décision (piste rayée, piste gardée en grand), les chiffres repliés, le projet suivant. On comprend d'abord, on joue ensuite.
+- Trois grandes pages (Rhinov, Padel Snipe, Écho) ont leur propre déroulé (`plan`, `src/recits.ts`) ; les autres sont courtes : image, histoire en deux paragraphes, décision, chose à essayer, images. La décision passe tôt : c'est ce qu'un recruteur produit cherche. Chaque raison est collée sous sa piste.
+- Une image est assez grande pour être lue (82 % de la page, à gauche puis à droite), avec une légende quand elle ne se comprend pas seule. Des données de démonstration se disent sous l'image.
+- Aucun texte ne passe sur la scène de l'ouverture : le crédit est sous la phrase, dans la même colonne.
 - Les images montrent le produit, jamais une page de connexion. Pas de chiffre de développeur dans l'histoire (lignes de code, commits) : des preuves produit.
-- Une chose à manipuler par projet, faite avec ses vraies règles : la course à l'ouverture (Padel Snipe), la balle contre la vitre (Smash), le seuil (Écho), huit annonces du jeu de test (Post-it campus), la formule d'humeur du mod (Village Vivant), les 27 sources (Nexta), la jauge et son code sonore (Orchestre à l'École), la grille de KPI (Rhinov).
+- Des choses à manipuler, faites avec de vraies règles : la course à l'ouverture (Padel Snipe), les 2 109 anciennes adresses du blog et les trois règles du tiroir d'options écrites dans son cahier des charges (Rhinov), le seuil (Écho), la balle contre la vitre (Smash), huit annonces (Post-it campus), l'humeur (Village Vivant), les 27 sources (Nexta), la jauge (Orchestre à l'École), la netteté d'une photo imprimée (Audit MaCoque).
 - **Interdits, parce qu'ils sentent le gabarit d'IA** : cartes de chiffres alignées, étiquette à petit carré au-dessus d'un titre, pastilles de compétences, onglets « Tableau de bord », listes à puces, « Source : » sous chaque bloc, équerres d'interface, titres passe-partout (« Ce que j'ai fait », « À quoi ça ressemble »). Un chiffre se met dans une phrase, son renvoi mène à la liste des sources en bas.
 
 ## Le serpent

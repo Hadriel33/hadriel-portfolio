@@ -5,7 +5,9 @@
 //  humeur   Village Vivant     la formule du mod (VillagerLife.computeMood) et ses vraies répliques (Lines.java)
 //  lundi    Nexta              les 27 sources de l'audit deviennent une page
 //  don      Orchestre à l'École la jauge du prototype (jaugedons.html) : ses paliers, sa réduction, son code sonore
-//  seuils   Rhinov             la grille de KPI : un chiffre qu'on fait glisser, la décision qu'il déclenche
+//  adresses Rhinov             les 2 109 anciennes adresses du blog, contrôlées une par une
+//  panier   Rhinov             les règles du tiroir d'options, telles qu'écrites dans le cahier des charges
+//  photo    Audit MaCoque      la netteté d'une photo une fois imprimée
 // Écho a son propre graphique (src/ia.ts). Rien ne démarre hors de l'écran, tout s'arrête à la fermeture de la page.
 export type EssaiOpts = { scroller: HTMLElement; reduced: boolean; typo: (n: Node) => void }
 type Mount = (el: HTMLElement, o: EssaiOpts, on: Lien) => void
@@ -278,33 +280,116 @@ const don: Mount = (el, { scroller, reduced, typo }, l) => {
   })
 }
 
-// ---------- Rhinov ----------
-/** a : début de phrase, b : suite ; sens -1 : la décision tombe sous le seuil, +1 : au-dessus */
-const KPI: { a: string; b: string; at: number; s: 1 | -1; v: number; max: number; d: string }[] = [
-  { a: 'des visiteurs de l’accueil vont voir les tarifs', b: 'l’accueil ne pousse pas vers l’offre, on le retravaille', at: 25, s: -1, v: 31, max: 60, d: 'l’accueil joue son rôle' },
-  { a: 'des visiteurs de l’accueil cliquent sur « Démarrer mon projet »', b: 'on revoit le texte, la place ou le visuel', at: 5, s: -1, v: 3, max: 20, d: 'le bouton reste comme il est' },
-  { a: 'de ceux qui lisent les tarifs ajoutent au panier', b: 'quelque chose coince, le choix ou le prix', at: 8, s: -1, v: 11, max: 30, d: 'on laisse la page tranquille' },
-  { a: 'des acheteurs continuent sans option', b: 'les options n’attirent pas, on les retravaille', at: 60, s: 1, v: 72, max: 100, d: 'les options font leur travail' },
-  { a: 'des lecteurs quittent une page venue de Google sans rien ouvrir', b: 'la page ne répond pas à la recherche', at: 70, s: 1, v: 54, max: 100, d: 'la page répond à la recherche' },
+// ---------- Rhinov : 2 109 adresses ----------
+// Une case par ancienne adresse du blog. Les quatre nombres sont ceux de mon contrôle du 22 décembre 2026, en production ;
+// la place des cases est tirée au sort (l'ordre du fichier ne dirait rien).
+const SORTS = [
+  { n: 889, g: '=', c: 'rgba(255, 250, 240, .8)', t: 'ont gardé leur adresse' },
+  { n: 1141, g: '\u2192', c: '#ffb98a', t: 'arrivent au bout d’une redirection' },
+  { n: 78, g: '\u00bb', c: '#ffe14d', t: 'en passent par deux : à simplifier' },
+  { n: 1, g: '\u00d7', c: '#ffffff', t: 'ne menait nulle part' },
 ]
-const seuils: Mount = (el, { typo }, l) => {
-  el.innerHTML = `<div class="es-t"><h2>Et si le chiffre baisse ?</h2><p class="es-p">Fais glisser les chiffres. Les seuils sont ceux de ma grille, les valeurs de départ sont là pour l’exemple.</p></div>
-    <ul class="se">${KPI.map((k, i) => `<li data-i="${i}"><span class="se-v" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="${k.max}" aria-label="Part ${k.a}"></span> ${k.a} : <em aria-live="polite"></em></li>`).join('')}</ul>`
+const adresses: Mount = (el, { scroller, reduced, typo }, l) => {
+  const N = 2109, mil = (n: number) => String(n).replace(/(\d)(?=(\d{3})+$)/g, '$1\u202f')
+  el.innerHTML = `<div class="es-t"><h2>${mil(N)} adresses, une par une</h2><p class="es-p">Le blog a changé de système. Une adresse oubliée, et un article disparaît de Google. J’ai testé chacune avant la mise en ligne, puis toutes à nouveau après.</p>
+    <ul class="ad-l">${SORTS.map((s, i) => `<li><button type="button" aria-pressed="false" data-i="${i}" style="--c:${s.c}"><b>0</b><span>${s.t}</span></button></li>`).join('')}</ul></div>
+    <canvas class="ad" role="img" aria-label="Une case par adresse : ${SORTS.map((s) => `${mil(s.n)} ${s.t}`).join(', ')}"></canvas>`
   typo(el)
-  qa(el, '.se li').forEach((li, i) => {
-    const k = KPI[i], s = q(li, '.se-v'), out = q(li, 'em'); let v = k.v
-    const set = (n: number) => { v = clamp(Math.round(n), 0, k.max); const hot = k.s < 0 ? v < k.at : v > k.at; li.classList.toggle('hot', hot); s.textContent = `${v} %`; s.setAttribute('aria-valuenow', String(v)); s.setAttribute('aria-valuetext', `${v} %`); const t = `${hot ? k.b : k.d}.`; if (out.dataset.t !== t) { out.dataset.t = t; out.textContent = t; typo(out) } typo(s) }
-    let x0 = 0, v0 = 0, on = false
-    s.addEventListener('pointerdown', (e) => { on = true; x0 = e.clientX; v0 = v; s.setPointerCapture(e.pointerId); el.classList.add('grab') })
-    s.addEventListener('pointermove', (e) => { if (on) set(v0 + ((e.clientX - x0) / 260) * k.max) })
-    const end = () => { on = false; el.classList.remove('grab') }; s.addEventListener('pointerup', end); s.addEventListener('pointercancel', end)
-    s.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); set(v + d) } })
-    set(v)
+  const c = q<HTMLCanvasElement>(el, '.ad'), g = c.getContext('2d')!, bs = qa<HTMLButtonElement>(el, '.ad-l button'), nb = bs.map((b) => q(b, 'b'))
+  const kind = new Uint8Array(N); let k = 0; SORTS.forEach((s, i) => { for (let a = 0; a < s.n; a++) kind[k++] = i })
+  let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) - 1) / 2147483646
+  for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), x = kind[i]; kind[i] = kind[j]; kind[j] = x }
+  const lost = kind.indexOf(3), to = Math.floor(N * 0.68); kind[lost] = kind[to]; kind[to] = 3
+  let done = 0, sel = -1, dirty = true, from = 0, wait = 0
+  const draw = () => {
+    const W = c.width, H = c.height, d = W / Math.max(1, c.clientWidth); if (!W || !H) return
+    let cols = Math.ceil(Math.sqrt((N * W) / H)); while (Math.ceil(N / cols) * (W / cols) > H) cols++
+    const s = W / cols, big = Math.max(1, Math.round(done))
+    g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.max(9 * d, s * 1.12)}px "Departure Mono", monospace`
+    for (let i = 0; i < N; i++) {
+      const x = (i % cols) * s + s / 2, y = Math.floor(i / cols) * s + s / 2
+      if (i >= done) { g.globalAlpha = 0.24; g.fillStyle = '#fffaf0'; g.fillText('\u00b7', x, y); continue }
+      const e = kind[i], near = big < N && i > big - cols * 1.4
+      g.globalAlpha = sel >= 0 && sel !== e ? 0.12 : 1
+      if (e === 3) { g.fillStyle = '#ff2b3d'; g.fillRect(x - s * 1.1, y - s * 1.1, s * 2.2, s * 2.2); g.fillStyle = '#fff'; g.fillText('\u00d7', x, y); continue }
+      g.fillStyle = near ? '#ffffff' : SORTS[e].c; g.fillText(SORTS[e].g, x, y)
+    }
+    g.globalAlpha = 1
+  }
+  const count = () => { const n = [0, 0, 0, 0], m = Math.floor(done); for (let i = 0; i < m; i++) n[kind[i]]++; n.forEach((v, i) => { const t = mil(v); if (nb[i].textContent !== t) nb[i].textContent = t }) }
+  if (reduced) { done = N; count() }
+  // le test avance quand on le voit, et s'arrête un instant sur l'adresse cassée
+  l.loop(c, scroller, (dt) => {
+    if (done < N) { if (wait > 0) wait -= dt; else { from = done; done = Math.min(N, done + dt * 420); if (from <= to && done > to) { done = to + 1; wait = 0.7 } count() } dirty = true }
+    if (dirty) { dirty = false; draw() }
   })
+  fit(c, l); const ro = new ResizeObserver(() => { dirty = true; draw() }); ro.observe(c); l.off.push(() => ro.disconnect())
+  document.fonts.load('16px "Departure Mono"').then(() => { dirty = true }).catch(() => {})
+  bs.forEach((b, i) => b.addEventListener('click', () => { sel = sel === i ? -1 : i; bs.forEach((x, j) => x.setAttribute('aria-pressed', String(j === sel))); dirty = true; draw() }))
+}
+
+// ---------- Rhinov : le tiroir d'options ----------
+// Les règles viennent de mon cahier des charges de la fiche produit (déc. 2025) ; noms et prix relevés sur rhinov.fr, le 23
+// décembre 2026, pour un salon.
+const OPT = [['Battle décoratrices', 'Deux décoratrices, deux versions.', 89], ['Livraison prioritaire', 'Le projet arrive plus tôt.', 39], ['Configurateur déco', 'On modifie son projet soi-même.', 49], ['Pack d’options', 'Les trois, à prix réduit.', 129]] as const
+const REGLES = ['Les options seules se cumulent.', 'Prendre le pack retire les options seules.', 'Reprendre une option seule retire le pack.']
+const panier: Mount = (el, { typo }, l) => {
+  el.innerHTML = `<div class="es-t"><h2>Remplis le panier</h2><p class="es-p">J’ai écrit trois règles dans le cahier des charges. L’écran les applique à chaque clic, et le prix suit.</p>
+    <ol class="pa-r" aria-live="polite">${REGLES.map((x) => `<li>${x}</li>`).join('')}</ol></div>
+    <div class="pa"><p class="pa-h"><b>Salon</b><b>199 €</b></p>
+      ${OPT.map(([n, d, p], i) => `<button type="button" aria-pressed="false" data-i="${i}"><b>${n}</b><span>${d}</span><i>+${p} €</i><em aria-hidden="true"></em></button>`).join('')}
+      <p class="pa-t"><span>Total</span><b aria-live="polite">199 €</b></p></div>`
+  typo(el)
+  const bs = qa<HTMLButtonElement>(el, '.pa button'), rs = qa(el, '.pa-r li'), tot = q(el, '.pa-t b'), on = [false, false, false, false]
+  bs.forEach((b, i) => b.addEventListener('click', () => {
+    on[i] = !on[i]; let rule = -1
+    if (on[i] && i === 3) { if (on[0] || on[1] || on[2]) rule = 1; on[0] = on[1] = on[2] = false }
+    else if (on[i]) { if (on[3]) { on[3] = false; rule = 2 } else if ([0, 1, 2].filter((k) => on[k]).length > 1) rule = 0 }
+    bs.forEach((x, k) => x.setAttribute('aria-pressed', String(on[k])))
+    rs.forEach((x, k) => x.classList.toggle('on', k === rule))
+    tot.textContent = `${199 + OPT.reduce((a, o, k) => a + (on[k] ? o[2] : 0), 0)}\u00a0€`
+  }))
   void l
 }
 
-const ALL: Record<string, Mount> = { course, mur, annonces, humeur, lundi, don, seuils }
+// ---------- MaCoque : la photo ----------
+// Une coque fait environ 7 cm de large : on montre un centimètre carré, avec les pixels qu'il aurait vraiment.
+const photo: Mount = (el, { typo }, l) => {
+  const CM = 7
+  el.innerHTML = `<div class="es-t"><h2>Cette photo <span class="nw">va-t-elle</span> passer ?</h2><p class="es-p" aria-live="polite"></p>
+    <label class="ph-s"><span>Largeur de la photo</span><input type="range" min="200" max="3000" step="20" value="400"><output></output></label></div>
+    <div class="ph"><canvas class="ph-c" role="img" aria-label="Une coque de téléphone, avec un ciel de nuit, une lune et un serpent"></canvas><canvas class="ph-z" role="img" aria-label="Un centimètre carré de la coque, agrandi"></canvas></div>`
+  typo(el)
+  const say = q(el, '.es-p'), inp = q<HTMLInputElement>(el, 'input'), out = q(el, 'output'), cs = q<HTMLCanvasElement>(el, '.ph-c'), z = q<HTMLCanvasElement>(el, '.ph-z')
+  // l'image, en unités de la coque (0..1 en largeur, 0..2 en hauteur)
+  const image = (g: CanvasRenderingContext2D) => {
+    const sky = g.createLinearGradient(0, 0, 0, 2); sky.addColorStop(0, '#141a4a'); sky.addColorStop(0.55, '#8a3a6e'); sky.addColorStop(0.78, '#ff7a3d'); sky.addColorStop(0.79, '#1a1030'); sky.addColorStop(1, '#0c0818')
+    g.fillStyle = sky; g.fillRect(0, 0, 1, 2)
+    g.fillStyle = '#fff1cf'; g.beginPath(); g.arc(0.64, 0.98, 0.13, 0, 7); g.fill()
+    g.fillStyle = '#e2cda0'; for (const [x, y, r] of [[0.6, 0.95, 0.025], [0.69, 1.02, 0.018], [0.66, 0.92, 0.012]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
+    g.fillStyle = '#fff'; for (let i = 0; i < 70; i++) { const a = (i * 0.618) % 1, b = (i * 0.3719) % 1; g.fillRect(a, b * 1.1, 0.004 + (i % 3) * 0.002, 0.004 + (i % 3) * 0.002) }
+    g.lineCap = 'round'; for (const [w, c] of [[0.1, '#0d3a20'], [0.082, '#2f8f4c'], [0.03, '#8ee39b']] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let i = 0; i <= 60; i++) { const x = -0.05 + i * 0.0145, y = 1.62 + Math.sin(i * 0.23) * 0.07 - i * 0.0035; i ? g.lineTo(x, y) : g.moveTo(x, y) } g.stroke() }
+    g.fillStyle = '#e9ff6a'; g.beginPath(); g.arc(0.8, 1.42, 0.012, 0, 7); g.fill()
+  }
+  const low = document.createElement('canvas')
+  const draw = () => {
+    const px = +inp.value, cm = px / CM, dpi = Math.round(cm * 2.54)
+    inp.style.setProperty('--v', `${((px - 200) / 2800) * 100}%`); out.textContent = `${px} px`
+    const t = dpi < 150 ? 'Elle sera floue une fois imprimée. L’éditeur devrait le dire avant l’achat.' : dpi < 250 ? 'Elle passera, un peu douce. À signaler, sans bloquer.' : 'Elle sera nette. Rien à dire.'
+    if (say.dataset.t !== t) { say.dataset.t = t; say.textContent = t; typo(say) }
+    if (!cs.width || !z.width) return
+    const g = cs.getContext('2d')!, W = cs.width, H = cs.height
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.save(); g.beginPath(); g.roundRect(0, 0, W, H, W * 0.15); g.clip(); g.scale(W, W); image(g); g.restore()
+    g.fillStyle = '#0b0a12'; g.beginPath(); g.roundRect(W * 0.07, W * 0.07, W * 0.4, W * 0.42, W * 0.1); g.fill()
+    g.fillStyle = '#26263a'; for (const [x, y] of [[0.17, 0.18], [0.17, 0.38], [0.36, 0.28]]) { g.beginPath(); g.arc(W * x, W * y, W * 0.075, 0, 7); g.fill() }
+    // le centimètre qu'on regarde de près : la tête du serpent
+    const x0 = 0.72, y0 = 1.36, s = 1 / CM; g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, W * 0.008); g.strokeRect(x0 * W, y0 * W, s * W, s * W)
+    const n = Math.max(4, Math.round(cm)); low.width = n; low.height = n; const o = low.getContext('2d')!; o.setTransform(n / s, 0, 0, n / s, (-x0 * n) / s, (-y0 * n) / s); image(o)
+    const v = z.getContext('2d')!; v.imageSmoothingEnabled = true; v.imageSmoothingQuality = 'high'; v.drawImage(low, 0, 0, z.width, z.height)
+  }
+  inp.addEventListener('input', draw); fit(cs, l); fit(z, l); const ro = new ResizeObserver(draw); ro.observe(cs); l.off.push(() => ro.disconnect()); draw()
+}
+const ALL: Record<string, Mount> = { course, mur, annonces, humeur, lundi, don, adresses, panier, photo }
 export function mountEssai(el: HTMLElement, o: EssaiOpts): () => void {
   const l = new Lien(); ALL[el.dataset.essai!]?.(el, o, l)
   return () => { l.off.forEach((f) => f()); l.off = [] }

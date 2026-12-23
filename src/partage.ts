@@ -10,18 +10,18 @@ import './partage.css'
 type Lieu = { k: string; h: string; l: { t: string; why: string; p: string; id: string }[] }
 export const LIEUX: Lieu[] = [
   { k: 'seule', h: 'Elle le fait seule', l: [
-    { t: 'Trier les annonces', why: 'Si elle se trompe, on rate une annonce. Un tri simple prend le relais en cas de panne.', p: 'Post-it campus', id: 'campus' },
-    { t: 'Faire parler un villageois', why: 'C’est un jeu, elle peut improviser. Je fixe ce qu’elle a le droit de dépenser par jour.', p: 'Village Vivant', id: 'village' },
-    { t: 'Écrire la synthèse du lundi', why: 'Elle lit les chiffres et rédige. Le dirigeant lit et décide.', p: 'Nexta', id: 'nexta' },
+    { t: 'Trier les annonces', why: 'Si elle tombe en panne, un tri simple prend le relais.', p: 'Post-it campus', id: 'campus' },
+    { t: 'Faire parler un villageois', why: 'C’est un jeu. Elle improvise, avec un budget par jour.', p: 'Village Vivant', id: 'village' },
+    { t: 'Écrire la synthèse du lundi', why: 'Elle met les chiffres en mots. Le dirigeant décide.', p: 'Nexta', id: 'nexta' },
   ] },
   { k: 'avec', h: 'Elle prépare, quelqu’un valide', l: [
-    { t: 'Relancer un client', why: 'Elle écrit l’e-mail. Un commercial le relit, le corrige ou le jette.', p: 'Écho', id: 'echo' },
-    { t: 'Corriger un bug en ligne', why: 'Elle écrit d’abord un test qui échoue, puis la correction. Si le test ne passe pas, rien ne sort.', p: 'Padel Snipe', id: 'snipe' },
+    { t: 'Relancer un client', why: 'Un commercial relit l’e-mail, le corrige ou le jette.', p: 'Écho', id: 'echo' },
+    { t: 'Corriger un bug en ligne', why: 'Un test doit échouer, puis passer. Sinon rien ne sort.', p: 'Padel Snipe', id: 'snipe' },
   ] },
   { k: 'jamais', h: 'Elle n’y touche pas', l: [
-    { t: 'Accorder une remise', why: 'Le refus est écrit dans le code. La demande n’arrive pas jusqu’à elle.', p: 'Écho', id: 'echo' },
-    { t: 'Supprimer une annonce', why: 'Elle la masque et dit pourquoi. Une personne décide.', p: 'Post-it campus', id: 'campus' },
-    { t: 'Expliquer un échec de réservation', why: 'Elle trouverait toujours une explication. On n’affiche une cause que si on en a la preuve.', p: 'Padel Snipe', id: 'snipe' },
+    { t: 'Accorder une remise', why: 'Le refus est écrit dans le code, la demande s’arrête là.', p: 'Écho', id: 'echo' },
+    { t: 'Supprimer une annonce', why: 'Elle la masque et dit pourquoi. Une personne tranche.', p: 'Post-it campus', id: 'campus' },
+    { t: 'Expliquer un échec de réservation', why: 'Elle inventerait une raison. On n’affiche que ce qui est prouvé.', p: 'Padel Snipe', id: 'snipe' },
   ] },
 ]
 

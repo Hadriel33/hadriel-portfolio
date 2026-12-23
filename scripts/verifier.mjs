@@ -174,7 +174,7 @@ if (url) {
     for (const id of ['snipe', 'smash', 'echo', 'campus', 'village', 'nexta', 'oae', 'rhinov', 'audit']) {
       await q.goto(url + '#projet/' + id, { waitUntil: 'load' }); await q.reload({ waitUntil: 'load' })
       await q.waitForSelector('#projet .pj-re p', { timeout: 20000 })
-      if (id !== 'audit') await q.waitForSelector('#projet .es > *', { timeout: 20000 })
+      await q.waitForSelector('#projet .es > *', { timeout: 20000 })
       if (id === 'echo' || id === 'snipe') await q.waitForSelector('#projet .bi-pick .bi-v', { timeout: 20000 })
       await q.waitForTimeout(400)
       const r = await q.evaluate(async (id) => {
@@ -186,7 +186,14 @@ if (url) {
         if (id === 'village') { P.querySelectorAll('.hu-s input').forEach((e) => regle(e, 100)); if (!/^Radieux/.test(t('.hu-m'))) pb.push('tout va bien et il n’est pas radieux'); P.querySelectorAll('.hu-s input').forEach((e) => regle(e, 0)); if (!/^Déprimé/.test(t('.hu-m'))) pb.push('rien ne va et il n’est pas déprimé') }
         if (id === 'nexta') { $('.es-b').click(); if (!/Une page/.test(t('.es h2'))) pb.push('les sources ne se rangent pas') }
         if (id === 'oae') { regle($('.do-r'), 5); if (!/1 500 €/.test(t('.do-a')) || !/510 €/.test(t('.do-p'))) pb.push(`palier haut : ${t('.do-a')} ${t('.do-p')}`) }
-        if (id === 'rhinov') { const v = $('.se-v'), e = t('.se em'); for (let i = 0; i < 12; i++) v.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); if (t('.se em') === e) pb.push('le chiffre ne change pas la décision') }
+        if (id === 'rhinov') {
+          const n = [...P.querySelectorAll('.ad-l b')].map((e) => +e.textContent.replace(/\s/g, '')); if (n.join() !== '889,1141,78,1') pb.push(`les adresses comptées : ${n}`)
+          const b = P.querySelectorAll('.pa button'), on = () => [...b].map((x) => x.getAttribute('aria-pressed') === 'true' ? 1 : 0).join('')
+          b[0].click(); b[2].click(); if (on() !== '1010' || !/^337/.test(t('.pa-t b')) || t('.pa-r .on') !== 'Les options seules se cumulent.') pb.push(`panier, cumul : ${on()} ${t('.pa-t b')}`)
+          b[3].click(); if (on() !== '0001' || !/^328/.test(t('.pa-t b'))) pb.push(`panier, pack : ${on()} ${t('.pa-t b')}`)
+          b[1].click(); if (on() !== '0100' || !/^238/.test(t('.pa-t b')) || t('.pa-r .on') !== 'Reprendre une option seule retire le pack.') pb.push(`panier, option après pack : ${on()} ${t('.pa-t b')}`)
+        }
+        if (id === 'audit') { const i = $('.ph-s input'); if (!/floue/.test(t('.es-p'))) pb.push('400 px devrait être floue'); regle(i, 3000); if (!/nette/.test(t('.es-p'))) pb.push('3 000 px devrait être nette') }
         const l = $('.bi-line'); if (l && !l.hidden) { const i = l.querySelector('input'), a = t('.bi-read'); regle(i, i.min); if (t('.bi-read') === a) pb.push('le seuil ne change rien') }
         if (!['oae', 'audit'].includes(id) && !$('.dec-o.kept')) pb.push('pas de décision')
         const ref = $('.ref'); if (ref) { ref.click(); if (!$('.pj-x').open || !$(`#src-${ref.dataset.ref}`)?.textContent.trim()) pb.push('un renvoi ne mène à aucune source') }
@@ -217,7 +224,8 @@ if (url) {
       const z = document.querySelector('.zero'), zr = z?.getBoundingClientRect(), zs = z && getComputedStyle(z)
       if (zr && zr.width && zs.visibility !== 'hidden' && zs.display !== 'none' && +zs.opacity > 0.05 && zr.bottom > 0 && zr.top < innerHeight) pb.push('deux serpents à l’écran')
       if ((document.querySelector('.cvp-sheet > div')?.shadowRoot?.querySelectorAll('.job').length ?? 0) < 3) pb.push('la feuille du CV est vide')
-      for (const e of document.querySelectorAll('.pt-l h3, .tb-grid b, .tb-grid span')) if (e.offsetParent && e.scrollWidth > e.clientWidth + 1) pb.push(`« ${e.textContent} » déborde`)
+      // (sur téléphone, la légende des petites tuiles est gardée pour les lecteurs d'écran : 1 px de large)
+      for (const e of document.querySelectorAll('.pt-l h3, .tb-grid b, .tb-grid span')) if (e.offsetParent && e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 1) pb.push(`« ${e.textContent} » déborde`)
       return pb
     })
     for (const x of r) faute('Section IA et sac', x)
@@ -232,6 +240,8 @@ if (url) {
     const etat = () => q.evaluate(() => (document.getElementById('gl').dataset.depart ?? '-1 -1').split(' ').map(Number))
     const attend = async (f, quoi) => { for (let i = 0; i < 90; i++) { if (f(...(await etat()))) return; await q.waitForTimeout(500) } faute('Boucle', `${quoi} : ${await etat()}`) }
     await attend((l, n) => l === 0 && n > 0.95, 'au départ il n’est pas assis dans la nuit')
+    // le son : coupé au départ, il s'allume et se coupe au bouton, et s'efface hors du monde
+    if (await q.evaluate(async () => { const b = document.getElementById('son'), p = () => b.getAttribute('aria-pressed'); const a = p(); b.click(); const c = p(); await new Promise((r) => setTimeout(r, 600)); b.click(); return b.hidden || a !== 'false' || c !== 'true' || p() !== 'false' })) faute('Son', 'le bouton ne répond pas')
     await q.evaluate(() => { const s = document.getElementById('stage'); scrollTo(0, 0.231 * (s.offsetHeight - innerHeight)) })
     await attend((l, n) => l === 1 && n < 0.3, 'à la lanterne il n’est pas debout, à l’aube')
     await q.evaluate(() => document.querySelector('#nav a[href="#contact"]').click()); await q.waitForTimeout(5000)

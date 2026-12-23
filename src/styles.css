@@ -122,12 +122,12 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .role { position: absolute; left: var(--gut); top: calc(clamp(84px, 14vh, 136px) + clamp(60px, 11.5vw, 184px) * 1.76); font: 400 22px/1.2 var(--mono); color: var(--paper); opacity: calc(1 - var(--leave) * 2); }
 .role b, .role span { display: block; }
 .role b { font: 700 var(--t5)/1.3 var(--text); color: var(--ink); margin-bottom: var(--s2); }
-.spec { position: absolute; right: var(--gut); top: clamp(84px, 14vh, 136px); margin: 0; width: 250px; font: 400 11px/1.3 var(--mono); border: 1px solid var(--line2); background: rgba(var(--night-rgb), .6); backdrop-filter: blur(4px); opacity: calc(1 - var(--open) * 2); }
+.spec { position: absolute; right: var(--gut); top: clamp(84px, 14vh, 136px); margin: 0; width: 330px; font: 400 var(--t7)/1.35 var(--text); border: 1px solid var(--line2); background: rgba(var(--night-rgb), .6); backdrop-filter: blur(4px); opacity: calc(1 - var(--open) * 2); }
 .spec div { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s2) var(--s3); border-top: 1px solid var(--line); }
 .spec div:first-child { border-top: 0; }
 .spec dt { color: var(--dim); }
 .spec dd { margin: 0; color: var(--paper); }
-.spec .live::before { content: '■ '; color: var(--lime); }
+.spec .live::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--lime); }
 /* le CV imprimable, à portée dès l'accueil : un lien souligné, rose au survol comme tout ce qui se clique */
 .spec a { color: var(--paper); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--hot); }
 .spec a:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
@@ -142,18 +142,18 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 @media (hover: hover) { .again:hover { color: var(--ink); } }
 .nuit { position: fixed; inset: 0; z-index: 80; background: var(--night); opacity: 0; pointer-events: none; transition: opacity .5s ease; } .nuit.on { opacity: 1; }
 /* repère de défilement : un trait de 1 px où descend un segment citron, et un mot */
-.hint { display: flex; align-items: center; gap: var(--s3); font: 400 11px/1 var(--mono); color: #b9b6c4; }
+.hint { display: flex; align-items: center; gap: var(--s3); font: 400 var(--t7)/1 var(--text); color: #c9c5d3; }
 .hint .k { position: relative; width: 1px; height: 24px; background: var(--line2); overflow: hidden; }
 .hint .k::after { content: ''; position: absolute; left: 0; top: -8px; width: 1px; height: 8px; background: var(--lime); animation: drip 1.8s var(--ease) infinite; }
 @keyframes drip { to { transform: translateY(32px); } }
 @media (max-width: 760px) {
   .foot { max-width: none; right: var(--gut); }
-  .role { font-size: 11px; }
+  .role { font: 400 var(--t7)/1.35 var(--text); } .role b { margin-bottom: var(--s1); }
   /* le poste reste au-dessus de la ligne de flottaison : deux lignes sous les rôles, sans cadre, loin du voyageur */
   .spec { left: var(--gut); right: var(--gut); width: auto; top: calc(clamp(84px, 14vh, 136px) + clamp(60px, 11.5vw, 184px) * 1.76 + 52px);
     display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); border: 0; background: none; backdrop-filter: none; color: #c9c5d3; }
   .spec div { padding: 0; border: 0; gap: 0; }
-  .spec div:first-child { flex-basis: 100%; }
+  .spec div:first-child { flex-basis: 100%; } .spec .spec-l { display: none; }
   .spec div + div + div::before { content: '·'; color: var(--dim); margin-right: var(--s3); }
   .spec dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .spec dd { color: inherit; }
@@ -220,7 +220,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .tb-grid li.big { grid-column: span 3; aspect-ratio: 11 / 9; }
 .tb-grid p { position: absolute; z-index: 2; left: var(--s3); right: var(--s3); bottom: var(--s3); margin: 0; display: grid; gap: var(--s1); }
 .tb-grid b { font: italic 900 24px/1 var(--title); font-stretch: var(--tw); word-spacing: .12em; }
-.tb-grid span { font: 400 11px/14px var(--mono); text-wrap: balance; }
+.tb-grid span { font: 500 var(--t7)/1.25 var(--text); text-wrap: balance; }
 .tb-grid .s { display: block; } .tb-grid .u { display: none; }
 .tb-grid .big p { left: var(--s4); right: var(--s4); bottom: var(--s4); gap: var(--s2); }
 .tb-grid .big b { font-size: clamp(34px, 3.4vw, 52px); }
@@ -229,6 +229,12 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
   .tb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .tb-grid li, .tb-grid li.big { grid-column: span 2; aspect-ratio: 10 / 8; }
   .tb-grid .big b { font-size: 34px; }
+}
+/* téléphone : les quatre du poste visé en grand, les autres par leur nom seul, trois par ligne */
+@media (max-width: 620px) {
+  .tb-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tb-grid li.big { grid-column: span 3; } .tb-grid li:not(.big) { grid-column: span 2; aspect-ratio: 8 / 7; }
+  .tb-grid li:not(.big) p { left: 10px; right: 6px; bottom: 10px; } .tb-grid li:not(.big) b { font-size: 21px; } .tb-grid li:not(.big) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 
@@ -269,7 +275,12 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px s
 .big-link:focus-visible { padding-left: var(--s3); color: var(--hot); }
 /* survol à la souris seulement : au doigt, l'état resterait collé après le tap */
 @media (hover: hover) { .big-link:hover { padding-left: var(--s3); color: var(--hot); } }
-.foot-s p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s5); padding: var(--s5) var(--gut); margin: 0; font: 400 11px/1.4 var(--mono); color: var(--dim); }
+.foot-s p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s5); padding: var(--s5) var(--gut); margin: 0; font: 400 14px/1.5 var(--text); color: #aaa6bd; }
+/* le son du monde, coupé au départ (src/son.ts) */
+.son { position: fixed; right: var(--gut); bottom: var(--s5); z-index: 34; min-height: 44px; padding: 0 var(--s3); margin-right: calc(-1 * var(--s3)); border: 0; background: none; color: #c9c5d3; font: 500 var(--t7)/1 var(--text); cursor: pointer; display: flex; align-items: center; gap: 10px; text-shadow: 0 0 12px var(--night); }
+.son[hidden] { display: none; }
+.son::before { content: ''; width: 18px; height: 14px; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px); clip-path: polygon(0 45%, 100% 45%, 100% 60%, 0 60%); transition: clip-path .4s var(--ease); }
+.son[aria-pressed="true"] { color: var(--ink); } .son[aria-pressed="true"]::before { clip-path: polygon(0 40%, 14% 40%, 14% 0, 40% 0, 40% 25%, 66% 25%, 66% 10%, 100% 10%, 100% 100%, 0 100%); }
 @media (max-width: 900px) {
   .sec-head { grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s7); }
 }

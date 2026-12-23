@@ -24,6 +24,8 @@ export type WorldState = {
   tintK: number
 }
 export type WorldAPI = {
+  /** ce que le son a besoin de savoir (src/son.ts) */
+  etat: () => { marche: number; feu: number; pieces: number; salle: number }
   set: (s: Partial<WorldState>) => void
   layout: (spacingPx: number, floorPx: number, rowPx: number) => void
   pause: (b: boolean) => void
@@ -56,11 +58,11 @@ type Station = { piece: Piece; skill: string; name: string; block: string; line:
 // Cinq arrêts, dans l'ordre où un produit se fait. `block` : ce qui bloque la route ; `line` : comment je m'y prends, et
 // un fait vrai (docs/SOURCES.md, « Arrêts »). Aucun chiffre ici : ils sont dans les projets.
 const STATIONS: Station[] = [
-  { piece: 'lanterne', skill: 'Data', name: 'la lanterne', block: 'La route est dans le noir.', line: 'Avant de choisir une direction, je regarde les chiffres. Sur Écho, ils ont contredit ma première analyse : je l’ai jetée et j’ai recommencé.', z: -13, side: 1 },
-  { piece: 'bottes', skill: 'UX/UI', name: 'les bottes', block: 'La route s’arrête dans l’eau.', line: 'Je cherche l’endroit où les gens décrochent, et j’y pose une pierre. Sur Padel Snipe, relier son compte obligeait à changer de page. Plus maintenant.', z: -30, side: -1 },
-  { piece: 'lame', skill: 'Tech', name: 'la lame', block: 'Des ronces barrent le passage.', line: 'Construire, c’est aussi couper. Dans mon jeu de padel, personne n’utilisait la ligue. Je l’ai retirée, et j’ai fait des tournois jouables seul.', z: -47, side: 1 },
-  { piece: 'cape', skill: 'Marketing', name: 'la cape', block: 'La route est prête, mais vide.', line: 'Un produit que personne ne connaît ne sert à personne. Pour Nexta, j’ai choisi de passer par les kinés : ceux qui cherchaient une solution allaient déjà les voir.', z: -64, side: -1 },
-  { piece: 'serpent', skill: 'IA', name: 'le serpent', block: 'La porte est fermée.', line: 'Elle va vite et se faufile partout. Je la garde à côté de moi, et c’est moi qui choisis la route.', z: -81, side: 1 },
+  { piece: 'lanterne', skill: 'Data', name: 'la lanterne', block: 'La route est dans le noir.', line: 'Sur Écho, les chiffres ont contredit ma première analyse. Je l’ai jetée et j’ai recommencé.', z: -13, side: 1 },
+  { piece: 'bottes', skill: 'UX/UI', name: 'les bottes', block: 'La route s’arrête dans l’eau.', line: 'Sur Padel Snipe, relier son compte obligeait à changer de page. Plus maintenant.', z: -30, side: -1 },
+  { piece: 'lame', skill: 'Tech', name: 'la lame', block: 'Des ronces barrent le passage.', line: 'Dans mon jeu de padel, personne n’utilisait la ligue. Je l’ai coupée, et j’ai fait des tournois jouables seul.', z: -47, side: 1 },
+  { piece: 'cape', skill: 'Marketing', name: 'la cape', block: 'La route est prête, mais vide.', line: 'Pour Nexta, je suis passé par les kinés : ceux qui cherchaient une solution allaient déjà les voir.', z: -64, side: -1 },
+  { piece: 'serpent', skill: 'IA', name: 'le serpent', block: 'La porte est fermée.', line: 'Elle se faufile partout. Je la garde à côté de moi, et c’est moi qui choisis la route.', z: -81, side: 1 },
 ]
 
 // les glyphes et la couleur de chaque pièce (éclats, lumière, symbole gravé)
@@ -254,6 +256,7 @@ function textJourney(host: HTMLElement): WorldAPI {
   host.appendChild(box)
   const steps = [...box.querySelectorAll<HTMLElement>('.jfb-step')]
   return {
+    etat: () => ({ marche: 0, feu: 0, pieces: 0, salle: 0 }),
     set: (st) => {
       if (st.dive == null) return
       const d = clamp(st.dive)
@@ -1069,6 +1072,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
     set: (s) => Object.assign(S, s),
     layout: () => {},
     pause: (b) => { paused = b },
+    etat: () => ({ marche: rise > 0.9 ? hero?.walk ?? 0 : 0, feu: clamp(1 - Math.abs(heroZ - START_Z) / 14), pieces: stationObjs.filter((o) => o.level > 0.5).length, salle: clamp((S.dive - 0.8) / 0.15) }),
     pulse: (x, y) => {
       if (reduced) return
       // un clic dans le décor : une gerbe de glyphes jaillit du sol à cet endroit

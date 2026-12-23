@@ -23,14 +23,14 @@ export type Dossier = {
   year: string
   role: string
   hero?: string // grande capture plein écran
-  gallery: { src: string; alt: string; mobile?: boolean }[]
+  gallery: { src: string; alt: string; cap?: string; mobile?: boolean }[]
   kpis: Kpi[]
   tabs: Tab[]
   did?: string[] // remplace « Ce que j'ai fait » de content.ts quand le dossier est plus complet
   stack?: string[] // idem pour les outils
 }
 
-const GSC = 'Google Search Console, relevés du 3 juin et du 2 nov. 2026'
+const GSC = 'Google Search Console, relevés du 3 juin et du 22 déc. 2026, 28 jours chacun'
 const BRAVE = 'Mon relevé hebdomadaire dans Brave Search, mai à déc. 2026'
 const LH = 'Lighthouse 12 sur padelsnipe.com/fr, mesuré le 8 déc. 2026'
 const GH = 'GitHub et code de Padel Snipe, 8 déc. 2026'
@@ -52,7 +52,7 @@ const brave = [
   ['2026-06-15', 2, 12], ['2026-06-29', 7, 12], ['2026-07-20', 8, 12], ['2026-07-27', 10, 12], ['2026-08-03', 10, 18], ['2026-08-17', 9, 18],
   ['2026-08-24', 9, 18], ['2026-08-31', 10, 18], ['2026-09-07', 12, 18], ['2026-09-14', 12, 18], ['2026-09-21', 12, 18], ['2026-09-28', 13, 18],
   ['2026-10-05', 14, 18], ['2026-10-12', 14, 18], ['2026-10-19', 14, 18], ['2026-10-26', 14, 18], ['2026-11-02', 14, 18], ['2026-11-09', 14, 18],
-  ['2026-11-16', 14, 18], ['2026-11-23', 16, 18], ['2026-11-30', 16, 18], ['2026-12-07', 16, 18],
+  ['2026-11-16', 14, 18], ['2026-11-23', 16, 18], ['2026-11-30', 16, 18], ['2026-12-07', 16, 18], ['2026-12-15', 15, 18], ['2026-12-21', 16, 18],
 ] as const
 
 export const DOSSIERS: Record<string, Dossier> = {
@@ -66,13 +66,12 @@ export const DOSSIERS: Record<string, Dossier> = {
       { src: './shots/snipe/bureau-00.webp', alt: 'L’accueil de padelsnipe.com' },
       { src: './shots/snipe/bureau-03.webp', alt: 'Le joueur choisit une fois, Padel Snipe réserve chaque semaine' },
       { src: './shots/snipe/bureau-05.webp', alt: 'Les trois offres : Gratuit, Pro et Elite' },
-      { src: './shots/snipe/bureau-02.webp', alt: 'Pourquoi j’ai créé Padel Snipe' },
       { src: './shots/snipe/mobile-00.webp', alt: 'L’accueil sur téléphone', mobile: true },
       { src: './shots/snipe/mobile-06.webp', alt: 'L’horloge d’ouverture', mobile: true },
       { src: './shots/snipe/mobile-09.webp', alt: 'Les trois plateformes reliées et leurs clubs', mobile: true },
     ],
     kpis: [
-      { v: '×11', l: 'impressions Google en 5 mois (604 → 6 898 sur 28 jours)', src: GSC },
+      { v: '×11', l: 'impressions Google en 6 mois (604 → 6 990 sur 28 jours)', src: GSC },
       { v: '0,43 s', l: 'pour verrouiller un créneau, une fois détecté (médiane)', src: 'Médiane publiée sur padelsnipe.com, relevé du 22 oct. 2026' },
       { v: '100', l: 'score SEO Lighthouse, bureau et mobile', src: LH },
       { v: '2 992', l: 'commits depuis mars 2026, seul', src: GH },
@@ -81,8 +80,8 @@ export const DOSSIERS: Record<string, Dossier> = {
       {
         id: 'seo', label: 'SEO', intro: 'Un blog en 4 langues et des pages ville, pilotés avec la Search Console. Le frein mesuré est l’autorité du domaine : la stratégie suit cette mesure.',
         charts: [
-          { type: 'pair', title: 'Impressions Google, 28 jours', unit: '', a: { label: 'juin 2026', v: 604, shown: '604' }, b: { label: 'nov. 2026', v: 6898, shown: '6 898' }, src: GSC },
-          { type: 'pair', title: 'Position moyenne', unit: '', a: { label: 'juin', v: 36.9, shown: '36,9' }, b: { label: 'nov.', v: 24.9, shown: '24,9' }, src: GSC, lowerIsBetter: true },
+          { type: 'pair', title: 'Impressions Google, 28 jours', unit: '', a: { label: 'juin 2026', v: 604, shown: '604' }, b: { label: 'déc. 2026', v: 6990, shown: '6 990' }, src: GSC },
+          { type: 'pair', title: 'Position moyenne', unit: '', a: { label: 'juin', v: 36.9, shown: '36,9' }, b: { label: 'déc.', v: 23.5, shown: '23,5' }, src: GSC, lowerIsBetter: true },
           { type: 'pair', title: 'Domaines qui font un lien', unit: '', a: { label: 'juil.', v: 17, shown: '17' }, b: { label: 'nov.', v: 33, shown: '33' }, src: 'SEObserver, relevés du 1er juil. et du 3 nov. 2026', note: 'dont un lien du Corriere della Sera (27/10)' },
           { type: 'bars', title: 'Articles publiés par langue', unit: 'articles', items: [{ label: 'Anglais', v: 30 }, { label: 'Français', v: 26 }, { label: 'Espagnol', v: 17 }, { label: 'Italien', v: 8 }], src: 'Comptage des articles du blog de Padel Snipe, 8 déc. 2026', note: '81 articles ; site en 5 langues (allemand compris)' },
           { type: 'list', title: 'Recherches où le site est en tête', items: [{ k: '« padel snipe »', v: 'position 1,2 · 86 % de clics' }, { k: '« playtomic bot »', v: 'position 1,6' }, { k: '« padelsnipe »', v: 'position 1,9' }, { k: 'article « padel court booking bot »', v: '875 impressions · 60 clics' }], src: 'Google Search Console, 28 jours au 2 nov. 2026, relevé du 3 nov.' },
@@ -134,8 +133,8 @@ export const DOSSIERS: Record<string, Dossier> = {
     hero: './shots/echo.webp',
     gallery: [
       { src: './shots/echo/agent.webp', alt: 'L’écran de l’agent : chaque point est un client (noms fictifs)' },
-      { src: './shots/echo/bilan.webp', alt: 'Ce que l’agent a proposé, et pourquoi l’équipe a refusé (données de démonstration)' },
-      { src: './shots/echo/executions.webp', alt: 'Chaque passage de l’agent, avec la décision de l’équipe (données de démonstration)' },
+      { src: './shots/echo/bilan.webp', alt: 'Ce que l’agent a proposé, et pourquoi l’équipe a refusé (données de démonstration)', cap: 'Pourquoi un commercial refuse une proposition. Données de démonstration.' },
+      { src: './shots/echo/executions.webp', alt: 'Chaque passage de l’agent, avec la décision de l’équipe (données de démonstration)', cap: 'Chaque passage de l’agent, et la réponse de l’équipe. Les noms d’entreprises sont inventés.' },
     ],
     kpis: [
       { v: '0,84', l: 'qualité du score de risque sur 92 clients (0,5 = hasard, 1 = parfait)', src: ECHO },
@@ -229,15 +228,15 @@ export const DOSSIERS: Record<string, Dossier> = {
     role: 'Product owner en alternance : cahiers des charges, recette, tracking et data',
     gallery: [
       { src: './shots/rhinov/accueil.webp', alt: 'L’accueil de rhinov.fr, décembre 2026' },
-      { src: './shots/rhinov/offre.webp', alt: 'La page « Notre offre » de rhinov.fr' },
-      { src: './shots/rhinov/realisations.webp', alt: 'La page « Nos réalisations » de rhinov.fr' },
-      { src: './shots/rhinov/noel.webp', alt: 'L’opération de Noël avec Maisons du Monde' },
+      { src: './shots/rhinov/panier.webp', alt: 'Le tiroir d’options de la fiche produit, en ligne', cap: 'La fiche produit et son tiroir d’options, en ligne.' },
+      { src: './shots/rhinov/blog.webp', alt: 'Le nouveau blog de rhinov.fr', cap: 'Le nouveau blog, en ligne depuis le 17 décembre 2026.' },
+      { src: './shots/rhinov/noel.webp', alt: 'Mon Salon de Noël, avec Maisons du Monde', cap: 'Mon Salon de Noël, pour Maisons du Monde : l’opération que j’ai pilotée, en trois langues, en ligne depuis le 5 novembre 2026.' },
       { src: './shots/rhinov/m-accueil.webp', alt: 'L’accueil sur téléphone', mobile: true },
-      { src: './shots/rhinov/m-noel.webp', alt: 'L’opération de Noël sur téléphone', mobile: true },
+      { src: './shots/rhinov/m-noel.webp', alt: 'Mon Salon de Noël sur téléphone', mobile: true },
       { src: './shots/rhinov/m-realisations.webp', alt: '« Nos réalisations » sur téléphone', mobile: true },
     ],
     kpis: [
-      { v: '2 109', l: 'anciennes adresses du blog testées une à une avant la migration', src: RH_BLOG },
+      { v: '2 109', l: 'anciennes adresses du blog testées avant la mise en ligne, puis après', src: RH_BLOG },
       { v: '127', l: 'tickets de recette sur la refonte du site, 115 validés', src: RH_RECETTE },
       { v: '25', l: 'actions décrites dans le plan de marquage GA4 du diagnostic de Noël, en 3 langues', src: RH_NOEL },
       { v: '64 388', l: 'conversations du Compagnon IA analysées', src: 'Inventaire Compagnon IA (Rhinov)' },
@@ -246,7 +245,7 @@ export const DOSSIERS: Record<string, Dossier> = {
       'Cahiers des charges desktop et mobile de l’accueil, de « Notre offre » et de « Nos réalisations » pour le nouveau site',
       'Recette de la refonte (juin 2026) : 127 tickets suivis page par page',
       'Une grille de KPI pour le nouveau site, chaque indicateur avec le seuil qui déclenche une décision',
-      'Blog passé de WordPress à Strapi : 98 articles recettés, 2 109 anciennes adresses testées avant la mise en ligne',
+      'Blog passé de WordPress à Strapi, en ligne le 17 décembre 2026 : 768 articles repris, 2 109 anciennes adresses testées avant et après',
       'Mon Salon de Noël pour Maisons du Monde : pilotage, puis un plan de marquage GA4 de 25 actions en 3 langues',
       'Coach Cadeaux : 32 retours de recette du partenaire triés entre correctifs, vérifications et demandes hors brief',
       'Backlog de l’IA Déco : 12 évolutions classées par gain et par complexité',
@@ -292,13 +291,12 @@ export const DOSSIERS: Record<string, Dossier> = {
   audit: {
     id: 'audit',
     skills: ['Stratégie', 'UX', 'CRM', 'IA'],
-    year: 'novembre 2026',
-    role: 'Audit, notation, feuille de route et KPI',
+    year: 'depuis novembre 2026',
+    role: 'En groupe : audit du site, essais de configurateurs, priorités',
     gallery: [],
     kpis: [
-      { v: '15 000', l: 'commandes par mois', src: 'Audit MaCoque (nov. 2026)' },
-      { v: '8', l: 'axes notés, du tunnel d’achat au SAV', src: 'Audit MaCoque' },
-      { v: '6', l: 'constats, 1 recommandation', src: 'Audit MaCoque' },
+      { v: '83', l: 'configurateurs essayés, des coques aux voitures', src: 'Carnet de bord du groupe et liste des améliorations, 17 déc. 2026' },
+      { v: '102', l: 'améliorations listées, à trier par le groupe', src: 'Carnet de bord du groupe et liste des améliorations, 17 déc. 2026' },
     ],
     tabs: [],
   },
@@ -312,7 +310,6 @@ export const DOSSIERS: Record<string, Dossier> = {
     gallery: [
       { src: './shots/village/jeu-telephone.webp', alt: 'Le téléphone INoiz ouvert dans le jeu, sur le réseau social des villageois' },
       { src: './shots/village/parler.webp', alt: 'Un villageois demande conseil pour un cadeau' },
-      { src: './shots/village/modeles.webp', alt: 'Les blocs du mod, avant et après leur passage en 3D' },
       { src: './shots/village/compagnons.webp', alt: 'Les compagnons : hérisson, pingouin, lézard, marcassin' },
       { src: './shots/village/telephone-accueil.webp', alt: 'L’écran d’accueil du téléphone INoiz', mobile: true },
       { src: './shots/village/telephone-plan.webp', alt: 'Le plan du village vu du ciel', mobile: true },
@@ -368,9 +365,7 @@ export const DOSSIERS: Record<string, Dossier> = {
     hero: './shots/nexta/bureau-pitch.webp',
     gallery: [
       { src: './shots/nexta/bureau-pitch.webp', alt: 'Première page du pitch : ce que dit la donnée après 11 mois' },
-      { src: './shots/nexta/bureau-fil-rouge.webp', alt: 'Le fil rouge du cockpit : de l’audit à la décision' },
-      { src: './shots/nexta/bureau-librairie.webp', alt: 'La librairie IA : 12 prompts au même format' },
-      { src: './shots/nexta/bureau-dashboards.webp', alt: 'La page des dashboards : vue du DG et vue croissance' },
+      { src: './shots/nexta/fil-rouge.webp', alt: 'Le fil rouge du cockpit : de l’audit à la décision', cap: 'Le fil du cockpit : un indicateur qui passe au rouge déclenche une action.' },
     ],
     kpis: [
       { v: '4 min', l: 'de lecture le lundi, pour le DG', src: 'Présentation de Nexta' },
@@ -420,7 +415,6 @@ export const DOSSIERS: Record<string, Dossier> = {
     gallery: [
       { src: './shots/oae/bureau-landing.webp', alt: 'La page de la campagne « Apprendre à s’accorder »' },
       { src: './shots/oae/bureau-jauge.webp', alt: 'La jauge de don : le palier de 600 € coûte 204 € après réduction' },
-      { src: './shots/oae/bureau-don.webp', alt: 'Le formulaire de don et les instruments débloqués' },
       { src: './shots/oae/bureau-menu.webp', alt: 'Le menu refait, rubrique « Nous soutenir » ouverte' },
       { src: './shots/oae/mobile-landing.webp', alt: 'La campagne sur téléphone', mobile: true },
       { src: './shots/oae/mobile-don.webp', alt: 'Le don sur téléphone', mobile: true },

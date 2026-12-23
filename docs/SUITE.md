@@ -36,9 +36,12 @@ Gens refaits (`hero.ts`, person), grille et logo lisibles de loin, cartes en aff
 ## Fait le 22 déc. (sixième passe : la boucle)
 Départ de nuit au feu, aube à la lanterne, fin au même feu avec les gens de la route, « Reprendre la route », serpent unique, Rhinov en deuxième, « Voir les projets » à l'accueil.
 
+## Fait le 23 déc. (septième passe : les projets qui vendent)
+Voir docs/SOURCES.md, « Passe du 23 déc. ». Disponible en septembre 2027.
+
 ## Il manque, côté Hadriel
 - Relire les neuf récits (`src/recits.ts`) : ils parlent à la première personne.
-- La date de début possible pour le CDI (le CV dit « diplôme 2027 »).
+- Une phrase de son responsable chez Rhinov, avec son accord écrit.
 - Une relecture des sept décisions (`src/decisions.ts`), et le brief d'Orchestre à l'École (sans doute dans son compte personnel ou celui de l'école), pour raconter une décision.
 - Révoquer la clé Google présente dans deux fichiers du dépôt privé Nexta (`data/queue/b2b-2026-05-21-*` et `b2b-2026-05-22-*`).
 - Un essai sur son ordinateur et son téléphone : la fluidité n'a jamais été vue sur une vraie carte graphique.

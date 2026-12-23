@@ -15,7 +15,7 @@ export const NOTES: Record<string, Note[]> = {
     { at: '2026-05-07', t: ['0 / 12 au premier relevé'], short: ['0 / 12 en mai'], dir: 'up' },
     { at: '2026-08-03', t: ['le panel passe', 'de 12 à 18 recherches'], short: ['panel élargi', '12 → 18 recherches'], dir: 'down' },
   ],
-  'Impressions Google, 28 jours': [{ at: 'b', t: ['×11 en 5 mois'] }],
+  'Impressions Google, 28 jours': [{ at: 'b', t: ['×11 en 6 mois'] }],
   'Articles publiés par langue': [{ at: 'Anglais', t: ['81 articles sur 4 langues'] }],
   'Lighthouse sur bureau': [{ at: 'Performance', t: ['54 sur mobile, 4G simulée'] }],
   // Écho

@@ -156,3 +156,6 @@ Fait : section IA en trois colonnes, un seul serpent ; CV qui s'envole plus tard
 ## Sixième passe du 22 déc. 2026 : la boucle
 Demandes : départ de nuit assis au feu, lever au scroll, fin en écho ; un seul serpent partout ; Rhinov en deuxième ; accès direct aux projets.
 Fait : voir SKILL.md (« La boucle »), `src/bassin.ts`, contrôle `boucle`. Corrigé aussi : feuille du CV collée à l'écran en remontant vite, menu arrêté en route sur un appareil lent.
+
+## Septième passe, 23 déc. 2026 : viser Site of the Day
+Auto-évaluation donnée à Hadriel : univers 8,5, projets 6, vente 6. Refait : pages projet, décisions, deux pièces pour Rhinov, une pour MaCoque, textes raccourcis, 11 px retirés des informations utiles, CV et outils raccourcis sur téléphone, disponibilité partout, son.

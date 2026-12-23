@@ -6,37 +6,37 @@ export type Decision = { title: string; situation: string; options: { t: string;
 export const DECISIONS: Record<string, Decision> = {
   snipe: {
     title: 'Offrir un essai sans ouvrir la porte aux tricheurs',
-    situation: 'Certains inscrits choisissaient un créneau sans relier leur compte de réservation. D’autres reliaient leur compte sans choisir de créneau. En octobre 2026, aucun compte gratuit n’avait fait les deux : personne ne voyait donc le produit marcher.',
+    situation: 'Pour voir le produit marcher, il faut relier son compte et choisir un créneau. En octobre 2026, aucun compte gratuit n’avait fait les deux.',
     options: [
       { t: 'Une réservation offerte à chaque nouvel inscrit', why: 'Déjà écartée en juin : il suffisait de recréer un compte pour recommencer.' },
       { t: 'Une réservation offerte par compte Playtomic, Anybuddy ou Playbypoint relié', why: 'Elle ne compte que si elle réussit, et elle donne une raison de faire les deux étapes.', kept: true },
     ],
-    after: 'Lancée le 17 octobre 2026. Trop peu de joueurs l’ont vue pour que je conclue.',
+    after: 'En ligne depuis le 17 octobre 2026. Il est encore trop tôt pour conclure.',
     src: 'Document produit « Snipe offert », 15 et 16 oct. 2026',
   },
   smash: {
     title: 'Retirer une fonction que personne n’utilisait',
-    situation: 'La ligue entre amis était en ligne. Aucune ligue créée, aucun membre. Et des tournois classiques n’auraient rien changé : un tournoi qui attend huit joueurs ne démarre jamais quand le jeu n’a pas encore de public.',
+    situation: 'La ligue entre amis était en ligne : aucune ligue créée, aucun membre. Le jeu n’a pas encore de public, et un tournoi qui attend huit joueurs ne démarre jamais.',
     options: [
       { t: 'Garder la ligue et attendre les joueurs', why: 'Un écran de plus à maintenir, pour personne.' },
       { t: 'La retirer, et faire des tournois jouables seul', why: 'Peu de créneaux pour que les gens s’y croisent, et des IA, affichées comme telles, sur les places libres.', kept: true },
     ],
-    after: 'Les tournois sont en ligne. Le jeu n’a pas encore été promu, je n’ai donc pas de résultat à montrer.',
+    after: 'Les tournois sont en ligne.',
     src: 'Document « Tournois » du jeu, 19 oct. 2026',
   },
   echo: {
     title: 'Jeter ma première conclusion',
-    situation: 'Ma première analyse disait : propose la suite avant la fin du challenge, le client reviendra plus souvent. Mon score de risque reposait en partie là-dessus. Puis Biped m’a donné sa propre liste de clients revenus. L’effet s’inversait, et mon score ne faisait pas mieux que le hasard : 0,51, quand 0,5 revient à tirer à pile ou face.',
+    situation: 'Mon premier score de risque collait à mes données. Puis Biped m’a donné sa propre liste de clients revenus : il ne faisait pas mieux que le hasard, 0,51 quand 0,5 revient à tirer à pile ou face.',
     options: [
-      { t: 'Garder mon score', why: 'Il collait à mes données. Celles du client disaient l’inverse.' },
+      { t: 'Garder mon score', why: 'Les données du client disaient l’inverse.' },
       { t: 'Repartir de zéro, avec cinq signaux simples', why: 'Chacun est vérifié sur la liste du client.', kept: true },
     ],
-    after: 'Le nouveau score atteint 0,84 sur 92 clients (1 serait parfait). Ses signaux ont été choisis sur ces mêmes clients : il reste à le confirmer sur les prochains.',
+    after: 'Le nouveau score atteint 0,84 sur 92 clients, et 1 serait parfait. Il a été réglé sur ces mêmes clients : il reste à le confirmer sur les prochains.',
     src: 'Analyse de la base clients de Biped, 1er déc. 2026',
   },
   campus: {
     title: 'L’IA signale, elle ne supprime jamais',
-    situation: 'Un mur d’annonces public attire des arnaques, des numéros de téléphone et des propos agressifs. Un étudiant ne peut pas tout relire. Une IA le peut, mais elle se trompe parfois, et un refus sans explication fait fuir ceux qui n’ont rien fait de mal.',
+    situation: 'Un mur d’annonces public attire des arnaques et des propos agressifs. Une IA peut tout relire, mais elle se trompe parfois, et un refus sans explication fait fuir ceux qui n’ont rien fait de mal.',
     options: [
       { t: 'Laisser l’IA refuser les annonces', why: 'Rapide, mais personne pour rattraper ses erreurs.' },
       { t: 'L’IA masque et propose une correction, un humain tranche', why: 'L’auteur applique la correction ou réécrit. Pour une arnaque, un administrateur décide.', kept: true },
@@ -61,17 +61,17 @@ export const DECISIONS: Record<string, Decision> = {
       { t: 'Viser les grandes entreprises', why: 'De grosses commandes, mais 9 à 12 mois pour signer : le plan serait fini avant.' },
       { t: 'Commencer par les kinés et les ostéos', why: '4 à 8 semaines pour démarrer. Et parmi 50 testeurs qui avaient cherché une autre solution, 33 étaient passés par eux : ils peuvent recommander le produit.', kept: true },
     ],
-    after: 'Les grandes entreprises sont gardées pour la fin du plan, sur cinq contacts. La recherche de cabinets se lance depuis le cockpit ; je n’ai pas de résultat commercial à montrer.',
+    after: 'Les grandes entreprises viennent à la fin du plan, sur cinq contacts choisis.',
     src: 'Livrable « Praticiens prescripteurs » de Nexta, mai 2026',
   },
   rhinov: {
     title: 'Un blog pour les particuliers, un autre pour les pros',
-    situation: 'En préparant le nouveau blog, j’ai vu que 87 articles s’adressaient aux professionnels, au milieu de ceux qui parlent aux particuliers. Deux publics, deux façons de lire, et des chiffres mélangés.',
+    situation: '87 articles s’adressaient aux professionnels, au milieu de ceux qui parlent aux particuliers. Deux publics, et des chiffres mélangés.',
     options: [
       { t: 'Tout migrer au même endroit', why: 'Plus rapide, mais on ne saurait plus ce qui marche, ni pour qui.' },
       { t: 'Sortir les articles pros sur leur propre site', why: 'Chaque public a sa porte d’entrée, et je suis ses chiffres à part.', kept: true },
     ],
-    after: 'Proposition envoyée le 25 novembre 2026, validée par l’équipe le 3 décembre.',
+    after: 'Validé par l’équipe le 3 décembre 2026.',
     src: 'Mes échanges avec l’équipe sur le nouveau blog, 25 nov. et 3 déc. 2026',
   },
 }
