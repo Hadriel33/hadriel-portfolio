@@ -54,15 +54,16 @@ const HOME_YAW = Math.atan2(FACE.x, FACE.z)
 const GATE_Z = -96
 const HALL_Z = -112
 
-type Station = { piece: Piece; skill: string; name: string; block: string; line: string; z: number; side: number }
-// Cinq arrêts, dans l'ordre où un produit se fait. `block` : ce qui bloque la route ; `line` : comment je m'y prends, et
+type Station = { piece: Piece; etape: string; skill: string; name: string; block: string; line: string; z: number; side: number }
+// Cinq arrêts : les étapes d'un produit, dans l'ordre. Chaque page projet refait la même route, avec les mêmes mots
+// (src/recits.ts, ETAPES). `block` : ce qui bloque la route ; `line` : comment je m'y prends, et
 // un fait vrai (docs/SOURCES.md, « Arrêts »). Aucun chiffre ici : ils sont dans les projets.
 const STATIONS: Station[] = [
-  { piece: 'lanterne', skill: 'Data', name: 'la lanterne', block: 'La route est dans le noir.', line: 'Sur Écho, les chiffres ont contredit ma première analyse. Je l’ai jetée et j’ai recommencé.', z: -13, side: 1 },
-  { piece: 'bottes', skill: 'UX/UI', name: 'les bottes', block: 'La route s’arrête dans l’eau.', line: 'Sur Padel Snipe, relier son compte obligeait à changer de page. Plus maintenant.', z: -30, side: -1 },
-  { piece: 'lame', skill: 'Tech', name: 'la lame', block: 'Des ronces barrent le passage.', line: 'Dans mon jeu de padel, personne n’utilisait la ligue. Je l’ai coupée, et j’ai fait des tournois jouables seul.', z: -47, side: 1 },
-  { piece: 'cape', skill: 'Marketing', name: 'la cape', block: 'La route est prête, mais vide.', line: 'Pour Nexta, je suis passé par les kinés : ceux qui cherchaient une solution allaient déjà les voir.', z: -64, side: -1 },
-  { piece: 'serpent', skill: 'IA', name: 'le serpent', block: 'La porte est fermée.', line: 'Elle se faufile partout. Je la garde à côté de moi, et c’est moi qui choisis la route.', z: -81, side: 1 },
+  { piece: 'lanterne', etape: 'Comprendre', skill: 'Data', name: 'la lanterne', block: 'La route est dans le noir.', line: 'Sur Écho, les chiffres ont contredit ma première analyse. Je l’ai jetée et j’ai recommencé.', z: -13, side: 1 },
+  { piece: 'bottes', etape: 'Concevoir', skill: 'UX/UI', name: 'les bottes', block: 'La route s’arrête dans l’eau.', line: 'Chez Rhinov, j’écris ce que chaque écran doit faire, et dans quel cas. Puis je vérifie qu’il le fait.', z: -30, side: -1 },
+  { piece: 'lame', etape: 'Construire', skill: 'Tech', name: 'la lame', block: 'Des ronces barrent le passage.', line: 'Dans mon jeu de padel, un serveur arbitre chaque point, pour bloquer la triche.', z: -47, side: 1 },
+  { piece: 'cape', etape: 'Lancer', skill: 'Marketing', name: 'la cape', block: 'La route est prête, mais vide.', line: 'Sur Padel Snipe, des gens s’inscrivaient sans jamais voir le produit marcher. Je leur offre un premier essai.', z: -64, side: -1 },
+  { piece: 'serpent', etape: 'Améliorer', skill: 'IA', name: 'le serpent', block: 'La porte est fermée.', line: 'Chaque nouvelle version d’Écho repasse le même examen. Une fois, la note a baissé : cette version n’est jamais sortie.', z: -81, side: 1 },
 ]
 
 // les glyphes et la couleur de chaque pièce (éclats, lumière, symbole gravé)
@@ -201,7 +202,7 @@ function willow(seed: number, h: number, trunk: THREE.Object3D[], fronds: { x: n
 }
 
 // ---------- la pièce qui attend sur sa stèle ----------
-function replica(p: Piece): THREE.Object3D {
+export function replica(p: Piece): THREE.Object3D {
   const g = new THREE.Group()
   if (p === 'lanterne') { const l = lantern(); l.scale.setScalar(2.2); g.add(l) }
   else if (p === 'bottes') { const a = bootMesh(), b = bootMesh(); a.position.x = -0.12; b.position.x = 0.12; b.rotation.y = 0.3; g.add(a, b); g.scale.setScalar(1.8); g.position.y -= 0.3 }
@@ -223,7 +224,7 @@ function labelEl(s: Station) {
   const el = document.createElement('div')
   el.className = 'st-label'
   el.setAttribute('aria-hidden', 'true')
-  el.innerHTML = `<span class="st-block">${s.block}</span><span class="st-skill">${s.skill}</span><span class="st-line">${s.line}</span>`
+  el.innerHTML = `<span class="st-block">${s.block}</span><span class="st-skill">${s.etape}</span><span class="st-dom">${s.skill}</span><span class="st-line">${s.line}</span>`
   el.style.opacity = '0'
   return el
 }
@@ -252,7 +253,7 @@ function textJourney(host: HTMLElement): WorldAPI {
   const box = document.createElement('div')
   box.className = 'jfb-steps'
   box.innerHTML = `<p class="jfb-k">Le voyage</p>` + STATIONS.map((s, i) =>
-    `<div class="jfb-step" data-i="${i}"><span class="st-block">${s.block}</span><span class="st-skill">${s.skill}</span><span class="st-line">${s.line}</span></div>`).join('')
+    `<div class="jfb-step" data-i="${i}"><span class="st-block">${s.block}</span><span class="st-skill">${s.etape}</span><span class="st-dom">${s.skill}</span><span class="st-line">${s.line}</span></div>`).join('')
   host.appendChild(box)
   const steps = [...box.querySelectorAll<HTMLElement>('.jfb-step')]
   return {
@@ -1023,7 +1024,7 @@ function initWorld3D(host: HTMLElement): WorldAPI {
         const heroX = (proj.x * 0.5 + 0.5) * w
         o.stele.getWorldPosition(proj); proj.project(camera)
         const steleRight = proj.x > 0
-        const nwL = w < 760, PW = Math.min(380, w * 0.3), M = Math.max(40, w * 0.06)
+        const nwL = w < 760, PW = Math.min(440, w * 0.32), M = Math.max(40, w * 0.06)
         let side = 0, sx = w / 2, sy = nwL ? 76 : 88 // en haut au centre : sous le menu, jamais dessous
         if (!nwL) {
           if (steleRight && M + PW < heroX - 70) { side = 1; sx = M; sy = h * 0.4 }

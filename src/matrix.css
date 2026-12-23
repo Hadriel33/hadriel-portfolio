@@ -72,3 +72,7 @@
 /* la salle : un voile de nuit derrière la rangée de cartes, le décor reste en retrait */
 .a-matrix::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse 75% 42% at 50% 55%, rgba(5, 4, 9, .82), rgba(5, 4, 9, .5) 60%, rgba(5, 4, 9, 0) 90%); }
+
+/* sous « Projets » : ce qu'on va trouver dans chacun */
+.mx-s { margin-top: var(--s3); font: 400 var(--t6)/1.4 var(--text); color: #d9d2e2; }
+@media (max-width: 760px) { .mx-s { display: none; } }

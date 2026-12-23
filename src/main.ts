@@ -406,7 +406,16 @@ function wirePage(id: string) {
   const undash = wireDashboard(pj)
   // ce qui entre à l'écran : les titres et les images
   const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { root: pj, threshold: 0.25 })
-  $$('.pj-re p, .dec-o, .im', pj).forEach((e) => io.observe(e))
+  $$('.ch-t, .dec-o, .im', pj).forEach((e) => io.observe(e))
+  // les clips : ils jouent quand on les voit, un clic les arrête ; en mouvement réduit, ils attendent le clic
+  const vio = new IntersectionObserver((ens) => ens.forEach((en) => { const v = en.target as HTMLVideoElement; if (en.isIntersecting && v.dataset.stop !== '1') v.play().catch(() => {}); else v.pause() }), { root: pj, threshold: 0.35 })
+  $$<HTMLButtonElement>('.fi', pj).forEach((b) => {
+    const v = $<HTMLVideoElement>('video', b), nom = v.getAttribute('aria-label')!
+    const etat = () => { b.classList.toggle('stop', v.dataset.stop === '1'); b.setAttribute('aria-label', `${v.dataset.stop === '1' ? 'Lire' : 'Mettre en pause'} : ${nom}`) }
+    if (reduced) v.dataset.stop = '1'
+    b.addEventListener('click', () => { if (v.dataset.stop === '1') { delete v.dataset.stop; v.play().catch(() => {}) } else { v.dataset.stop = '1'; v.pause() } etat() })
+    etat(); vio.observe(v)
+  })
   // la chose à manipuler, et le graphique des projets qui en ont un : chargés avec la page
   const undo: (() => void)[] = []
   let gone = false
@@ -424,7 +433,7 @@ function wirePage(id: string) {
     const d = $<HTMLDetailsElement>('.pj-x', pj), li = $(`#src-${b.dataset.ref}`, pj); d.open = true
     li.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); li.classList.remove('seen'); void li.offsetWidth; li.classList.add('seen')
   }))
-  unwire = () => { gone = true; undash(); io.disconnect(); undo.forEach((f) => f()) }
+  unwire = () => { gone = true; undash(); io.disconnect(); vio.disconnect(); undo.forEach((f) => f()) }
   // galerie : plein écran au clic
   const lb = $('.lb', pj), lbImg = $<HTMLImageElement>('img', lb), lbP = $('p', lb)
   const gal = DOSSIERS[id].gallery
@@ -540,7 +549,7 @@ async function goTo(target: number | HTMLElement) {
 // route » passe par la nuit et retombe sur la même image. On ne remonte pas tout le site à l'envers.
 $('.again').addEventListener('click', (e) => {
   e.preventDefault(); e.stopImmediatePropagation()
-  goStop?.()
+  goStop?.(); going = false
   const n = document.createElement('div'); n.className = 'nuit'; document.body.append(n); void n.offsetWidth; n.classList.add('on')
   setTimeout(() => {
     if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else scrollTo(0, 0)

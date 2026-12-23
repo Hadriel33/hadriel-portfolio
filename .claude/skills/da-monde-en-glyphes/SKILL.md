@@ -33,7 +33,7 @@ Trois voix, auto-hébergées.
 | Glyphes, ligne des rôles, sources des graphiques | Departure Mono (`--mono`) | **11 ou 22 px uniquement**, jamais de faux gras. Jamais pour une information utile en 11 px : ces textes sont en Ronzino, 14 px au moins |
 
 Échelle : `--t1` à `--t7` dans `:root` (de clamp(64px, 12vw, 200px) à 15 px). Rien en dehors.
-Les titres de section entrent larges et se resserrent sur l'axe de largeur (classe `.tt`).
+Dans une page projet : h2 pour les étapes, h3 pour ce qu'elles montrent. Les titres de section entrent larges et se resserrent sur l'axe de largeur (classe `.tt`).
 Interdits : Inter, Space Grotesk, Instrument Serif, Geist, serif italique d'accent, MAJUSCULES espacées, surtitre au-dessus de chaque titre, un seul mot coloré dans un titre.
 
 ## Couleurs
@@ -93,7 +93,10 @@ Fabriqué sur place (`src/son.ts`) : feu, eau, pas, une note par pièce. Coupé 
 
 ## Page projet
 Chaque projet est un lieu, pas une fiche. Hadriel, 22 déc. : « ne pas avoir des patterns IA ».
-- Trois grandes pages (Rhinov, Padel Snipe, Écho) ont leur propre déroulé (`plan`, `src/recits.ts`) ; les autres sont courtes : image, histoire en deux paragraphes, décision, chose à essayer, images. La décision passe tôt : c'est ce qu'un recruteur produit cherche. Chaque raison est collée sous sa piste.
+- **La même route partout** (Hadriel, 23 déc. : « les étapes classiques pour monter un produit », « clair pour la personne qui va le recevoir »). Cinq mots, toujours les mêmes et dans cet ordre : Comprendre (la lanterne, data), Concevoir (les bottes, UX/UI), Construire (la lame, tech), Lancer (la cape, marketing), Améliorer (le serpent, IA). Les arrêts de l'accueil les annoncent, chaque page projet les refait (`ETAPES` et `RECITS`, `src/recits.ts`). Un projet ne garde que les étapes où il a quelque chose de vrai à montrer.
+- L'ouverture répond à trois questions : ce que c'est, mon rôle, où ça en est aujourd'hui.
+- Une étape = la pièce, le mot, une phrase, puis UNE chose à voir ou à essayer qui prouve cette phrase. Le texte et ce qu'il y a dessous parlent du même sujet.
+- Le produit se montre en mouvement (`public/films`) : clips muets, en boucle, seulement à l'écran, arrêtés au clic, immobiles en mouvement réduit. Données de démonstration, dites sous l'image.
 - Une image est assez grande pour être lue (82 % de la page, à gauche puis à droite), avec une légende quand elle ne se comprend pas seule. Des données de démonstration se disent sous l'image.
 - Aucun texte ne passe sur la scène de l'ouverture : le crédit est sous la phrase, dans la même colonne.
 - Les images montrent le produit, jamais une page de connexion. Pas de chiffre de développeur dans l'histoire (lignes de code, commits) : des preuves produit.

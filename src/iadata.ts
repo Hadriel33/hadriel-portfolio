@@ -40,10 +40,10 @@ export const REPORT: System[] = [
   {
     id: 'echo', name: 'Écho',
     views: [{
-      id: 'examen', title: 'Chaque version repasse le même examen', sub: 'Part des 30 cas réussis, version par version. Déplace le seuil de mise en ligne.',
+      id: 'examen', title: 'La note de chaque version', sub: 'Une barre par version. Monte la note exigée : laquelle passe encore ?',
       kind: 'bars', ...PCT, bars: echoBars, sel: echoBars.length - 1, src: echo.src, note: 'Le seuil est là pour explorer les résultats.',
       line: {
-        label: 'Seuil', min: 70, max: 100, step: 1, def: 90, show: pct, ok: (b, _i, v) => b.v >= v,
+        label: 'Note exigée', min: 70, max: 100, step: 1, def: 90, show: pct, ok: (b, _i, v) => b.v >= v,
         read: (v, bars) => {
           const out = bars.filter((b) => b.v < v)
           const n = bars.length - out.length
@@ -55,8 +55,8 @@ export const REPORT: System[] = [
   {
     id: 'snipe', name: 'Padel Snipe',
     views: [{
-      id: 'geo', title: 'Être trouvé par les moteurs d’IA', sub: 'Part des recherches suivies où le site sort dans Brave Search, chaque semaine',
-      kind: 'bars', ...PCT, bars: braveBars, sel: braveBars.length - 1, src: brave.src, note: brave.note,
+      id: 'geo', title: 'Présent dans 16 recherches sur 18', sub: 'Chaque semaine, je pose les mêmes questions à Brave, un moteur que des IA consultent. Une barre par semaine.',
+      kind: 'bars', ...PCT, bars: braveBars, sel: braveBars.length - 1, src: brave.src, note: 'Douze questions suivies jusqu’à fin juillet, dix-huit ensuite.',
     }],
   },
 ]

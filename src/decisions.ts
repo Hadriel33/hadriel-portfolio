@@ -26,12 +26,12 @@ export const DECISIONS: Record<string, Decision> = {
   },
   echo: {
     title: 'Jeter ma première conclusion',
-    situation: 'Mon premier score de risque collait à mes données. Puis Biped m’a donné sa propre liste de clients revenus : il ne faisait pas mieux que le hasard, 0,51 quand 0,5 revient à tirer à pile ou face.',
+    situation: 'Mon premier score collait à mes données. Puis Biped m’a donné sa propre liste de clients revenus. Dessus, il ne faisait pas mieux que pile ou face.',
     options: [
-      { t: 'Garder mon score', why: 'Les données du client disaient l’inverse.' },
+      { t: 'Garder mon score', why: 'Sur la vraie liste, il ne repérait personne.' },
       { t: 'Repartir de zéro, avec cinq signaux simples', why: 'Chacun est vérifié sur la liste du client.', kept: true },
     ],
-    after: 'Le nouveau score atteint 0,84 sur 92 clients, et 1 serait parfait. Il a été réglé sur ces mêmes clients : il reste à le confirmer sur les prochains.',
+    after: 'Entre un client qui part et un client qui reste, le nouveau désigne le bon 84 fois sur 100. L’ancien, 51. Il a été réglé sur ces mêmes 92 clients : il reste à le confirmer sur les prochains.',
     src: 'Analyse de la base clients de Biped, 1er déc. 2026',
   },
   campus: {

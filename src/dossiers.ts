@@ -23,7 +23,7 @@ export type Dossier = {
   year: string
   role: string
   hero?: string // grande capture plein écran
-  gallery: { src: string; alt: string; cap?: string; mobile?: boolean }[]
+  gallery: { src: string; alt: string; cap?: string; tel?: string; mobile?: boolean }[]
   kpis: Kpi[]
   tabs: Tab[]
   did?: string[] // remplace « Ce que j'ai fait » de content.ts quand le dossier est plus complet
@@ -228,8 +228,8 @@ export const DOSSIERS: Record<string, Dossier> = {
     role: 'Product owner en alternance : cahiers des charges, recette, tracking et data',
     gallery: [
       { src: './shots/rhinov/accueil.webp', alt: 'L’accueil de rhinov.fr, décembre 2026' },
-      { src: './shots/rhinov/panier.webp', alt: 'Le tiroir d’options de la fiche produit, en ligne', cap: 'La fiche produit et son tiroir d’options, en ligne.' },
-      { src: './shots/rhinov/blog.webp', alt: 'Le nouveau blog de rhinov.fr', cap: 'Le nouveau blog, en ligne depuis le 17 décembre 2026.' },
+      { src: './shots/rhinov/panier.webp', alt: 'Le tiroir d’options de la fiche produit, en ligne', cap: 'La fiche produit et son tiroir d’options, en ligne.', tel: '0.67 @ 100% 50%' },
+      { src: './shots/rhinov/blog.webp', alt: 'Le nouveau blog de rhinov.fr', cap: 'Le nouveau blog, en ligne depuis le 17 décembre 2026.', tel: '1 @ 50% 0%' },
       { src: './shots/rhinov/noel.webp', alt: 'Mon Salon de Noël, avec Maisons du Monde', cap: 'Mon Salon de Noël, pour Maisons du Monde : l’opération que j’ai pilotée, en trois langues, en ligne depuis le 5 novembre 2026.' },
       { src: './shots/rhinov/m-accueil.webp', alt: 'L’accueil sur téléphone', mobile: true },
       { src: './shots/rhinov/m-noel.webp', alt: 'Mon Salon de Noël sur téléphone', mobile: true },
@@ -238,6 +238,7 @@ export const DOSSIERS: Record<string, Dossier> = {
     kpis: [
       { v: '2 109', l: 'anciennes adresses du blog testées avant la mise en ligne, puis après', src: RH_BLOG },
       { v: '127', l: 'tickets de recette sur la refonte du site, 115 validés', src: RH_RECETTE },
+      { v: '25 %', l: 'part des visites de l’accueil vers Nos tarifs sous laquelle on retravaille l’accueil', src: RH_KPI },
       { v: '25', l: 'actions décrites dans le plan de marquage GA4 du diagnostic de Noël, en 3 langues', src: RH_NOEL },
       { v: '64 388', l: 'conversations du Compagnon IA analysées', src: 'Inventaire Compagnon IA (Rhinov)' },
     ],
@@ -413,7 +414,7 @@ export const DOSSIERS: Record<string, Dossier> = {
     role: 'UX/UI et prototypes codés',
     hero: './shots/oae/bureau-landing.webp',
     gallery: [
-      { src: './shots/oae/bureau-landing.webp', alt: 'La page de la campagne « Apprendre à s’accorder »' },
+      { src: './shots/oae/bureau-landing.webp', alt: 'La page de la campagne « Apprendre à s’accorder »', tel: '0.91 @ 50% 0%' },
       { src: './shots/oae/bureau-jauge.webp', alt: 'La jauge de don : le palier de 600 € coûte 204 € après réduction' },
       { src: './shots/oae/bureau-menu.webp', alt: 'Le menu refait, rubrique « Nous soutenir » ouverte' },
       { src: './shots/oae/mobile-landing.webp', alt: 'La campagne sur téléphone', mobile: true },

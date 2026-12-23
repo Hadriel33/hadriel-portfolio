@@ -173,7 +173,7 @@ if (url) {
     q.on('pageerror', (e) => faute('Erreur dans une page projet', e.message))
     for (const id of ['snipe', 'smash', 'echo', 'campus', 'village', 'nexta', 'oae', 'rhinov', 'audit']) {
       await q.goto(url + '#projet/' + id, { waitUntil: 'load' }); await q.reload({ waitUntil: 'load' })
-      await q.waitForSelector('#projet .pj-re p', { timeout: 20000 })
+      await q.waitForSelector('#projet .ch-t p', { timeout: 20000 })
       await q.waitForSelector('#projet .es > *', { timeout: 20000 })
       if (id === 'echo' || id === 'snipe') await q.waitForSelector('#projet .bi-pick .bi-v', { timeout: 20000 })
       await q.waitForTimeout(400)
@@ -184,7 +184,7 @@ if (url) {
         if (id === 'smash') { const c = $('.mu'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; if (!d.some((v, i) => i % 4 < 3 && v > 60)) pb.push('l’écran du jeu est vide') }
         if (id === 'campus') { [1, 3, 5, 7].forEach((i) => P.querySelectorAll('.po-n')[i].click()); $('.es-b').click(); if (!/toutes vues/.test(t('.es-p'))) pb.push('les quatre annonces à décoller ne sont pas reconnues') }
         if (id === 'village') { P.querySelectorAll('.hu-s input').forEach((e) => regle(e, 100)); if (!/^Radieux/.test(t('.hu-m'))) pb.push('tout va bien et il n’est pas radieux'); P.querySelectorAll('.hu-s input').forEach((e) => regle(e, 0)); if (!/^Déprimé/.test(t('.hu-m'))) pb.push('rien ne va et il n’est pas déprimé') }
-        if (id === 'nexta') { $('.es-b').click(); if (!/Une page/.test(t('.es h2'))) pb.push('les sources ne se rangent pas') }
+        if (id === 'nexta') { $('.es-b').click(); if (!/Une page/.test(t('.es h3'))) pb.push('les sources ne se rangent pas') }
         if (id === 'oae') { regle($('.do-r'), 5); if (!/1 500 €/.test(t('.do-a')) || !/510 €/.test(t('.do-p'))) pb.push(`palier haut : ${t('.do-a')} ${t('.do-p')}`) }
         if (id === 'rhinov') {
           const n = [...P.querySelectorAll('.ad-l b')].map((e) => +e.textContent.replace(/\s/g, '')); if (n.join() !== '889,1141,78,1') pb.push(`les adresses comptées : ${n}`)
@@ -196,6 +196,16 @@ if (url) {
         if (id === 'audit') { const i = $('.ph-s input'); if (!/floue/.test(t('.es-p'))) pb.push('400 px devrait être floue'); regle(i, 3000); if (!/nette/.test(t('.es-p'))) pb.push('3 000 px devrait être nette') }
         const l = $('.bi-line'); if (l && !l.hidden) { const i = l.querySelector('input'), a = t('.bi-read'); regle(i, i.min); if (t('.bi-read') === a) pb.push('le seuil ne change rien') }
         if (!['oae', 'audit'].includes(id) && !$('.dec-o.kept')) pb.push('pas de décision')
+        // la route : chaque étape a son mot et sa pièce, dans l'ordre ; le rôle et l'état se lisent dès l'ouverture ; les clips existent
+        const mots = [...P.querySelectorAll('.ch-t h2')].map((e) => e.textContent), ordre = ['Comprendre', 'Concevoir', 'Construire', 'Lancer', 'Améliorer']
+        if (mots.length < 2 || mots.some((m, i) => !ordre.includes(m) || (i && ordre.indexOf(m) <= ordre.indexOf(mots[i - 1])))) pb.push(`les étapes : ${mots}`)
+        // chaque page montre ce qui lui appartient (un copier-coller entre projets s'est déjà glissé)
+        const sien = { snipe: 'course,graphe', rhinov: 'panier,adresses', echo: 'graphe', smash: 'mur', nexta: 'lundi', campus: 'annonces', village: 'humeur', oae: 'don', audit: 'photo' }[id], ici = [...P.querySelectorAll('[data-essai]')].map((e) => e.dataset.essai).join()
+        if (ici !== sien) pb.push(`les choses à essayer ne sont pas les siennes : ${ici}`)
+        for (const f of P.querySelectorAll('.fi video')) if (!f.getAttribute('src').split('/').pop().startsWith(id === 'smash' ? 'smash' : id)) pb.push(`clip d’un autre projet : ${f.getAttribute('src')}`)
+        if ([...P.querySelectorAll('.pj-dl dd')].filter((e) => e.textContent.trim().length > 10).length !== 2) pb.push('le rôle ou l’état du projet manque')
+        for (const f of [...P.querySelectorAll('.fi video'), ...P.querySelectorAll('.ch-i')]) for (const u of [f.getAttribute('src'), f.getAttribute('poster')].filter(Boolean)) if (!(await fetch(u, { method: 'HEAD' })).ok) pb.push(`fichier absent : ${u}`)
+        const fi = $('.fi'); if (fi) { const a = fi.getAttribute('aria-label'); fi.click(); if (fi.getAttribute('aria-label') === a) pb.push('le clip ne s’arrête pas au clic') }
         const ref = $('.ref'); if (ref) { ref.click(); if (!$('.pj-x').open || !$(`#src-${ref.dataset.ref}`)?.textContent.trim()) pb.push('un renvoi ne mène à aucune source') }
         const ch = $('.pj-x .ch'); if (ch) { await attends(500); if (!ch.classList.contains('in') || getComputedStyle(ch).opacity === '0') { ch.scrollIntoView(); await attends(900); if (!ch.classList.contains('in')) pb.push('les graphiques repliés restent invisibles') } }
         for (const e of P.querySelectorAll('h1, h2, h3, .es-b, .pj-bar > *, .po-n, .bi-v')) if (e.offsetParent && e.scrollWidth > e.clientWidth + 2) pb.push(`« ${e.textContent.trim().slice(0, 40)} » déborde`)
@@ -245,8 +255,10 @@ if (url) {
     await q.evaluate(() => { const s = document.getElementById('stage'); scrollTo(0, 0.231 * (s.offsetHeight - innerHeight)) })
     await attend((l, n) => l === 1 && n < 0.3, 'à la lanterne il n’est pas debout, à l’aube')
     await q.evaluate(() => document.querySelector('#nav a[href="#contact"]').click()); await q.waitForTimeout(5000)
-    await q.evaluate(() => document.querySelector('.again').click()); await q.waitForTimeout(2500)
-    if (await q.evaluate(() => scrollY > 2 || !!document.querySelector('.nuit'))) faute('Boucle', '« Reprendre la route » ne ramène pas au départ')
+    await q.evaluate(() => document.querySelector('.again').click())
+    // (machine chargée : le voile dure jusqu'à six secondes ici, moins de deux sur un vrai appareil)
+    const revenu = await q.waitForFunction(() => scrollY <= 2 && !document.querySelector('.nuit'), null, { timeout: 20000 }).catch(() => null)
+    if (!revenu) faute('Boucle', '« Reprendre la route » ne ramène pas au départ')
     await attend((l, n) => l === 0 && n > 0.9, 'de retour, il n’est pas assis dans la nuit')
     await q.close()
   }

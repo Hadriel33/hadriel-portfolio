@@ -33,7 +33,7 @@ const fit = (c: HTMLCanvasElement, l: Lien) => { const f = () => { const r = Mat
 // ---------- Padel Snipe ----------
 const course: Mount = (el, { typo }, l) => {
   const H = ['18 h 00', '19 h 30', '21 h 00'], N = 4
-  el.innerHTML = `<div class="es-t"><h2>Prends un terrain à 19 h 30</h2><p class="es-p" aria-live="polite">Le club ouvre ses réservations à 9 h 00.</p><button class="es-b" type="button">Attendre l’ouverture</button></div>
+  el.innerHTML = `<div class="es-t"><h3>Prends un terrain à 19 h 30</h3><p class="es-p" aria-live="polite">Le club ouvre ses réservations à 9 h 00.</p><button class="es-b" type="button">Attendre l’ouverture</button></div>
     <div class="co"><p class="co-h" aria-hidden="true">8:59:<b>57</b></p><div class="co-g">${H.map((h) => `<p>${h}</p>`).join('')}${Array.from({ length: N * 3 }, (_, i) => `<button type="button" class="co-s" data-c="${i % 3}" disabled aria-label="Terrain ${Math.floor(i / 3) + 1}, ${H[i % 3]}">Terrain ${Math.floor(i / 3) + 1}</button>`).join('')}</div></div>`
   typo(el)
   const go = q<HTMLButtonElement>(el, '.es-b'), say = q(el, '.es-p'), clock = q(el, '.co-h'), slots = qa<HTMLButtonElement>(el, '.co-s')
@@ -64,7 +64,7 @@ const course: Mount = (el, { typo }, l) => {
 
 // ---------- Padel Snipe Smash ----------
 const mur: Mount = (el, { scroller, reduced, typo }, l) => {
-  el.innerHTML = `<canvas class="mu" tabindex="0" role="img" aria-label="Un joueur renvoie la balle contre la vitre"></canvas><div class="es-t"><h2>Garde la balle</h2><p class="es-p">Bouge la raquette, la balle revient de la vitre.</p><p class="mu-n" aria-live="polite"><b>0</b> <span>renvoi</span></p></div>`
+  el.innerHTML = `<canvas class="mu" tabindex="0" role="img" aria-label="Un joueur renvoie la balle contre la vitre"></canvas><div class="es-t"><h3>Garde la balle</h3><p class="es-p">Bouge la raquette, la balle revient de la vitre.</p><p class="mu-n" aria-live="polite"><b>0</b> <span>renvoi</span></p></div>`
   typo(el)
   const c = q<HTMLCanvasElement>(el, 'canvas'), g = c.getContext('2d')!, n = q(el, '.mu-n b'), nl = q(el, '.mu-n span')
   // un écran de borne : peu de pixels, agrandis sans lissage
@@ -128,7 +128,7 @@ const ADS: [string, string, 0 | 1][] = [
   ['Investissement crypto garanti', 'Double ton argent en 7 jours, envoie 100 euros sur ce portefeuille, gains garantis.', 1],
 ]
 const annonces: Mount = (el, { typo }, l) => {
-  el.innerHTML = `<div class="es-t"><h2>À toi de modérer</h2><p class="es-p" aria-live="polite">Décolle les annonces qui n’ont rien à faire sur le mur.</p><button class="es-b" type="button" hidden>Voir ce qu’il fallait décoller</button></div>
+  el.innerHTML = `<div class="es-t"><h3>À toi de modérer</h3><p class="es-p" aria-live="polite">Décolle les annonces qui n’ont rien à faire sur le mur.</p><button class="es-b" type="button" hidden>Voir ce qu’il fallait décoller</button></div>
     <div class="po">${ADS.map(([t, d], i) => `<button type="button" class="po-n" style="--i:${i}" aria-pressed="false"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`
   typo(el)
   const notes = qa<HTMLButtonElement>(el, '.po-n'), say = q(el, '.es-p'), ok = q<HTMLButtonElement>(el, '.es-b')
@@ -165,7 +165,7 @@ const LINES = {
 const humeur: Mount = (el, { typo }, l) => {
   const S: [string, string, string, number][] = [['faim', 'affamé', 'rassasié', 62], ['sommeil', 'épuisé', 'reposé', 58], ['envie de parler', 'seul', 'entouré', 26]]
   el.innerHTML = `<canvas class="hu-c" width="64" height="64" role="img" aria-label="Le visage du villageois"></canvas>
-    <div class="es-t"><h2 class="hu-m" aria-live="polite"></h2><p class="hu-l"></p>
+    <div class="es-t"><h3 class="hu-m" aria-live="polite"></h3><p class="hu-l"></p>
       <p class="hu-k">Il est <button type="button" class="tg" aria-label="Changer de caractère"></button>.</p>
       ${S.map(([k, a, b, v], i) => `<label class="hu-s"><span>${a}</span><input type="range" min="0" max="100" value="${v}" data-i="${i}" aria-label="${k}"><span>${b}</span></label>`).join('')}
       <p class="es-n">C’est la formule du jeu, avec ses répliques.</p></div>`
@@ -205,11 +205,11 @@ const lundi: Mount = (el, { typo }, l) => {
   const all = SRC.flatMap(([n, k, c]) => Array.from({ length: k }, () => ({ n, c })))
   // éparpillées sur une grille secouée : on en voit vingt-sept, aucune n'en cache tout à fait une autre
   const cells = Array.from({ length: 28 }, (_, i) => i).sort(() => R() - 0.5)
-  el.innerHTML = `<div class="es-t"><h2>27 sources, éparpillées</h2><p class="es-p" aria-live="polite">Les commandes ici, les pubs là, une enquête ailleurs.</p><button class="es-b" type="button" aria-pressed="false">Lundi matin</button></div>
+  el.innerHTML = `<div class="es-t"><h3>27 sources, éparpillées</h3><p class="es-p" aria-live="polite">Les commandes ici, les pubs là, une enquête ailleurs.</p><button class="es-b" type="button" aria-pressed="false">Lundi matin</button></div>
     <div class="lu" aria-hidden="true">${all.map((a, i) => { const k = cells[i]; return `<i style="--x:${((k % 7) * 14.2 + 1 + R() * 5).toFixed(1)}%;--y:${(Math.floor(k / 7) * 23 + 3 + R() * 7).toFixed(1)}%;--r:${((R() - 0.5) * 34).toFixed(0)}deg;--c:${a.c};--d:${i * 16}ms;--n:${i}">${a.n}</i>` }).join('')}
       <div class="lu-p"><b>4 min</b><span>de lecture pour le DG</span></div></div>`
   typo(el)
-  const b = q<HTMLButtonElement>(el, '.es-b'), h = q(el, 'h2'), p = q(el, '.es-p')
+  const b = q<HTMLButtonElement>(el, '.es-b'), h = q(el, 'h3'), p = q(el, '.es-p')
   b.addEventListener('click', () => {
     const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); el.classList.toggle('on', on)
     h.textContent = on ? 'Une page à lire' : '27 sources, éparpillées'; p.textContent = on ? 'Tout est recoupé avec la caisse, et chaque recommandation pointe vers un chiffre à suivre.' : 'Les commandes ici, les pubs là, une enquête ailleurs.'; b.textContent = on ? 'Tout remettre en vrac' : 'Lundi matin'; typo(el)
@@ -239,7 +239,7 @@ function orchestre(ctx: AudioContext, outs: GainNode[], rv: AudioNode, st: numbe
 }
 const don: Mount = (el, { scroller, reduced, typo }, l) => {
   el.innerHTML = `<canvas class="do-c" aria-hidden="true"></canvas>
-    <div class="es-t"><h2 aria-live="polite"><span class="do-a"></span></h2><p class="es-p do-p"></p>
+    <div class="es-t"><h3 aria-live="polite"><span class="do-a"></span></h3><p class="es-p do-p"></p>
       <input class="do-r" type="range" min="0" max="5" step="1" value="2" aria-label="Montant du don"><ol class="do-n" aria-hidden="true">${TIERS.map(([a]) => `<li>${a.toLocaleString('fr-FR')} €</li>`).join('')}</ol>
       <button class="es-b" type="button" aria-pressed="false">Écouter</button></div>`
   const c = q<HTMLCanvasElement>(el, 'canvas'), g = c.getContext('2d')!, r = q<HTMLInputElement>(el, 'input'), a = q(el, '.do-a'), p = q(el, '.do-p'), b = q<HTMLButtonElement>(el, '.es-b'), acc = getComputedStyle(el).getPropertyValue('--acc').trim() || '#ffc46b'
@@ -287,11 +287,11 @@ const SORTS = [
   { n: 889, g: '=', c: 'rgba(255, 250, 240, .8)', t: 'ont gardé leur adresse' },
   { n: 1141, g: '\u2192', c: '#ffb98a', t: 'arrivent au bout d’une redirection' },
   { n: 78, g: '\u00bb', c: '#ffe14d', t: 'en passent par deux : à simplifier' },
-  { n: 1, g: '\u00d7', c: '#ffffff', t: 'ne menait nulle part' },
+  { n: 1, g: '\u00d7', c: '#ffffff', t: 'était mal écrite, sans page derrière' },
 ]
 const adresses: Mount = (el, { scroller, reduced, typo }, l) => {
   const N = 2109, mil = (n: number) => String(n).replace(/(\d)(?=(\d{3})+$)/g, '$1\u202f')
-  el.innerHTML = `<div class="es-t"><h2>${mil(N)} adresses, une par une</h2><p class="es-p">Le blog a changé de système. Une adresse oubliée, et un article disparaît de Google. J’ai testé chacune avant la mise en ligne, puis toutes à nouveau après.</p>
+  el.innerHTML = `<div class="es-t"><h3>${mil(N)} adresses, une par une</h3><p class="es-p">Le blog a changé de système. Une adresse oubliée, et un article disparaît de Google. J’ai testé chacune avant la mise en ligne, puis à nouveau après.</p>
     <ul class="ad-l">${SORTS.map((s, i) => `<li><button type="button" aria-pressed="false" data-i="${i}" style="--c:${s.c}"><b>0</b><span>${s.t}</span></button></li>`).join('')}</ul></div>
     <canvas class="ad" role="img" aria-label="Une case par adresse : ${SORTS.map((s) => `${mil(s.n)} ${s.t}`).join(', ')}"></canvas>`
   typo(el)
@@ -334,7 +334,7 @@ const adresses: Mount = (el, { scroller, reduced, typo }, l) => {
 const OPT = [['Battle décoratrices', 'Deux décoratrices, deux versions.', 89], ['Livraison prioritaire', 'Le projet arrive plus tôt.', 39], ['Configurateur déco', 'On modifie son projet soi-même.', 49], ['Pack d’options', 'Les trois, à prix réduit.', 129]] as const
 const REGLES = ['Les options seules se cumulent.', 'Prendre le pack retire les options seules.', 'Reprendre une option seule retire le pack.']
 const panier: Mount = (el, { typo }, l) => {
-  el.innerHTML = `<div class="es-t"><h2>Remplis le panier</h2><p class="es-p">J’ai écrit trois règles dans le cahier des charges. L’écran les applique à chaque clic, et le prix suit.</p>
+  el.innerHTML = `<div class="es-t"><h3>Remplis le panier</h3><p class="es-p">J’ai écrit trois règles dans le cahier des charges. L’écran les applique à chaque clic, et le prix suit.</p>
     <ol class="pa-r" aria-live="polite">${REGLES.map((x) => `<li>${x}</li>`).join('')}</ol></div>
     <div class="pa"><p class="pa-h"><b>Salon</b><b>199 €</b></p>
       ${OPT.map(([n, d, p], i) => `<button type="button" aria-pressed="false" data-i="${i}"><b>${n}</b><span>${d}</span><i>+${p} €</i><em aria-hidden="true"></em></button>`).join('')}
@@ -356,7 +356,7 @@ const panier: Mount = (el, { typo }, l) => {
 // Une coque fait environ 7 cm de large : on montre un centimètre carré, avec les pixels qu'il aurait vraiment.
 const photo: Mount = (el, { typo }, l) => {
   const CM = 7
-  el.innerHTML = `<div class="es-t"><h2>Cette photo <span class="nw">va-t-elle</span> passer ?</h2><p class="es-p" aria-live="polite"></p>
+  el.innerHTML = `<div class="es-t"><h3>Cette photo <span class="nw">va-t-elle</span> passer ?</h3><p class="es-p" aria-live="polite"></p>
     <label class="ph-s"><span>Largeur de la photo</span><input type="range" min="200" max="3000" step="20" value="400"><output></output></label></div>
     <div class="ph"><canvas class="ph-c" role="img" aria-label="Une coque de téléphone, avec un ciel de nuit, une lune et un serpent"></canvas><canvas class="ph-z" role="img" aria-label="Un centimètre carré de la coque, agrandi"></canvas></div>`
   typo(el)

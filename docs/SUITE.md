@@ -39,6 +39,9 @@ Départ de nuit au feu, aube à la lanterne, fin au même feu avec les gens de l
 ## Fait le 23 déc. (septième passe : les projets qui vendent)
 Voir docs/SOURCES.md, « Passe du 23 déc. ». Disponible en septembre 2027.
 
+## Fait le 23 déc. (huitième passe : un seul fil)
+Étapes d'un produit de l'accueil aux projets, clips des produits. Voir SKILL.md, « Page projet ».
+
 ## Il manque, côté Hadriel
 - Relire les neuf récits (`src/recits.ts`) : ils parlent à la première personne.
 - Une phrase de son responsable chez Rhinov, avec son accord écrit.

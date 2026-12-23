@@ -159,3 +159,6 @@ Fait : voir SKILL.md (« La boucle »), `src/bassin.ts`, contrôle `boucle`. Cor
 
 ## Septième passe, 23 déc. 2026 : viser Site of the Day
 Auto-évaluation donnée à Hadriel : univers 8,5, projets 6, vente 6. Refait : pages projet, décisions, deux pièces pour Rhinov, une pour MaCoque, textes raccourcis, 11 px retirés des informations utiles, CV et outils raccourcis sur téléphone, disponibilité partout, son.
+
+## Huitième passe, 23 déc. 2026 : un seul fil, clair pour celui qui reçoit
+Demandes : vendre par l'histoire, suivre les étapes classiques d'un produit, tout orchestrer. Fait : cinq étapes nommées sur la route et dans les neuf projets, clips des vrais produits, rôle et état dès l'ouverture, relecture à froid par un lecteur extérieur.

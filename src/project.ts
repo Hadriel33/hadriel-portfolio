@@ -1,12 +1,12 @@
-// Page projet. La carte s'ouvre et devient la page (src/matrix.ts, morph) : sa scène en grand, son titre, puis, dans
-// un ordre propre à chaque projet (`plan`, src/recits.ts) : le produit en grand, l'histoire, une décision (src/decisions.ts),
-// ce qu'on peut essayer (src/essais.ts), d'autres images, et le projet suivant. Les tableaux de chiffres et leurs sources sont repliés en bas : ils servent
-// à vérifier. Aucune carte de chiffre, aucune pastille, aucun onglet.
+// Page projet. La carte s'ouvre et devient la page (src/matrix.ts, morph) : sa scène en grand, son titre, ce que c'est, mon
+// rôle, où ça en est. Puis la route de l'accueil, refaite pour ce projet : comprendre, concevoir, construire, lancer,
+// améliorer (src/recits.ts). Chaque étape montre une chose : un clip du produit, une décision (src/decisions.ts), une chose à
+// essayer (src/essais.ts) ou des images. Les chiffres et leurs sources sont repliés en bas : ils servent à vérifier.
 import { PROJECTS, type Project } from './content'
 import { DOSSIERS, type Dossier } from './dossiers'
 import { chartHTML, packSpans, esc, srcHTML } from './charts'
 import { DECISIONS } from './decisions'
-import { RECITS, planDe } from './recits'
+import { RECITS, ETAPES, FILMS, type Bloc, type Chapitre } from './recits'
 import { HIDDEN } from './iadata'
 import './projet.css'
 import './essais.css'
@@ -28,16 +28,15 @@ const rich = (s: string, r: Refs) => s.split(/(\[[^\]]+\])/).map((x) => { const 
   const w = m[1].replace(/ (?=[%€$])/g, '\u00a0').split(' '), end = w.pop()!
   return `<span class="nb"><b>${esc(w.length ? w.join(' ') + ' ' : '')}</b><span class="nw"><b>${esc(end)}</b>${r.add(m[2])}</span></span>` }).join('')
 
-/** `part` : 'une', la première image, pleine largeur, juste après l'ouverture ; 'reste', les autres, après l'histoire. */
-function images(p: Project, d: Dossier, part: 'une' | 'reste') {
-  const all = d.gallery.filter((g) => !g.mobile), wide = part === 'une' ? all.slice(0, 1) : all.slice(1), tall = part === 'une' ? [] : d.gallery.filter((g) => g.mobile)
-  if (!wide.length && !tall.length) return ''
-  const im = (g: Dossier['gallery'][number]) => `<figure class="${g.mobile ? 'm' : ''}"><button class="im${g.mobile ? ' m' : ''}" type="button" data-i="${d.gallery.indexOf(g)}" aria-label="Agrandir : ${esc(g.alt)}"><img src="${g.src}" alt="${esc(g.alt)}" loading="lazy" decoding="async"></button>${g.cap ? `<figcaption>${esc(g.cap)}</figcaption>` : ''}</figure>`
-  // les écrans larges, chacun assez grand pour être lu, posés à gauche puis à droite ; les téléphones debout sur une rangée
-  return `<section class="pj-im ${part}" aria-label="${esc(p.title)} en images">
-    ${wide.length ? `<div class="im-w">${wide.map(im).join('')}</div>` : ''}
-    ${tall.length ? `<div class="im-t n${tall.length}">${tall.map(im).join('')}</div>` : ''}
-  </section>`
+/** des images de la galerie : les écrans larges assez grands pour être lus, les téléphones debout sur une rangée */
+function images(p: Project, d: Dossier, ids: number[]) {
+  const L = ids.map((i) => d.gallery[i]).filter(Boolean), wide = L.filter((g) => !g.mobile), tall = L.filter((g) => g.mobile)
+  const im = (g: Dossier['gallery'][number]) => `<figure class="${g.mobile ? 'm' : ''}"${g.tel ? ` style="--rt:${g.tel.split(' @ ')[0]};--pt:${g.tel.split(' @ ')[1]}"` : ''}><button class="im${g.mobile ? ' m' : ''}" type="button" data-i="${d.gallery.indexOf(g)}" aria-label="Agrandir : ${esc(g.alt)}"><img src="${g.src}" alt="${esc(g.alt)}" loading="lazy" decoding="async"></button>${g.cap ? `<figcaption>${esc(g.cap)}</figcaption>` : ''}</figure>`
+  return `<div class="pj-im" role="group" aria-label="${esc(p.title)} en images">${wide.length ? `<div class="im-w">${wide.map(im).join('')}</div>` : ''}${tall.length ? `<div class="im-t n${tall.length}">${tall.map(im).join('')}</div>` : ''}</div>`
+}
+/** des clips : le produit qui tourne. Muets, en boucle, à l'écran seulement ; un clic les arrête (main.ts). */
+function films(noms: string[]) {
+  return `<div class="pj-f n${noms.length}">${noms.map((n) => { const f = FILMS[n]; return `<figure style="--r:${f.w}/${f.h}${f.tel ? `;--rt:${f.tel.split(' @ ')[0]};--pt:${f.tel.split(' @ ')[1]}` : ''}"><button class="fi" type="button" aria-label="Mettre en pause : ${esc(f.alt)}"><video src="./films/${n}.mp4" poster="./films/${n}.webp" width="${f.w}" height="${f.h}" muted loop playsinline preload="none" aria-label="${esc(f.alt)}"></video></button>${f.cap ? `<figcaption>${esc(f.cap)}</figcaption>` : ''}</figure>` }).join('')}</div>`
 }
 
 function decision(id: string, r: Refs) {
@@ -46,10 +45,10 @@ function decision(id: string, r: Refs) {
   const cut = d.options.find((o) => !o.kept)!, kept = d.options.find((o) => o.kept)!
   // chaque raison est sous sa piste : la rayée à gauche, la gardée à droite, en plus grand
   return `<section class="pj-dec" aria-labelledby="h-dec">
-    <h2 id="h-dec">${esc(d.title)}</h2>
+    <h3 class="dec-h" id="h-dec">${esc(d.title)}</h3>
     <p class="dec-s">${esc(d.situation)}</p>
-    <div class="dec-o cut"><h3><s>${esc(cut.t)}</s></h3><p>${esc(cut.why)}</p></div>
-    <div class="dec-o kept"><h3>${esc(kept.t)}</h3><p>${esc(kept.why)}</p><p class="dec-a">${esc(d.after)}${r.add(d.src)}</p></div>
+    <div class="dec-o cut"><h4><s>${esc(cut.t)}</s></h4><p>${esc(cut.why)}</p></div>
+    <div class="dec-o kept"><h4>${esc(kept.t)}</h4><p>${esc(kept.why)}</p><p class="dec-a">${esc(d.after)}${r.add(d.src)}</p></div>
   </section>`
 }
 
@@ -67,8 +66,10 @@ function annexe(id: string, d: Dossier, r: Refs) {
 export function projectHTML(id: string) {
   const p = proj(id), d = DOSSIERS[id], R = RECITS[id], r = new Refs()
   const next = proj(ORDER[(ORDER.indexOf(id) + 1) % ORDER.length]), N = RECITS[next.id]
-  const recit = () => `<section class="pj-re" aria-label="L’histoire du projet">${R.p.map((x) => `<p>${rich(x, r)}</p>`).join('')}</section>`
-  const blocs = planDe(id).map((b) => b === 'une' || b === 'reste' ? images(p, d, b) : b === 'recit' ? recit() : b === 'dec' ? decision(id, r) : `<section class="es es-${b}" data-essai="${b}"></section>`).join('')
+  const bloc = (b: Bloc) => b === 'dec' ? decision(id, r) : b.startsWith('im:') ? images(p, d, b.slice(3).split(',').map(Number)) : b.startsWith('film:') ? films(b.slice(5).split('+')) : `<section class="es es-${b}" data-essai="${b}"></section>`
+  // une étape : la pièce ramassée sur la route, le mot, la phrase ; puis ce qu'elle montre
+  const chapitre = (c: Chapitre) => { const E = ETAPES[c.e]; return `<section class="ch-p" aria-labelledby="e-${c.e}"><header class="ch-t"><img class="ch-i" src="./pieces/${E.piece}.webp" alt="" loading="lazy"><h2 id="e-${c.e}">${E.h}</h2><p>${rich(c.t, r)}</p></header>${(c.b ?? []).map(bloc).join('')}</section>` }
+  const corps = R.ch.map(chapitre).join('')
   return `<div class="pj-in" style="--bg:${R.bg};--acc:${R.hi}">
     <div class="pj-bar">
       <button class="pj-close" type="button"><span aria-hidden="true">←</span> Projets</button>
@@ -76,9 +77,11 @@ export function projectHTML(id: string) {
     <header class="pj-hero">
       <div class="pj-media"><div class="pj-win" aria-hidden="true"><span class="pj-art" data-scene="${p.id}"></span></div></div>
       <h1 class="pj-title">${esc(p.title)}</h1>
-      <div class="pj-intro"><p class="pj-pitch">${esc(p.pitch)}</p><p class="pj-credit"><span>${esc(R.credit)}</span>${p.link ? `<a class="pj-link" href="${p.link.href}" target="_blank" rel="noopener">${esc(p.link.label)}</a>` : ''}</p></div>
+      <div class="pj-intro"><p class="pj-pitch">${esc(p.pitch)}</p>
+        <dl class="pj-dl"><div><dt>Mon rôle</dt><dd>${esc(R.role)}</dd></div><div><dt>Aujourd’hui</dt><dd>${esc(R.etat)}</dd></div></dl>
+        ${p.link ? `<a class="pj-link" href="${p.link.href}" target="_blank" rel="noopener">${esc(p.link.label)}</a>` : ''}</div>
     </header>
-    ${blocs}
+    ${corps}
     ${annexe(id, d, r)}
     <a class="pj-next" href="#projet/${next.id}" data-next="${next.id}" style="--nbg:${N.bg};--nacc:${N.hi}">
       <span class="pj-next-art" aria-hidden="true"><canvas></canvas></span>

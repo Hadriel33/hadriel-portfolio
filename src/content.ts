@@ -7,7 +7,7 @@ export const PERSON = {
   last: 'Dié',
   role: 'Data · UX/UI · Tech · Marketing · IA',
   city: 'Bordeaux',
-  pitch: 'Un produit commence dans le flou. Je pars d’une question, je trace la route, et je la suis jusqu’au lancement.',
+  pitch: 'Comprendre, concevoir, construire, lancer, améliorer : je fais toute la route d’un produit.',
   github: 'https://github.com/Hadriel33',
 }
 
@@ -144,7 +144,7 @@ export const PROJECTS: Project[] = [
       { v: '7,06 %', l: 'conversion du Compagnon IA' },
       { v: '4,8 fois', l: 'plus d’achats chez un visiteur récurrent' },
     ],
-    line: 'La refonte d’un site, du cahier des charges à la mise en ligne',
+    line: 'Un site et un blog refaits, du cahier des charges à la mise en ligne',
     bg: '#e9e3d6', ink: '#1b1a17', accent: '#c4472d', visual: 'rhinov',
   },
   {

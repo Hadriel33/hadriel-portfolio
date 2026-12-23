@@ -1,13 +1,31 @@
-// Les pages projet, écrites. Chaque projet a sa couleur, son crédit, son histoire en quelques phrases et une chose à
-// manipuler (src/essais.ts), tirée du projet lui-même. Avant : le même gabarit pour les neuf (cartes de chiffres, puces,
-// pastilles, onglets « Tableau de bord ») ; Hadriel, 22 déc. : « ne pas avoir des patterns IA ».
+// Les pages projet, écrites. Chacune refait la route de l'accueil : comprendre, concevoir, construire, lancer, améliorer.
+// Mêmes mots, mêmes pièces d'équipement ; un projet ne garde que les étapes où il a quelque chose de vrai à montrer.
+// (Hadriel, 23 déc. : « les étapes classiques pour monter un produit », « clair dans l'expérience de la personne ».)
 // [valeur|source] : un chiffre qui ressort dans la phrase, avec son renvoi vers la liste des sources en bas de page.
 import { DOSSIERS } from './dossiers'
 
+export const ETAPES = {
+  comprendre: { h: 'Comprendre', piece: 'lanterne' }, concevoir: { h: 'Concevoir', piece: 'bottes' }, construire: { h: 'Construire', piece: 'lame' },
+  lancer: { h: 'Lancer', piece: 'cape' }, ameliorer: { h: 'Améliorer', piece: 'serpent' },
+} as const
+export type Etape = keyof typeof ETAPES
 export type Essai = 'course' | 'mur' | 'graphe' | 'annonces' | 'humeur' | 'lundi' | 'don' | 'adresses' | 'panier' | 'photo'
-/** Les blocs de la page, dans l'ordre. Trois grandes pages ont leur propre déroulé, les autres prennent COURT. */
-export type Bloc = 'une' | 'recit' | 'dec' | 'reste' | 'graphe' | Essai
-export type Recit = { bg: string; hi: string; credit: string; essai?: Essai; p: string[]; graphe?: boolean; plan?: Bloc[] }
+/** Ce qu'une étape montre : `dec` la décision ; `film:nom` un ou plusieurs clips (public/films) ; `im:0,2` des images de la
+ *  galerie ; sinon une chose à manipuler. */
+export type Bloc = 'dec' | `film:${string}` | `im:${string}` | Essai
+export type Chapitre = { e: Etape; t: string; b?: Bloc[] }
+export type Recit = { bg: string; hi: string; role: string; etat: string; ch: Chapitre[]; graphe?: boolean }
+/** Les clips : ce qu'on y voit, dit sous l'image quand il le faut. `tel` : sur téléphone, la proportion et le point qu'on
+ *  garde (un écran d'ordinateur réduit à 350 px ne se lit pas). */
+export const FILMS: Record<string, { w: number; h: number; alt: string; cap?: string; tel?: string }> = {
+  snipe: { w: 1180, h: 690, tel: '0.89 @ 47% 100%', alt: 'Le joueur choisit son club, son jour et son heure ; à 9 h 00 le terrain est réservé ; la confirmation arrive sur son téléphone' },
+  rhinov: { w: 1160, h: 756, tel: '1 @ 50% 40%', alt: 'On choisit une ambiance de Noël : Québec, Chamonix, Paris, London', cap: 'Mon Salon de Noël, pour Maisons du Monde. Je l’ai piloté : trois langues, en ligne le 5 novembre 2026.' },
+  echo: { w: 1118, h: 598, tel: '1 @ 50% 50%', alt: 'Des points de lumière, un par client, se rangent autour de l’année, puis quelques-uns rejoignent le centre', cap: 'Chaque grappe de lumière est un client. Écho les range au mois où ils décident, puis ramène ceux qu’il faut recontacter. Données inventées.' },
+  'echo-suite': { w: 860, h: 840, tel: '0.77 @ 12% 50%', alt: 'La suite d’une relance : e-mail, relance à sept jours, appel, puis la question de classer le client', cap: 'Et si le client ne répond pas ? La suite est déjà prête. Client inventé.' },
+  campus: { w: 1180, h: 738, tel: '0.91 @ 6% 0%', alt: 'La page d’accueil de Post-it campus défile, avec Colette la mascotte' },
+  oae: { w: 720, h: 780, alt: 'On choisit un montant de don ; à chaque palier, un instrument de plus' },
+  'smash-1': { w: 480, h: 854, alt: 'Un smash sorti du terrain sur balle de set' }, 'smash-2': { w: 480, h: 854, alt: 'Une balle sauvée en plongeant' }, 'smash-3': { w: 480, h: 854, alt: 'Un point joué avec la vitre' },
+}
 
 const src = (id: string, v: string) => DOSSIERS[id].kpis.find((k) => k.v === v)!.src
 const ECHO = src('echo', '471'), CAMPUS = 'Deck Post-it campus', JEU = DOSSIERS.smash.tabs[1].charts[2].src, NEXTA = 'Feuille de route de Nexta, mai 2026'
@@ -15,77 +33,98 @@ const BLOG = 'Mise en ligne du nouveau blog de Rhinov, échanges des 21 et 22 d�
 
 export const RECITS: Record<string, Recit> = {
   snipe: {
-    bg: '#17237a', hi: '#d9ef3a', essai: 'course', graphe: true, plan: ['une', 'recit', 'course', 'dec', 'graphe', 'reste'],
-    credit: 'Fondé seul en mars 2026 : produit, code, marque et référencement.',
-    p: [
-      'Le joueur choisit son créneau une fois. Le programme guette l’ouverture sur Playtomic, Anybuddy ou Playbypoint, et réserve.',
-      `Environ 190 comptes ont été créés. En six mois, les affichages dans Google ont été [multipliés par\u00a011|${src('snipe', '×11')}], de 604 à 6 990 en 28 jours.`,
+    bg: '#17237a', hi: '#d9ef3a', graphe: true,
+    role: 'Fondateur, seul : produit, code, marque et référencement.',
+    etat: 'En ligne depuis 2026, environ 190 comptes créés.',
+    ch: [
+      { e: 'comprendre', t: 'Les clubs ouvrent leurs réservations à heure fixe. Quelques secondes plus tard, les bons créneaux sont partis. Essaie.', b: ['course'] },
+      { e: 'concevoir', t: 'J’ai gardé un seul geste : le joueur choisit son créneau une fois, et n’y pense plus.', b: ['film:snipe'] },
+      { e: 'construire', t: `Le programme est relié à Playtomic, Anybuddy et Playbypoint. Quand un terrain s’ouvre, il le verrouille en [0,43 seconde|${src('snipe', '0,43 s')}].`, b: ['im:3,4,5'] },
+      { e: 'lancer', t: 'Des gens s’inscrivaient sans jamais voir le produit marcher. Il fallait leur offrir un premier essai.', b: ['dec'] },
+      { e: 'ameliorer', t: `Chaque semaine, je regarde si on trouve le site. Dans Google, en six mois, ses affichages ont été [multipliés par\u00a011|${src('snipe', '×11')}], de 604 à 6 990 en 28 jours. Je suis aussi sa place dans les réponses des IA.`, b: ['graphe'] },
     ],
   },
   rhinov: {
-    bg: '#5b2c1d', hi: '#ffb98a', plan: ['une', 'recit', 'adresses', 'dec', 'panier', 'reste'],
-    credit: 'Product owner en alternance depuis septembre 2024, après un stage. En binôme avec le Product Owner de l’équipe.',
-    p: [
-      `Le site a été refait en juin 2026. J’ai écrit les cahiers des charges de l’accueil, de « Notre offre », de « Nos réalisations » et de la fiche produit, puis suivi [127 retours|${src('rhinov', '127')}] de recette.`,
-      `Le 17 décembre, on a mis en ligne le nouveau blog. [768 articles|${BLOG}] ont quitté WordPress, et l’accueil du blog répond en [0,4 seconde|${BLOG}] au lieu de 4,7.`,
+    bg: '#5b2c1d', hi: '#ffb98a',
+    role: 'Product owner en alternance depuis septembre 2024, en binôme avec le Product Owner.',
+    etat: 'Nouveau site en ligne depuis juin 2026, nouveau blog depuis le 17 décembre 2026.',
+    ch: [
+      { e: 'comprendre', t: `Avant de proposer quoi que ce soit, je regarde ce que les gens font : j’ai analysé [64 388 conversations|${src('rhinov', '64 388')}] avec l’assistant déco du site. Et en préparant le nouveau blog, j’ai vu que deux publics s’y croisaient.`, b: ['dec'] },
+      { e: 'concevoir', t: 'J’écris les cahiers des charges : ce que chaque écran doit faire, et dans quel cas. Voici trois règles de la fiche produit, à essayer.', b: ['panier', 'im:1'] },
+      { e: 'construire', t: `Pendant le développement, je teste chaque écran et je rédige les tickets : [127 retours|${src('rhinov', '127')}] pour la refonte du site, puis l’opération de Noël avec Maisons du Monde.`, b: ['film:rhinov'] },
+      { e: 'lancer', t: `Le 17 décembre, [768 articles|${BLOG}] sont passés sur le nouveau blog. Pour ne pas perdre de lecteurs, j’ai testé toutes les anciennes adresses.`, b: ['adresses', 'im:2'] },
+      { e: 'ameliorer', t: `L’accueil du blog répond en [0,4 seconde|${BLOG}], au lieu de 4,7. Et pour chaque chiffre suivi, j’ai écrit d’avance ce qu’on change s’il baisse : si moins de [25 %|${src('rhinov', '25 %')}] des visiteurs de l’accueil vont voir les tarifs, on retravaille l’accueil.` },
     ],
   },
   echo: {
-    bg: '#2f1a8c', hi: '#d9ef3a', essai: 'graphe', graphe: true, plan: ['une', 'dec', 'recit', 'graphe', 'reste'],
-    credit: 'Fait seul pendant l’AI Week de décembre 2026, de l’analyse au déploiement.',
-    p: [
-      `Un client suivi dans HubSpot revient dans [59 %|${ECHO}] des cas. Sans suivi, c’est [18 %|${ECHO}].`,
-      `Chaque lundi à 7 h, Écho envoie les comptes à risque, avec un brouillon pour chacun. Un commercial relit, corrige ou jette. Une tâche réussie coûte [un demi-centime|${ECHO}] d’IA.`,
+    bg: '#2f1a8c', hi: '#d9ef3a', graphe: true,
+    role: 'Seul, de l’analyse des données au déploiement.',
+    etat: 'Prototype en ligne, fait pour Biped pendant l’AI Week de décembre 2026.',
+    ch: [
+      { e: 'comprendre', t: `Un client suivi revient dans [59 %|${ECHO}] des cas. Sans suivi, c’est [18 %|${ECHO}]. Restait à savoir lesquels appeler, et je me suis d’abord trompé.`, b: ['dec'] },
+      { e: 'concevoir', t: 'Écho prépare, le commercial décide. Il relit chaque e-mail, le corrige ou le jette. Rien ne part tout seul.', b: ['film:echo-suite'] },
+      { e: 'construire', t: 'L’agent lit les comptes, repère ceux qui risquent de ne pas revenir et trouve une bonne raison de leur écrire.', b: ['film:echo'] },
+      { e: 'lancer', t: `Tout est prêt pour partir chaque lundi à 7 h, sur Slack ou par e-mail. C’est encore un prototype : ses e-mails arrivent dans une boîte de test. Une tâche réussie coûte [un demi-centime|${ECHO}] d’IA.` },
+      { e: 'ameliorer', t: 'À chaque changement, Écho repasse le même examen de 30 cas. Le but : ajouter sans rien casser. La v12 avait fait moins bien, elle n’est pas sortie.', b: ['graphe'] },
     ],
   },
   smash: {
-    bg: '#6b2a0c', hi: '#ffd23e', essai: 'mur',
-    credit: 'Jeu, moteur, dessin, animation, son et boutique, depuis septembre 2026.',
-    p: [
-      `Au début, la raquette ne touchait la balle là où on la voit que dans 59 % des cas. C’est maintenant [99 %|${JEU}]. Et un joueur s’arrête en [0,19 seconde|${JEU}], au lieu de 0,97.`,
-      'Il y a 20 coups avec trois boutons, des saisons de quatre semaines et des clans. Un serveur arbitre chaque point pour bloquer la triche.',
-    ],
-  },
-  campus: {
-    bg: '#5e3a17', hi: '#f3e54a', essai: 'annonces',
-    credit: 'Réponse à l’appel d’offres de l’ESD et de l’ESP Bordeaux, 2026. Produit, dessin, mascotte, code et IA.',
-    p: [
-      'Un étudiant écrit « je propose » ou « je cherche ». L’échange est suivi jusqu’au « Bien reçu », puis il rapporte des points à sa classe.',
-      `Une IA choisit les annonces de l’onglet « Pour moi ». Elle tombe juste dans [97 %|${CAMPUS}] des cas, contre [73 %|${CAMPUS}] avec de simples mots-clés.`,
-    ],
-  },
-  village: {
-    bg: '#14472c', hi: '#ff9cc2', essai: 'humeur',
-    credit: 'Conception, code Java, économie, téléphone et IA, en octobre 2026.',
-    p: [
-      'Chaque villageois a un âge, un caractère et un avis sur chacun des autres. Ils se marient, et leurs enfants portent leur nom.',
-      `Le village vit sans le joueur : un marché le mercredi et le samedi, des salaires, des loyers, des livreurs à pied. Le joueur, lui, a un téléphone avec [15 applis|${src('village', '15')}].`,
+    bg: '#6b2a0c', hi: '#ffd23e',
+    role: 'Jeu, moteur, dessin, animation, son et boutique.',
+    etat: 'Jouable en ligne. Sorties prévues sur Google Play, iOS et Steam.',
+    ch: [
+      { e: 'comprendre', t: 'Au padel, la balle rebondit sur les vitres et le point continue. Tout le jeu repose là-dessus.', b: ['mur'] },
+      { e: 'concevoir', t: 'Trois boutons, vingt coups, des saisons de quatre semaines. Et une fonction que j’ai fini par retirer.', b: ['dec'] },
+      { e: 'construire', t: 'Le moteur, les dessins et les sons sont faits pour ce jeu. Un serveur arbitre chaque point, 60 fois par seconde.', b: ['film:smash-1+smash-2+smash-3'] },
+      { e: 'ameliorer', t: `La raquette ne touchait la balle là où on la voit que dans 59 % des cas. C’est maintenant [99 %|${JEU}]. Un joueur s’arrête en [0,19 seconde|${JEU}], au lieu de 0,97.` },
     ],
   },
   nexta: {
-    bg: '#6a1142', hi: '#ff9d7a', essai: 'lundi',
-    credit: 'Mené seul dans un atelier de l’ESD, et livré au DG en mai 2026.',
-    p: [
-      'Les plateformes publicitaires s’attribuaient des ventes que la caisse ne voyait pas. J’ai pris la caisse comme référence et recoupé tout le reste avec elle.',
-      `Il en est sorti [12 recommandations|${src('nexta', '12')}], puis un plan de 90 jours en [28 actions|${NEXTA}] : couper ce qui ne rapporte pas, reconstruire sur ce qui marche, tester.`,
+    bg: '#6a1142', hi: '#ff9d7a',
+    role: 'Seul, dans un atelier de l’ESD.',
+    etat: 'Livré au DG en mai 2026 : un audit, un plan, un outil de pilotage.',
+    ch: [
+      { e: 'comprendre', t: 'Les plateformes publicitaires s’attribuaient des ventes que la caisse ne voyait pas. J’ai pris la caisse comme référence et recoupé tout le reste avec elle.', b: ['lundi'] },
+      { e: 'concevoir', t: `Il en est sorti [12 recommandations|${src('nexta', '12')}] et un plan de 90 jours en [28 actions|${NEXTA}]. Première question : à qui vendre d’abord ?`, b: ['dec'] },
+      { e: 'construire', t: `J’ai monté l’outil que le DG ouvre le lundi, le CRM, trois séries d’e-mails automatiques et trois routines d’IA. Le tout tourne pour [20 €|${src('nexta', '20 €')}] par mois.` },
+    ],
+  },
+  campus: {
+    bg: '#5e3a17', hi: '#f3e54a',
+    role: 'Produit, dessin, mascotte, code et IA.',
+    etat: 'Site en ligne, réponse à l’appel d’offres de l’ESD et de l’ESP Bordeaux.',
+    ch: [
+      { e: 'comprendre', t: 'L’ESD et l’ESP Bordeaux cherchaient un outil pour que leurs étudiants s’entraident. Ils sont plus de 4 000. Avant d’ouvrir un mur public, il faut savoir qui le surveille.', b: ['dec', 'annonces'] },
+      { e: 'concevoir', t: 'Un étudiant écrit « je propose » ou « je cherche ». L’échange est suivi jusqu’au « Bien reçu », puis il rapporte des points à sa classe.', b: ['film:campus'] },
+      { e: 'construire', t: `Une IA choisit les annonces de l’onglet « Pour moi ». Elle tombe juste dans [97 %|${CAMPUS}] des cas, contre [73 %|${CAMPUS}] avec de simples mots-clés.` },
+    ],
+  },
+  village: {
+    bg: '#14472c', hi: '#ff9cc2',
+    role: 'Conception, code Java, économie, téléphone et IA.',
+    etat: 'Installé dans un monde Minecraft déjà habité.',
+    ch: [
+      { e: 'comprendre', t: 'Au départ, un cadeau d’anniversaire : donner une vie aux villageois d’un monde Minecraft qui existait déjà. Je n’avais pas le droit de le casser.', b: ['dec'] },
+      { e: 'concevoir', t: 'Chaque villageois a un âge, un caractère et un avis sur chacun des autres. Ils se marient, et leurs enfants portent leur nom.', b: ['humeur'] },
+      { e: 'construire', t: `Le village vit sans le joueur : un marché, des salaires, des loyers, des livreurs à pied. Le joueur, lui, a un téléphone avec [15 applis|${src('village', '15')}].`, b: ['im:1,3,4,5,6'] },
     ],
   },
   oae: {
-    bg: '#7a1620', hi: '#ffc46b', essai: 'don',
-    credit: 'Maquettes et prototypes codés, 2026.',
-    p: [
-      'La campagne s’appelle « Apprendre à s’accorder ». La page suit un élève du CE2 au CM2, du premier instrument au grand concert.',
-      'On l’a aussi imaginée dans la rue. Sur une place, un orchestre joue complètement désaccordé. À chaque don, un pupitre s’accorde, jusqu’à ce que le bruit devienne de la musique.',
+    bg: '#7a1620', hi: '#ffc46b',
+    role: 'Maquettes et prototypes codés.',
+    etat: 'Prototypes terminés en 2026.',
+    ch: [
+      { e: 'concevoir', t: 'La campagne s’appelle « Apprendre à s’accorder » : plus on donne, plus l’orchestre se remplit. On l’a aussi imaginée dans la rue, avec un orchestre désaccordé qui s’accorde à chaque don. Écoute.', b: ['don'] },
+      { e: 'construire', t: 'J’ai codé la page de la campagne, le formulaire de don et le menu du site, pour qu’on puisse les essayer au lieu de les imaginer.', b: ['film:oae', 'im:0'] },
     ],
   },
   audit: {
-    bg: '#223044', hi: '#a9c4ff', essai: 'photo',
-    credit: 'Projet de fin d’études, en groupe, en cours depuis novembre 2026.',
-    p: [
-      `On a commencé par auditer tout le site. La première piste, la livraison et le service client, a été écartée pour la création de la coque. On a alors essayé [83 configurateurs|${MACOQUE}], de Casetify à Porsche.`,
-      `Il en sort une première liste de [102 améliorations|${MACOQUE}], que le groupe trie par délai, budget et ressources.`,
+    bg: '#223044', hi: '#a9c4ff',
+    role: 'Projet de fin d’études, en groupe.',
+    etat: 'En cours depuis novembre 2026.',
+    ch: [
+      { e: 'comprendre', t: `On a audité tout le site, puis écarté notre première piste, la livraison et le service client. On a ensuite essayé [83 configurateurs|${MACOQUE}], de Casetify à Porsche.` },
+      { e: 'concevoir', t: `Il en sort une première liste de [102 améliorations|${MACOQUE}], que le groupe trie. En voici une, à essayer.`, b: ['photo'] },
     ],
   },
 }
-export const COURT: Bloc[] = ['une', 'recit', 'dec']
-export const planDe = (id: string): Bloc[] => { const R = RECITS[id]; return R.plan ?? [...COURT, ...(R.essai ? [R.essai] : []), 'reste'] }

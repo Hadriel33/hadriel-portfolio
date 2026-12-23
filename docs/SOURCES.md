@@ -248,3 +248,14 @@ Orchestre à l'École : récit tiré de la page de campagne (`lp-oae/index.html`
 | Audit MaCoque : en groupe, première piste écartée, 83 configurateurs, 102 améliorations | carnet de bord et liste du groupe, 17 déc. 2026. L'ancienne page (« Promesse tenue ») décrivait la piste abandonnée |
 
 Les chiffres internes de Rhinov, les noms de collègues et les comptes rendus de réunion ne sont jamais repris.
+
+## Clips des produits (23 déc. 2026, `public/films`)
+| Clip | D'où il vient |
+|---|---|
+| snipe | la séquence « Comment ça marche » du site, lancé en local depuis le code (le site en ligne bloque les robots : protection respectée) |
+| echo, echo-suite | les pages de démonstration d'Écho (`/demo-nuage`, `/demo-fiche`), en local : clients et comptes rendus inventés. Les nombres de clients et le prix n'apparaissent pas |
+| campus | la page d'accueil publique de Post-it campus |
+| rhinov | noel-chez-moi.rhinov.fr, page publique, jusqu'au choix de l'ambiance |
+| oae | le prototype de la jauge (`lp-oae/jaugedons.html`) |
+| smash-1 à 3 | clips marketing du jeu (`docs/padel-pixel/marketing/videos`), sans le son |
+Le cockpit de Nexta n'est pas filmé : il affiche des chiffres financiers.
