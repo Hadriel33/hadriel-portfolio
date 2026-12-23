@@ -343,13 +343,53 @@ export function snakeCoil() {
 }
 
 
-/** Une botte seule (pour la stèle). */
+/** Une botte (pour la stèle et les pages projet) : une tige qui s'évase, un revers, un pied arrondi, une semelle, une sangle. */
 export function bootMesh() {
   const g = new THREE.Group()
-  const shaft = mesh(new THREE.LatheGeometry([[0.001, 0], [0.07, 0], [0.065, 0.12], [0.06, 0.26], [0.075, 0.33], [0.001, 0.33]].map(([r, y]) => new THREE.Vector2(r, y)), 14), 'cuir')
-  const toe = mesh(new THREE.BoxGeometry(0.1, 0.07, 0.2), 'cuir')
-  toe.position.set(0, 0.035, 0.07)
-  g.add(shaft, toe)
+  const lathe = (p: number[][], m: string) => mesh(new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)), 20), m)
+  const shaft = lathe([[0.056, 0.03], [0.058, 0.08], [0.052, 0.13], [0.058, 0.22], [0.068, 0.3], [0.07, 0.31]], 'cuir')
+  const cuff = lathe([[0.07, 0.295], [0.084, 0.3], [0.088, 0.325], [0.083, 0.352], [0.07, 0.356], [0.055, 0.34]], 'sellier')
+  const foot = mesh(new THREE.SphereGeometry(1, 18, 12), 'cuir'); foot.scale.set(0.058, 0.052, 0.115); foot.position.set(0, 0.052, 0.055)
+  const toe = mesh(new THREE.SphereGeometry(1, 16, 10), 'cuir'); toe.scale.set(0.055, 0.04, 0.06); toe.position.set(0, 0.044, 0.125)
+  const sole = mesh(new THREE.CapsuleGeometry(0.056, 0.13, 4, 14), 'sellier'); sole.rotation.x = Math.PI / 2; sole.scale.set(1.04, 1, 0.2); sole.position.set(0, 0.012, 0.062)
+  const heel = mesh(new THREE.BoxGeometry(0.09, 0.026, 0.06), 'sellier'); heel.position.set(0, 0.002, -0.018)
+  const strap = mesh(new THREE.TorusGeometry(0.058, 0.009, 6, 22), 'sellier'); strap.rotation.x = Math.PI / 2 - 0.25; strap.position.y = 0.115
+  const buckle = mesh(new THREE.BoxGeometry(0.03, 0.03, 0.012), 'or'); buckle.position.set(0.052, 0.118, 0.034); buckle.rotation.y = 1
+  g.add(shaft, cuff, foot, toe, sole, heel, strap, buckle)
+  return g
+}
+/** La cape portée par personne : elle garde la forme des épaules, ses plis s'ouvrent vers le bas. Vue de dos, avec l'emblème. */
+export function capeMesh() {
+  const U = 44, W = 30, pos: number[] = [], idx: number[] = [], g = new THREE.Group()
+  for (let j = 0; j <= W; j++) for (let i = 0; i <= U; i++) {
+    const v = j / W, u = (i / U) * 2 - 1, a = u * 1.72, sh = Math.sin(Math.min(1, v * 5) * Math.PI / 2)
+    const r = 0.09 + 0.12 * sh + 0.12 * v * v, fold = (0.02 + 0.05 * v) * Math.min(1, v * 1.6) * Math.sin(u * 13 + Math.sin(u * 4) * 1.2)
+    pos.push(Math.sin(a) * (r * 1.18 + fold), 0.46 - 0.05 * sh - v * 0.93 + Math.cos(u * 6.4) * 0.014 * v, Math.cos(a) * (r * 0.72 + fold))
+    if (i < U && j < W) { const p = j * (U + 1) + i; idx.push(p, p + U + 1, p + 1, p + 1, p + U + 1, p + U + 2) }
+  }
+  const c = new THREE.BufferGeometry(); c.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); c.setIndex(idx); c.computeVertexNormals()
+  g.add(new THREE.Mesh(c, lit('cape', { side: THREE.DoubleSide, grain: 0.35, grainScale: 14 })))
+  const col = mesh(new THREE.TorusGeometry(0.1, 0.026, 8, 26), 'cape'); col.rotation.x = Math.PI / 2; col.scale.set(1.1, 0.78, 1); col.position.y = 0.455
+  const em = mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.012, 26), 'or'); em.rotation.x = Math.PI / 2; em.position.set(0, 0.12, 0.2)
+  g.add(col, em)
+  return g
+}
+/** Le serpent au repos, le même corps que sur la route : il ondule à plat, la tête levée. */
+export function snakeRest() {
+  const g = new THREE.Group(), N = 90, R = 10, pos: number[] = [], nor: number[] = [], idx: number[] = []
+  const at = (s: number) => { const up = Math.max(0, (0.24 - s) / 0.24) ** 1.7; return V(-0.62 + s * 1.3 + up * 0.1, 0.055 + up * 0.3, Math.sin(s * 13.5 + 0.6) * 0.17 * Math.min(1, s * 4) * (1 - s * 0.3)) }
+  for (let i = 0; i <= N; i++) {
+    const s = i / N, c = at(s), t = at(Math.max(0, s - 0.01)).sub(at(Math.min(1, s + 0.01))).normalize(), u = V(0, 1, 0).cross(t).normalize(), w = V().crossVectors(t, u)
+    const r = 0.062 * (s < 0.1 ? 0.78 + s * 2.2 : 1) * Math.min(1, (1.02 - s) * 2.6)
+    for (let j = 0; j <= R; j++) { const q = (j / R) * Math.PI * 2, n = u.clone().multiplyScalar(Math.cos(q)).addScaledVector(w, Math.sin(q)); pos.push(c.x + n.x * r, c.y + n.y * r, c.z + n.z * r); nor.push(n.x, n.y, n.z); if (i < N && j < R) { const p = i * (R + 1) + j; idx.push(p, p + R + 1, p + 1, p + 1, p + R + 1, p + R + 2) } }
+  }
+  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); b.setIndex(idx)
+  g.add(new THREE.Mesh(b, lit('écailles', { grain: 0.4, grainScale: 26, side: THREE.DoubleSide })))
+  const h = new THREE.Group(); h.position.copy(at(0)); h.rotation.set(0, -Math.PI / 2 + 0.35, 0)
+  const sk = mesh(new THREE.SphereGeometry(0.1, 16, 12), 'écailles'); sk.scale.set(0.84, 0.6, 1.4); sk.position.z = 0.05; h.add(sk)
+  for (const x of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(0.02, 8, 6), 'lune', { emitBoost: 1 }); e.position.set(x * 0.055, 0.034, 0.1); h.add(e) }
+  const to = mesh(new THREE.BoxGeometry(0.014, 0.008, 0.11), 'cape', { emitBoost: 1 }); to.position.set(0, -0.012, 0.235); h.add(to)
+  g.add(h)
   return g
 }
 

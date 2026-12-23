@@ -23,7 +23,7 @@ export type Dossier = {
   year: string
   role: string
   hero?: string // grande capture plein écran
-  gallery: { src: string; alt: string; cap?: string; tel?: string; mobile?: boolean }[]
+  gallery: { src: string; alt: string; cap?: string; tel?: string; mobile?: boolean; col?: boolean }[]
   kpis: Kpi[]
   tabs: Tab[]
   did?: string[] // remplace « Ce que j'ai fait » de content.ts quand le dossier est plus complet

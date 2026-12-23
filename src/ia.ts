@@ -239,6 +239,7 @@ export function mountReport(root: HTMLElement, { id, accent, scroller, reduced, 
       th.querySelector('i')!.textContent = view.line.show(lv)
       out.textContent = view.line.show(lv); typo(out)
       range.setAttribute('aria-valuetext', view.line.show(lv))
+      range.style.setProperty('--v', `${((lv - view.line.min) / (view.line.max - view.line.min)) * 100}%`)
       text($('.bi-read'), view.line.read(lv, bars))
     } else text($('.bi-read'), view.note ?? '')
     memo.set(sys.id + view.id, { sel, lv })

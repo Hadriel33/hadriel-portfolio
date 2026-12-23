@@ -5,8 +5,8 @@
 import { DOSSIERS } from './dossiers'
 
 export const ETAPES = {
-  comprendre: { h: 'Comprendre', piece: 'lanterne' }, concevoir: { h: 'Concevoir', piece: 'bottes' }, construire: { h: 'Construire', piece: 'lame' },
-  lancer: { h: 'Lancer', piece: 'cape' }, ameliorer: { h: 'Améliorer', piece: 'serpent' },
+  comprendre: { h: 'Comprendre', piece: 'lanterne', pw: 100, ph: 200 }, concevoir: { h: 'Concevoir', piece: 'bottes', pw: 177, ph: 180 }, construire: { h: 'Construire', piece: 'lame', pw: 93, ph: 176 },
+  lancer: { h: 'Lancer', piece: 'cape', pw: 157, ph: 200 }, ameliorer: { h: 'Améliorer', piece: 'serpent', pw: 202, ph: 48 },
 } as const
 export type Etape = keyof typeof ETAPES
 export type Essai = 'course' | 'mur' | 'graphe' | 'annonces' | 'humeur' | 'lundi' | 'don' | 'adresses' | 'panier' | 'photo'
@@ -18,13 +18,13 @@ export type Recit = { bg: string; hi: string; role: string; etat: string; ch: Ch
 /** Les clips : ce qu'on y voit, dit sous l'image quand il le faut. `tel` : sur téléphone, la proportion et le point qu'on
  *  garde (un écran d'ordinateur réduit à 350 px ne se lit pas). */
 export const FILMS: Record<string, { w: number; h: number; alt: string; cap?: string; tel?: string }> = {
-  snipe: { w: 1180, h: 690, tel: '0.89 @ 47% 100%', alt: 'Le joueur choisit son club, son jour et son heure ; à 9 h 00 le terrain est réservé ; la confirmation arrive sur son téléphone' },
-  rhinov: { w: 1160, h: 756, tel: '1 @ 50% 40%', alt: 'On choisit une ambiance de Noël : Québec, Chamonix, Paris, London', cap: 'Mon Salon de Noël, pour Maisons du Monde. Je l’ai piloté : trois langues, en ligne le 5 novembre 2026.' },
-  echo: { w: 1106, h: 586, tel: '1 @ 50% 50%', alt: 'Des points de lumière, un par client, se rangent autour de l’année, puis quelques-uns rejoignent le centre', cap: 'Chaque grappe de lumière est un client. Écho les range au mois où ils décident, puis ramène ceux qu’il faut recontacter. Données inventées.' },
-  'echo-suite': { w: 860, h: 840, tel: '0.77 @ 12% 50%', alt: 'La suite d’une relance : e-mail, relance à sept jours, appel, puis la question de classer le client', cap: 'Et si le client ne répond pas ? La suite est déjà prête. Client inventé.' },
-  campus: { w: 1180, h: 738, tel: '0.91 @ 6% 0%', alt: 'La page d’accueil de Post-it campus défile, avec Colette la mascotte' },
-  oae: { w: 720, h: 780, alt: 'On choisit un montant de don ; à chaque palier, un instrument de plus' },
-  'smash-1': { w: 480, h: 854, alt: 'Un smash sorti du terrain sur balle de set' }, 'smash-2': { w: 480, h: 854, alt: 'Une balle sauvée en plongeant' }, 'smash-3': { w: 480, h: 854, alt: 'Un point joué avec la vitre' },
+  snipe: { w: 2000, h: 960, tel: '0.98 @ 50% 50%', alt: 'Le joueur choisit son club, son jour et son heure ; à 9 h 00 le terrain est réservé ; la confirmation arrive sur son téléphone' },
+  rhinov: { w: 1600, h: 960, tel: '1.1 @ 2% 50%', alt: 'On choisit une ambiance de Noël : Québec, Chamonix, Paris, London', cap: 'Mon Salon de Noël, pour Maisons du Monde. Je l’ai piloté : trois langues, en ligne le 5 novembre 2026.' },
+  echo: { w: 1880, h: 996, tel: '1 @ 50% 50%', alt: 'Des points de lumière, un par client, se rangent autour de l’année, puis quelques-uns rejoignent le centre', cap: 'Chaque grappe de lumière est un client. Écho les range au mois où ils décident, puis ramène ceux qu’il faut recontacter. Données inventées.' },
+  'echo-suite': { w: 1720, h: 1680, tel: '0.77 @ 2% 50%', alt: 'La suite d’une relance : la relance à sept jours, puis l’appel à quatorze', cap: 'Et si le client ne répond pas ? La suite est déjà prête. Client inventé.' },
+  campus: { w: 2000, h: 1250, tel: '0.91 @ 6% 0%', alt: 'La page d’accueil de Post-it campus défile, avec Colette la mascotte' },
+  oae: { w: 1360, h: 1480, alt: 'On choisit un montant de don ; à chaque palier, un instrument de plus' },
+  'smash-1': { w: 540, h: 960, alt: 'Un smash sorti du terrain sur balle de set' }, 'smash-2': { w: 540, h: 960, alt: 'Une balle sauvée en plongeant' }, 'smash-3': { w: 540, h: 960, alt: 'Un point joué avec la vitre' },
 }
 
 const src = (id: string, v: string) => DOSSIERS[id].kpis.find((k) => k.v === v)!.src

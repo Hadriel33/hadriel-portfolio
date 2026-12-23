@@ -1,7 +1,6 @@
 /* Les choses à manipuler d'une page projet (src/essais.ts). Un bloc plein cadre, sur la couleur du projet assombrie. */
-.es { position: relative; min-height: 84svh; padding: clamp(var(--s8), 8vw, var(--s10)) var(--gut); background: var(--deep); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s7) var(--s8); align-items: center; overflow: hidden; }
-.es h3 { font-size: clamp(40px, 5vw, 84px); max-width: 12ch; }
-.es-t { position: relative; z-index: 2; display: grid; gap: var(--s5); justify-items: start; }
+.es { position: relative; padding: var(--r1) var(--gut); background: var(--deep); display: grid; grid-template-columns: var(--cols); gap: var(--r2) var(--cg); align-items: center; overflow: hidden; }
+.es-t { position: relative; z-index: 2; display: grid; gap: var(--r3); justify-items: start; align-content: start; }
 .es-p { font: 400 var(--t5)/1.5 var(--text); max-width: 36ch; min-height: 4.5em; color: var(--soft); text-wrap: pretty; }
 .es-b { min-height: 56px; padding: 0 var(--s6); border: 0; background: var(--acc); color: #0b0a12; font: 600 18px/1 var(--text); cursor: pointer; transition: background-color .2s; }
 .es-b[hidden] { display: inline-flex; visibility: hidden; }
@@ -9,7 +8,7 @@
 .es-n { font: 400 var(--t7)/1.5 var(--text); color: var(--dim); }
 
 /* Padel Snipe : l'horloge et les terrains */
-.co-h { font: italic 900 clamp(64px, 11vw, 176px)/.9 var(--title); font-stretch: 70%; font-variant-numeric: tabular-nums; margin-bottom: var(--s5); }
+.co-h { font: italic 900 var(--h-xl)/.9 var(--title); font-stretch: 70%; font-variant-numeric: tabular-nums; margin-bottom: var(--s5); }
 .co-h b { font-weight: inherit; color: var(--acc); }
 .co-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
 .co-g p { font: 500 var(--t7)/1.4 var(--text); color: var(--soft); }
@@ -25,7 +24,7 @@
 .mu { width: 100%; height: 100svh; object-fit: cover; image-rendering: pixelated; cursor: none; touch-action: pan-x; display: block; }
 .es-mur .es-t { position: absolute; left: var(--gut); top: var(--s9); pointer-events: none; gap: var(--s3); }
 .es-mur .es-p { min-height: 0; }
-.mu-n { font: italic 900 clamp(24px, 2.4vw, 36px)/1 var(--title); font-stretch: var(--tw2); } .mu-n b { font-size: 2.6em; font-weight: inherit; color: var(--acc); }
+.mu-n { font: italic 900 var(--h-s)/1 var(--title); font-stretch: var(--tw2); } .mu-n b { font-size: 2.6em; font-weight: inherit; color: var(--acc); }
 
 /* Post-it campus : le mur */
 .es-annonces { background: #7a4f24 radial-gradient(rgba(60, 34, 10, .5) 1px, transparent 1.6px) 0 0 / 7px 9px; align-items: start; }
@@ -40,8 +39,8 @@
 
 /* Village Vivant : un visage, trois besoins */
 .hu-c { width: min(100%, 72svh); aspect-ratio: 1; height: auto; image-rendering: pixelated; justify-self: center; }
-.es-humeur h3 { font-size: clamp(64px, 9vw, 150px); color: var(--acc); max-width: none; white-space: nowrap; } .es-humeur h3 small { font-size: .36em; color: var(--soft); vertical-align: top; }
-.hu-l { font: 400 clamp(22px, 2.2vw, 32px)/1.3 var(--text); min-height: 1.3em; }
+.es-humeur h3 { font-size: var(--h-l); color: var(--acc); max-width: none; white-space: nowrap; } .es-humeur h3 small { font-size: .36em; color: var(--soft); vertical-align: top; }
+.hu-l { font: 400 var(--p-l)/1.3 var(--text); min-height: 1.3em; }
 .hu-k { font: 400 var(--t5)/1.5 var(--text); }
 .tg { padding: 6px 0; border: 0; border-bottom: 2px solid var(--acc); background: none; font: inherit; color: var(--acc); cursor: pointer; }
 .hu-s { width: min(100%, 480px); display: grid; grid-template-columns: 7ch minmax(0, 1fr) 8ch; gap: var(--s4); align-items: center; font: 400 var(--t7)/1 var(--text); }
@@ -55,19 +54,19 @@
 .lu { position: relative; height: min(72svh, 640px); }
 .lu i { position: absolute; left: var(--x); top: var(--y); width: 15%; min-width: 72px; aspect-ratio: 3 / 4; padding: var(--s2); background: var(--c); color: #1c0c14; font: 600 13px/1.1 var(--text); transform: rotate(var(--r)); transition: left .8s var(--ease) var(--d), top .8s var(--ease) var(--d), transform .8s var(--ease) var(--d); box-shadow: 0 8px 14px -8px rgba(20, 0, 10, .7); }
 .lu-p { position: absolute; left: 50%; top: 50%; width: min(330px, 74%); aspect-ratio: 3 / 4; transform: translate(-50%, -46%) scale(.94); background: #fff; color: #1c0c14; display: grid; align-content: end; padding: var(--s6); opacity: 0; visibility: hidden; transition: opacity .35s, transform .5s var(--ease), visibility 0s .35s; }
-.lu-p b { font: italic 900 clamp(64px, 8vw, 116px)/.86 var(--title); font-stretch: 64%; color: #c2185b; } .lu-p span { margin-top: var(--s3); font: 500 var(--t6)/1.3 var(--text); }
+.lu-p b { font: italic 900 var(--h-l)/.86 var(--title); font-stretch: 64%; color: #c2185b; } .lu-p span { margin-top: var(--s3); font: 500 var(--t6)/1.3 var(--text); }
 .on .lu i { left: 42.5%; top: 34%; transform: rotate(calc(var(--n) * .5deg - 6deg)); }
 .on .lu-p { opacity: 1; visibility: visible; transform: translate(-50%, -50%); transition: opacity .4s .95s, transform .7s var(--ease) .95s, visibility 0s .95s; }
 
 /* Orchestre à l'École : six cordes */
 .do-c { position: absolute; inset: 0; width: 100%; height: 100%; }
-.es-don { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-.es-don h3 { font-size: clamp(80px, 11vw, 180px); max-width: none; white-space: nowrap; color: var(--acc); }
+.es-don { min-height: 78svh; }
+.es-don h3 { font-size: var(--h-xl); max-width: none; white-space: nowrap; color: var(--acc); }
 .do-p b { color: var(--acc); white-space: nowrap; }
 .do-n { width: 100%; list-style: none; margin: calc(-1 * var(--s4)) 0 var(--s3); padding: 0; display: flex; justify-content: space-between; font: 500 14px/1 var(--text); color: var(--soft); }
 
 /* Rhinov : une case par adresse */
-.es-adresses { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); } .es-adresses h3 { max-width: 11ch; } .es-adresses .es-p { max-width: 38ch; min-height: 0; }
+.es-adresses .es-p { max-width: 38ch; min-height: 0; }
 .ad { width: 100%; height: min(78svh, 760px); display: block; }
 .ad-l { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; width: 100%; max-width: 460px; }
 .ad-l button { width: 100%; min-height: 52px; padding: var(--s2) 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); display: grid; grid-template-columns: 4.2em minmax(0, 1fr); align-items: baseline; gap: var(--s4); text-align: left; cursor: pointer; font: 400 var(--t6)/1.35 var(--text); }
@@ -78,9 +77,9 @@
 
 /* Rhinov : le tiroir, dans les couleurs du vrai */
 .es-panier .es-p { min-height: 0; }
-.pa-r { margin: var(--s3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--s3); font: 400 clamp(19px, 1.7vw, 25px)/1.35 var(--text); color: rgba(255, 250, 240, .78); }
+.pa-r { margin: var(--s3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--s3); font: 400 var(--p-m)/1.35 var(--text); color: rgba(255, 250, 240, .78); }
 .pa-r li { padding-left: 18px; border-left: 3px solid rgba(255, 250, 240, .24); transition: color .25s, border-color .25s; } .pa-r .on { color: var(--acc); border-color: var(--acc); }
-.pa { justify-self: end; width: min(100%, 520px); background: #fff; color: #17141a; padding: clamp(var(--s5), 2.6vw, 40px); display: grid; gap: var(--s3); }
+.pa { width: min(100%, 600px); background: #fff; color: #17141a; padding: clamp(var(--s5), 2.6vw, 40px); display: grid; gap: var(--s3); }
 .pa p { display: flex; justify-content: space-between; align-items: baseline; font: 700 24px/1.3 var(--text); }
 .pa-h { padding-bottom: var(--s4); border-bottom: 1px solid #ddd8d2; margin-bottom: var(--s2); }
 .pa button { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s5); padding: var(--s4) 68px var(--s4) var(--s4); border: 1px solid #ddd8d2; background: #f6f4f2; color: inherit; text-align: left; font: 400 16px/1.4 var(--text); cursor: pointer; transition: background-color .2s, border-color .2s; }
@@ -91,7 +90,7 @@
 
 /* MaCoque : la coque, et un centimètre carré de près */
 .ph-s { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--s5); width: 100%; max-width: 420px; font: 400 var(--t6)/1.4 var(--text); } .ph-s input { grid-column: 1 / -1; } .ph-s output { font-weight: 700; font-variant-numeric: tabular-nums; }
-.ph { display: flex; justify-content: flex-end; align-items: center; gap: clamp(var(--s4), 4vw, var(--s8)); }
+.ph { display: flex; justify-content: flex-start; align-items: center; gap: clamp(var(--s4), 4vw, var(--s8)); }
 .ph-c { width: min(38%, 34svh); aspect-ratio: 1 / 2; } .ph-z { width: min(52%, 58svh); aspect-ratio: 1; outline: 3px solid #fff; }
 
 /* le graphique à manipuler (src/ia.ts), sans cadre */
@@ -99,12 +98,12 @@
 .es-graphe .bi-body { display: grid; }
 
 @media (max-width: 900px) {
-  .es, .es-don { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: var(--s6); padding: 92px var(--gut) var(--s8); }
+  .es, .es-don { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .es-p { min-height: 4.5em; }
   .po { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s3); } .po-n { aspect-ratio: auto; min-height: 164px; padding: var(--s3); }
   .hu-c { width: 62vw; }
   .es-mur { padding: 0; } .mu { height: 86svh; object-position: 22% 50%; touch-action: none; }
   .lu { height: 108vw; } .lu i { font-size: 11px; min-width: 0; width: 17%; padding: 6px; }
   .es-adresses { grid-template-columns: minmax(0, 1fr); } .ad { height: 128vw; } .pa { justify-self: stretch; width: 100%; padding: var(--s4); gap: var(--s2); } .pa button { padding-block: 14px; } .pa button span { display: none; } .pa-r { gap: var(--s2); font-size: 17px; } .ph { justify-content: space-between; }
-  .es-don { min-height: 92svh; align-content: end; } .do-c { bottom: 46%; height: 54%; }
+  .es-don { min-height: 92svh; align-content: end; } .do-c { bottom: 50%; height: 50%; }
 }

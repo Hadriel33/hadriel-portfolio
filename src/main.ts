@@ -59,6 +59,8 @@ function frTypo(root: Node) {
     const f = t.replace(/ ([:;?!%»])/g, ' $1').replace(/« /g, '« ').replace(/ (→)/g, ' $1')
       // les grands nombres ne se coupent pas en fin de ligne (« 2 109 ») : espace fine insécable entre les groupes
       .replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u202f')
+      // « e-mail » ne se coupe pas au trait d'union
+      .replace(/\b([Ee])-(?=mail)/g, '$1\u2060-\u2060')
     if (f !== t) n.nodeValue = f
   }
 }

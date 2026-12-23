@@ -42,6 +42,9 @@ Voir docs/SOURCES.md, « Passe du 23 déc. ». Disponible en septembre 2027.
 ## Fait le 23 déc. (huitième passe : un seul fil)
 Étapes d'un produit de l'accueil aux projets, clips des produits. Voir SKILL.md, « Page projet ».
 
+## Fait le 23 déc. (neuvième passe : la mise en page)
+Un rythme (trois écarts), une grille (deux colonnes), quatre tailles de titres, partout. Bottes, cape et serpent redessinés en 3D (`hero.ts` : bootMesh, capeMesh, snakeRest). Captures et clips refaits en double définition. Voir SKILL.md, « Espacements ».
+
 ## Il manque, côté Hadriel
 - Relire les neuf récits (`src/recits.ts`) : ils parlent à la première personne.
 - Une phrase de son responsable chez Rhinov, avec son accord écrit.

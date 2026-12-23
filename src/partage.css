@@ -1,13 +1,13 @@
 /* Section #ia (src/partage.ts) : une image pleine largeur, trois colonnes de texte. Ni carte, ni cadre, ni bouton.
    IDEA    le serpent nage libre, puis à côté d'une lanterne, puis il bute sur la grille ; le texte dit pourquoi
    COLOUR  la nuit bleue ; vert du serpent, ambre de la lanterne, acier de la grille, dans l'image et dans les titres */
-#ia.sec { padding-bottom: clamp(var(--s9), 14vh, 180px); }
+#ia.sec { padding-bottom: var(--sec); }
 #ia .sec-head { margin-bottom: 0; }
 .pt-im { position: relative; height: clamp(240px, 38vh, 400px); margin: 0 calc(-1 * var(--gut)); }
 .pt-im .bassin { position: absolute; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; transition: opacity .9s var(--ease); -webkit-mask: linear-gradient(transparent, #000 16%, #000 80%, transparent); mask: linear-gradient(transparent, #000 16%, #000 80%, transparent); }
 .pt-im .bassin.on { opacity: 1; } .pt-im.vide { height: var(--s7); }
-.pt-c { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s8) clamp(var(--s6), 5vw, 88px); padding-top: var(--s5); }
-.pt-l h3 { font-size: clamp(30px, 2.9vw, 46px); line-height: .96; font-stretch: var(--tw2); min-height: 1.92em; display: flex; align-items: flex-end; text-wrap: balance; }
+.pt-c { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--r2) var(--cg); padding-top: var(--r3); }
+.pt-l h3 { font-size: var(--h-s); line-height: .96; font-stretch: var(--tw2); min-height: 1.92em; display: flex; align-items: flex-end; text-wrap: balance; }
 .l-seule h3 { color: #8fe0a0; } .l-avec h3 { color: #ffbe6e; } .l-jamais h3 { color: #b9c4ea; }
 .pt-l dl { margin: var(--s6) 0 0; display: grid; gap: var(--s5); }
 .pt-l dt { font: 700 19px/1.3 var(--text); }

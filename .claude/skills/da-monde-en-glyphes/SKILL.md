@@ -50,7 +50,11 @@ Décor : verts de marais, bleus de nuit, ocre des roseaux secs, orange des torch
 Chaque projet a un accent de nuit (le plus proche de la palette des matières) pour sa page ; sa carte porte son diorama.
 
 ## Espacements
-Échelle unique, en px : 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192. Marge de page `max(5vw, 20px)`, lecture 1 280 px au plus, une bordure fait 1 px.
+Échelle unique, en px : 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160. Une bordure fait 1 px.
+**Le rythme (23 déc., passe UI)** : trois écarts, pas un de plus, dans `src/styles.css`. `--r1` entre deux idées (au-dessus d'une étape, dans une bande sombre), `--r2` entre un texte et ce qu'il montre, `--r3` à l'intérieur d'un groupe.
+**La grille** : deux colonnes partout les mêmes (`--cols`, 5 et 7 douzièmes, gouttière `--cg`). Tout part de l'un des deux bords ; rien n'est centré. Une image prend les deux colonnes ; un écran étroit prend la droite, sa légende à gauche. La marge `--gut` grandit au-delà de 1 680 px de contenu.
+**Les tailles** : quatre titres (`--h-xl`, `--h-l`, `--h-m`, `--h-s`), deux propos (`--p-l`, `--p-m`), puis le texte courant. Ne pas écrire un nouveau `clamp()` dans un composant.
+**La netteté** : une image a au moins 1,5 fois les pixels affichés à 1 440, 2 fois si possible. Les pièces (`public/pieces`) s'affichent à la moitié exacte de leurs pixels. Le contrôleur vérifie les écarts, les bords et la netteté.
 
 ## Le monde et le voyageur (src/journey.ts, src/engine/)
 - Un seul moteur de rendu pour tout le site (`src/engine/`) : la scène est rendue en vrais volumes, puis chaque case de la grille reçoit le glyphe de sa **matière** selon la lumière (rampe par matière dans `materials.ts` : sol, pierre, bois, eau, tissu, cuir, acier, braise, cape, écailles...). Contours orientés, tramage, éclat propre à chaque matière : le décor reste en retrait, le personnage ressort. Herbe, rameaux, braises et lucioles en couche fine par-dessus. Réglages à l'œil dans `studio.html` (hors publication), jamais à la valeur par défaut.

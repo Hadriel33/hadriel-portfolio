@@ -206,6 +206,14 @@ if (url) {
         if ([...P.querySelectorAll('.pj-dl dd')].filter((e) => e.textContent.trim().length > 10).length !== 2) pb.push('le rôle ou l’état du projet manque')
         for (const f of [...P.querySelectorAll('.fi video'), ...P.querySelectorAll('.ch-i')]) for (const u of [f.getAttribute('src'), f.getAttribute('poster')].filter(Boolean)) if (!(await fetch(u, { method: 'HEAD' })).ok) pb.push(`fichier absent : ${u}`)
         const fi = $('.fi'); if (fi) { const a = fi.getAttribute('aria-label'); fi.click(); if (fi.getAttribute('aria-label') === a) pb.push('le clip ne s’arrête pas au clic') }
+        // la mise en page : un seul écart sous chaque étape, deux bords, et des images qui ont assez de pixels pour un écran fin
+        const R = (e) => e.getBoundingClientRect(), ec = [...P.querySelectorAll('.ch-t + *')].map((e) => Math.round(R(e).top - R(e.previousElementSibling).bottom))
+        if (new Set(ec).size > 1) pb.push(`écarts différents sous les étapes : ${ec}`)
+        const bord = (s) => [...new Set([...P.querySelectorAll(s)].filter((e) => e.offsetParent).map((e) => Math.round(R(e).left)))]
+        const g = bord('.ch-t h2, .pj-dec .dec-h, .dec-o.cut'), d = bord('.ch-t p, .dec-s, .dec-o.kept')
+        if (g.length > 1 || d.length > 1) pb.push(`bords non alignés : gauche ${g}, droite ${d}`)
+        for (const i of P.querySelectorAll('.pj-im img')) { i.loading = 'eager'; await i.decode().catch(() => {}); if (R(i).width && i.naturalWidth < R(i).width * 1.5) pb.push(`image floue : ${i.getAttribute('src')} (${i.naturalWidth} px pour ${Math.round(R(i).width)})`) }
+        for (const v of P.querySelectorAll('.fi video')) { const i = new Image(); i.src = v.getAttribute('poster'); await i.decode().catch(() => {}); if (R(v).width && i.naturalWidth < R(v).width * 1.2) pb.push(`clip flou : ${v.getAttribute('src')} (${i.naturalWidth} px pour ${Math.round(R(v).width)})`) }
         const ref = $('.ref'); if (ref) { ref.click(); if (!$('.pj-x').open || !$(`#src-${ref.dataset.ref}`)?.textContent.trim()) pb.push('un renvoi ne mène à aucune source') }
         const ch = $('.pj-x .ch'); if (ch) { await attends(500); if (!ch.classList.contains('in') || getComputedStyle(ch).opacity === '0') { ch.scrollIntoView(); await attends(900); if (!ch.classList.contains('in')) pb.push('les graphiques repliés restent invisibles') } }
         for (const e of P.querySelectorAll('h1, h2, h3, .es-b, .pj-bar > *, .po-n, .bi-v')) if (e.offsetParent && e.scrollWidth > e.clientWidth + 2) pb.push(`« ${e.textContent.trim().slice(0, 40)} » déborde`)

@@ -3,9 +3,10 @@
 .cvp-vol { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 32; pointer-events: none; visibility: hidden; }
 /* tant que la feuille vole, celle du document attend sa place (elle reste là pour les lecteurs d'écran) */
 .cvp-sheet.vole { opacity: 0; }
-.cvp { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: var(--s8) clamp(40px, 6vw, 96px); align-items: start; }
+.cvp { display: grid; grid-template-columns: var(--cols); gap: var(--r2) var(--cg); align-items: start; }
+.cvp-side { max-width: 420px; }
 .cvp-side { position: sticky; top: 112px; }
-.cvp-dl { margin: var(--s6) 0 0; border-top: 1px solid rgba(255, 226, 200, .3); }
+.cvp-dl { margin: var(--r2) 0 0; border-top: 1px solid rgba(255, 226, 200, .3); }
 .cvp-dl div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid rgba(255, 226, 200, .18); }
 .cvp-dl dt { font: 400 var(--t7)/20px var(--text); color: #cdb09a; }
 .cvp-dl dd { margin: 0; font: 500 var(--t7)/20px var(--text); }

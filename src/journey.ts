@@ -9,7 +9,7 @@ import './journey.css'
 import { GlyphRenderer, type SkyParams } from './engine/renderer'
 import { LIGHTS, setPoint, lit, MAX_PTS } from './engine/lit'
 import { makeGround, makeRock, makeTorch, Grass, Sparks, rng, fbm, logoGeometry } from './engine/props'
-import { Hero, lantern, blade, snakeCoil, bootMesh, type Piece } from './engine/hero'
+import { Hero, lantern, blade, snakeRest, capeMesh, bootMesh, type Piece } from './engine/hero'
 import { buildSanctuary, SANCT } from './sanctuaire'
 import { FORD, buildFord, buildThorns, buildFolk, buildGate, Companion } from './histoire'
 import { buildCauseway, buildLilies, pillar, DECK, WATER, type Plaza } from './chaussee'
@@ -205,17 +205,10 @@ function willow(seed: number, h: number, trunk: THREE.Object3D[], fronds: { x: n
 export function replica(p: Piece): THREE.Object3D {
   const g = new THREE.Group()
   if (p === 'lanterne') { const l = lantern(); l.scale.setScalar(2.2); g.add(l) }
-  else if (p === 'bottes') { const a = bootMesh(), b = bootMesh(); a.position.x = -0.12; b.position.x = 0.12; b.rotation.y = 0.3; g.add(a, b); g.scale.setScalar(1.8); g.position.y -= 0.3 }
+  else if (p === 'bottes') { const a = bootMesh(), b = bootMesh(); a.position.x = -0.1; b.position.set(0.1, 0, 0.02); a.rotation.y = -0.12; b.rotation.y = 0.3; g.add(a, b); g.scale.setScalar(1.8); g.position.y -= 0.3 }
   else if (p === 'lame') { const b = blade(); b.rotation.z = Math.PI; b.position.y = 0.35; g.add(b); g.scale.setScalar(1.3) }
-  else if (p === 'cape') {
-    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.0, 8, 10), lit('cape', { side: THREE.DoubleSide, grain: 0.5, grainScale: 14 }))
-    const pp = cloth.geometry.attributes.position as THREE.BufferAttribute
-    for (let i = 0; i < pp.count; i++) pp.setZ(i, Math.sin(pp.getX(i) * 9) * 0.05 + Math.sin(pp.getY(i) * 5) * 0.04)
-    cloth.geometry.computeVertexNormals()
-    const emb = new THREE.Mesh(new THREE.CircleGeometry(0.11, 24), lit('or', { side: THREE.DoubleSide }))
-    emb.position.set(0, 0.05, 0.07)
-    g.add(cloth, emb)
-  } else { const sn = snakeCoil(); sn.scale.setScalar(2.6); g.add(sn) }
+  else if (p === 'cape') { const c = capeMesh(); c.rotation.y = 0.2; g.add(c) }
+  else { const sn = snakeRest(); sn.scale.setScalar(0.9); g.add(sn) }
   return g
 }
 

@@ -31,12 +31,12 @@ const rich = (s: string, r: Refs) => s.split(/(\[[^\]]+\])/).map((x) => { const 
 /** des images de la galerie : les écrans larges assez grands pour être lus, les téléphones debout sur une rangée */
 function images(p: Project, d: Dossier, ids: number[]) {
   const L = ids.map((i) => d.gallery[i]).filter(Boolean), wide = L.filter((g) => !g.mobile), tall = L.filter((g) => g.mobile)
-  const im = (g: Dossier['gallery'][number]) => `<figure class="${g.mobile ? 'm' : ''}"${g.tel ? ` style="--rt:${g.tel.split(' @ ')[0]};--pt:${g.tel.split(' @ ')[1]}"` : ''}><button class="im${g.mobile ? ' m' : ''}" type="button" data-i="${d.gallery.indexOf(g)}" aria-label="Agrandir : ${esc(g.alt)}"><img src="${g.src}" alt="${esc(g.alt)}" loading="lazy" decoding="async"></button>${g.cap ? `<figcaption>${esc(g.cap)}</figcaption>` : ''}</figure>`
+  const im = (g: Dossier['gallery'][number]) => `<figure class="${g.mobile ? 'm' : g.col ? 'col' : ''}"${g.tel ? ` style="--rt:${g.tel.split(' @ ')[0]};--pt:${g.tel.split(' @ ')[1]}"` : ''}><button class="im${g.mobile ? ' m' : ''}" type="button" data-i="${d.gallery.indexOf(g)}" aria-label="Agrandir : ${esc(g.alt)}"><img src="${g.src}" alt="${esc(g.alt)}" loading="lazy" decoding="async"></button>${g.cap ? `<figcaption>${esc(g.cap)}</figcaption>` : ''}</figure>`
   return `<div class="pj-im" role="group" aria-label="${esc(p.title)} en images">${wide.length ? `<div class="im-w">${wide.map(im).join('')}</div>` : ''}${tall.length ? `<div class="im-t n${tall.length}">${tall.map(im).join('')}</div>` : ''}</div>`
 }
 /** des clips : le produit qui tourne. Muets, en boucle, à l'écran seulement ; un clic les arrête (main.ts). */
 function films(noms: string[]) {
-  return `<div class="pj-f n${noms.length}">${noms.map((n) => { const f = FILMS[n]; return `<figure style="--r:${f.w}/${f.h}${f.tel ? `;--rt:${f.tel.split(' @ ')[0]};--pt:${f.tel.split(' @ ')[1]}` : ''}"><button class="fi" type="button" aria-label="Mettre en pause : ${esc(f.alt)}"><video src="./films/${n}.mp4" poster="./films/${n}.webp" width="${f.w}" height="${f.h}" muted loop playsinline preload="none" aria-label="${esc(f.alt)}"></video></button>${f.cap ? `<figcaption>${esc(f.cap)}</figcaption>` : ''}</figure>` }).join('')}</div>`
+  return `<div class="pj-f n${noms.length}">${noms.map((n) => { const f = FILMS[n]; return `<figure class="${f.w / f.h < 1.15 && noms.length < 2 ? 'col' : ''}" style="--r:${f.w}/${f.h}${f.tel ? `;--rt:${f.tel.split(' @ ')[0]};--pt:${f.tel.split(' @ ')[1]}` : ''}"><button class="fi" type="button" aria-label="Mettre en pause : ${esc(f.alt)}"><video src="./films/${n}.mp4" poster="./films/${n}.webp" width="${f.w}" height="${f.h}" muted loop playsinline preload="none" aria-label="${esc(f.alt)}"></video></button>${f.cap ? `<figcaption>${esc(f.cap)}</figcaption>` : ''}</figure>` }).join('')}</div>`
 }
 
 function decision(id: string, r: Refs) {
@@ -68,7 +68,7 @@ export function projectHTML(id: string) {
   const next = proj(ORDER[(ORDER.indexOf(id) + 1) % ORDER.length]), N = RECITS[next.id]
   const bloc = (b: Bloc) => b === 'dec' ? decision(id, r) : b.startsWith('im:') ? images(p, d, b.slice(3).split(',').map(Number)) : b.startsWith('film:') ? films(b.slice(5).split('+')) : `<section class="es es-${b}" data-essai="${b}"></section>`
   // une étape : la pièce ramassée sur la route, le mot, la phrase ; puis ce qu'elle montre
-  const chapitre = (c: Chapitre) => { const E = ETAPES[c.e]; return `<section class="ch-p" aria-labelledby="e-${c.e}"><header class="ch-t"><img class="ch-i" src="./pieces/${E.piece}.webp" alt="" loading="lazy"><h2 id="e-${c.e}">${E.h}</h2><p>${rich(c.t, r)}</p></header>${(c.b ?? []).map(bloc).join('')}</section>` }
+  const chapitre = (c: Chapitre) => { const E = ETAPES[c.e]; return `<section class="ch-p" aria-labelledby="e-${c.e}"><header class="ch-t"><img class="ch-i" src="./pieces/${E.piece}.webp" width="${E.pw}" height="${E.ph}" alt="" loading="lazy"><h2 id="e-${c.e}">${E.h}</h2><p>${rich(c.t, r)}</p></header>${(c.b ?? []).map(bloc).join('')}</section>` }
   const corps = R.ch.map(chapitre).join('')
   return `<div class="pj-in" style="--bg:${R.bg};--acc:${R.hi}">
     <div class="pj-bar">

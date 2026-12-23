@@ -162,3 +162,8 @@ Auto-évaluation donnée à Hadriel : univers 8,5, projets 6, vente 6. Refait : 
 
 ## Huitième passe, 23 déc. 2026 : un seul fil, clair pour celui qui reçoit
 Demandes : vendre par l'histoire, suivre les étapes classiques d'un produit, tout orchestrer. Fait : cinq étapes nommées sur la route et dans les neuf projets, clips des vrais produits, rôle et état dès l'ouverture, relecture à froid par un lecteur extérieur.
+
+## Neuvième passe, 23 déc. 2026 : espacements, sections, netteté
+Demande : espacements et sections au niveau d'un designer senior, qualité des éléments et des captures.
+Mesuré avant : 52 à 229 px entre deux blocs de même rôle, quatre bords gauches différents, treize tailles de texte, clips à 0,85 pixel par pixel affiché. Après : un seul écart par rôle, deux bords, quatre titres, images à 1,5 au moins, clips entre 1,2 et 1,9 (Rhinov 1,2, jeu 1,3, Écho 1,45).
+Reste : fluidité jamais vue sur ses appareils.
