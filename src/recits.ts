@@ -20,7 +20,7 @@ export type Recit = { bg: string; hi: string; role: string; etat: string; ch: Ch
 export const FILMS: Record<string, { w: number; h: number; alt: string; cap?: string; tel?: string }> = {
   snipe: { w: 1180, h: 690, tel: '0.89 @ 47% 100%', alt: 'Le joueur choisit son club, son jour et son heure ; à 9 h 00 le terrain est réservé ; la confirmation arrive sur son téléphone' },
   rhinov: { w: 1160, h: 756, tel: '1 @ 50% 40%', alt: 'On choisit une ambiance de Noël : Québec, Chamonix, Paris, London', cap: 'Mon Salon de Noël, pour Maisons du Monde. Je l’ai piloté : trois langues, en ligne le 5 novembre 2026.' },
-  echo: { w: 1118, h: 598, tel: '1 @ 50% 50%', alt: 'Des points de lumière, un par client, se rangent autour de l’année, puis quelques-uns rejoignent le centre', cap: 'Chaque grappe de lumière est un client. Écho les range au mois où ils décident, puis ramène ceux qu’il faut recontacter. Données inventées.' },
+  echo: { w: 1106, h: 586, tel: '1 @ 50% 50%', alt: 'Des points de lumière, un par client, se rangent autour de l’année, puis quelques-uns rejoignent le centre', cap: 'Chaque grappe de lumière est un client. Écho les range au mois où ils décident, puis ramène ceux qu’il faut recontacter. Données inventées.' },
   'echo-suite': { w: 860, h: 840, tel: '0.77 @ 12% 50%', alt: 'La suite d’une relance : e-mail, relance à sept jours, appel, puis la question de classer le client', cap: 'Et si le client ne répond pas ? La suite est déjà prête. Client inventé.' },
   campus: { w: 1180, h: 738, tel: '0.91 @ 6% 0%', alt: 'La page d’accueil de Post-it campus défile, avec Colette la mascotte' },
   oae: { w: 720, h: 780, alt: 'On choisit un montant de don ; à chaque palier, un instrument de plus' },
